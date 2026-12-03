@@ -145,3 +145,20 @@ and commission statement publication need their own implemented, tested triggers
 The current operations view is a bounded recent-record view, not a full mailbox
 archive/search product. Suppression removal, attachments and provider-specific native
 mailbox/IMAP connectors are outside this release. Live billing stays disabled.
+
+
+## Supplier password recovery
+
+Implemented 4 December 2026. Supplier login now links to `/supplier/forgot-password`; the previous `/supplier/password` address opens the same email-request flow. A recovery email opens `/supplier/reset-password` with a secret fragment token. The page removes the fragment from the address bar and asks for a new password and confirmation, without the old password. Dashboard password changes remain available separately.
+
+Configure and verify SMTP in private Admin Configuration, then enable outgoing email. Set `AGENTIBE_PUBLIC_ORIGIN=https://agentibe.com` in the service environment, or set the trusted public website origin in admin configuration. Missing or disabled email configuration produces a clear unavailable response; the application does not claim to have sent an email.
+
+The existing supplier authentication SQLite database holds reset-token hashes and an AES-256-GCM encrypted recovery-mail outbox. Encryption uses the existing admin settings vault key with recovery-specific authenticated data. Neither API responses nor admin email snapshots expose reset tokens. Keep the settings vault key and authentication database in protected backups.
+
+Links expire after 30 minutes and are single use. Reset requires matching 15–128 character passwords, atomically updates the credential, revokes all supplier sessions and outstanding links, then queues a security notice. Password changes using the current password also invalidate existing links. Supplier onboarding, company records and website ownership are preserved. No automatic login follows recovery.
+
+Requests return the same account-existence message and are rate limited by email and connection address. Mail delivery is asynchronous: an immediate batch is scheduled after the request, and the normal server worker checks again each minute. Pre-send failures have at most three attempts; unknown send outcomes are held without automatic resend. Expired encrypted messages are cleared and old records are cleaned up. Recovery mail has a separate protected outbox rather than appearing with its link in admin support-mail previews.
+
+Automated tests use mocked email delivery and cover the full request/reset journey, expiry, replay, session invalidation, password matching, settings readiness, rate limits, encrypted storage, invalidation by a normal password change, same-origin checks and noindex recovery pages. Actual delivery through the production SMTP provider still needs an inbox test after server deployment.
+
+Security reference: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
