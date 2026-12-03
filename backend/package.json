@@ -1,0 +1,18 @@
+{
+  "name": "agentify-retrieval-foundation",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node src/cli.mjs --demo",
+    "brief": "node src/cli.mjs --brief",
+    "supplier:check": "node src/cli.mjs --supplier-check",
+    "supplier:search": "node src/cli.mjs --supplier-search",
+    "supplier:setup": "node src/cli.mjs --supplier-setup",
+    "supplier:generate": "node src/cli.mjs --generate-connector"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

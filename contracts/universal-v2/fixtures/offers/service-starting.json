@@ -1,0 +1,55 @@
+{
+  "contract_version": "2.0-draft",
+  "supplier_id": "example-supplier",
+  "connection_id": "example-connection",
+  "offer_id": "service-starting",
+  "offering_type": "service",
+  "title": "EXAMPLE ONLY · App development quotation",
+  "description": "Fictional integration example; not a purchasable offer.",
+  "specifications": {
+    "technology": {
+      "value": "Flutter",
+      "unit": null,
+      "status": "supplier_claim",
+      "source_url": "https://supplier.example.com/service"
+    }
+  },
+  "pricing": {
+    "model": "starting_at",
+    "amount": "500.00",
+    "currency": "USD",
+    "unit": "per_project",
+    "additional_costs": "unknown"
+  },
+  "source": {
+    "url": "https://supplier.example.com/service",
+    "source_type": "live_api",
+    "retrieved_at": "2026-11-17T00:00:00Z",
+    "observed_at": null
+  },
+  "media": [],
+  "actions": [],
+  "service": {
+    "service_mode": "remote",
+    "duration_minutes": null,
+    "duration_status": "unknown",
+    "deliverables": [
+      "Scope review"
+    ],
+    "service_area": {
+      "mode": "remote"
+    }
+  },
+  "availability": {
+    "kind": "service",
+    "status": "request_required",
+    "slots": []
+  },
+  "unsupported_filters": [
+    "delivery_deadline",
+    "confirmed_total"
+  ],
+  "missing_fields": [
+    "warranty"
+  ]
+}

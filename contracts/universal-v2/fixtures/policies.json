@@ -1,0 +1,13 @@
+{
+  "connection_id": "example-connection",
+  "policies": [
+    {
+      "type": "quotation",
+      "text": "An agreed scope and supplier quotation are required.",
+      "source": {
+        "url": "https://supplier.example.com/policies",
+        "retrieved_at": "2026-11-17T00:00:00Z"
+      }
+    }
+  ]
+}

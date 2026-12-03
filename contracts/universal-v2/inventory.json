@@ -1,0 +1,192 @@
+{
+  "baseline": "A01 snapshot with A03 reviewed dispositions",
+  "scope": "whitelisted connector source and public illustrative contract only; no env files, supplier data, vault rows or account DBs read",
+  "versions": {
+    "package.json": {
+      "name": "agentibe-development-workspace",
+      "version": "0.9.0",
+      "engines": {
+        "node": ">=22.13"
+      },
+      "devDependencies": {
+        "ajv": "8.20.0",
+        "ajv-formats": "3.0.1"
+      }
+    },
+    "supplier-connectors/node/node-init/package.json": {
+      "name": "@agentibe/init",
+      "version": "0.3.0",
+      "engines": {
+        "node": ">=22"
+      },
+      "devDependencies": {}
+    },
+    "supplier-connectors/node/node-connector/package.json": {
+      "name": "@agentibe/plugin",
+      "version": "0.2.0",
+      "engines": {
+        "node": ">=22"
+      },
+      "devDependencies": {}
+    },
+    "supplier-connectors/php/composer.json": {
+      "name": "agentibe/connect",
+      "version": "0.1.0",
+      "engines": null,
+      "devDependencies": {}
+    }
+  },
+  "sources": [
+    {
+      "path": "backend/src/connections/drivers.mjs",
+      "sha256": "0f4c40668f2c1fd457ee60a3c0070663c4c19d8f340034797370664f664110e9"
+    },
+    {
+      "path": "backend/src/connections/extended-drivers.mjs",
+      "sha256": "3cb6e9fc2d9dbeb6e3b1687e4522788b4cdc5641964be1264f739b11fa545e60"
+    },
+    {
+      "path": "backend/src/connections/setup.mjs",
+      "sha256": "f6f54df3997ee5f41ac0ce0297e245e7f6cdde54f8b4fd6594e83506e9661410"
+    },
+    {
+      "path": "backend/src/connections/transport.mjs",
+      "sha256": "0e18e49382a5a7468748fb75a1760c09726a6bbf46edd2c6f1b821021e686db0"
+    },
+    {
+      "path": "backend/src/node-connection-service.mjs",
+      "sha256": "427b07163303527a03d198ec365312bb2623e4558ceb7b11706f92dd199ef218"
+    },
+    {
+      "path": "backend/src/cli-connection-http.mjs",
+      "sha256": "294793843272bf99fd8c0c6ffa0b838d383aa7cca463e03d64aa73c11d7e4aca"
+    },
+    {
+      "path": "backend/src/node-pairing.mjs",
+      "sha256": "dfa5519deeb118db175d99ca9a6f15f157756315c7f5bda7c8506af1f4367e08"
+    },
+    {
+      "path": "backend/src/wordpress-connection-service.mjs",
+      "sha256": "aae043459e2e16176c7b0bccce651b3c4360d88fbe57a06a95f55bddc63d1ec0"
+    },
+    {
+      "path": "supplier-connectors/node/node-init/cli.mjs",
+      "sha256": "5ab15a2bbe2ce2773d514fa3a9994a3f6b01d556aeb1c2221b520bdeee2dd4cb"
+    },
+    {
+      "path": "supplier-connectors/node/node-init/lifecycle.mjs",
+      "sha256": "7b0af4ac49212c94b18bada034b3e9b64e979c242776151d32949ae5638fe550"
+    },
+    {
+      "path": "supplier-connectors/node/node-connector/index.mjs",
+      "sha256": "b235a100d2e34dce4363db284adc561367ece794d86443f933505b62c6d9d41f"
+    },
+    {
+      "path": "supplier-connectors/wordpress/agentibe-wordpress-connector/agentibe-wordpress-connector.php",
+      "sha256": "e5c1f11f69b638d867c0ea9569c38c75648e331eae3053611b8cb1864b166c43"
+    },
+    {
+      "path": "supplier-connectors/wordpress/agentibe-wordpress-connector/lifecycle.php",
+      "sha256": "97a80c592c824b1d7711bbed4ca2e6c9ffb1be21be8d3d4e612e7b6491fe22ba"
+    },
+    {
+      "path": "supplier-connectors/php/src/Kernel.php",
+      "sha256": "005993efb9eecbc61e73ae5e5a9f8fe566519e75fc4bfeb4f592270adc884855"
+    },
+    {
+      "path": "supplier-connectors/php/src/PdoSource.php",
+      "sha256": "cf268f85a88148b0bc70cdd093d8fd28af2a2daee62e92e63e37410c52df8d8a"
+    },
+    {
+      "path": "supplier-connectors/php/src/Laravel/ConnectorController.php",
+      "sha256": "42aa06c4e875e84589396489de8376c00c8edad4910a268a8adc48f5db94049c"
+    },
+    {
+      "path": "public/downloads/agentibe-adapter-contract.json",
+      "sha256": "cdbfeac74ed3920a55a2a6336c61d5f25f59896a7a00ddfb7a4e840d0a7bd9ee"
+    },
+    {
+      "path": "backend/src/connections/universal-policy.mjs",
+      "sha256": "87766c120a5f6046861c6676e6233aec9d53cb919303a78c5680c8082952c9ce"
+    },
+    {
+      "path": "supplier-connectors/php/src/PlainPhp.php",
+      "sha256": "af197c2ca00948ff0ab171a3b86a853038c3c04c05505d98b247e2ac39fb3730"
+    },
+    {
+      "path": "backend/src/supplier-dashboard.mjs",
+      "sha256": "028403ab5355ae3902f054db0acf9679fefd3e09ee5f68c8d4b53266c9739377"
+    },
+    {
+      "path": "backend/src/connection-revision.mjs",
+      "sha256": "3aa275c07572598910783fc4ba96f334c3c813698d56d24b4f6dfe031c28f6ae"
+    },
+    {
+      "path": "backend/src/operator-workflow.mjs",
+      "sha256": "26bb9ee9b39bb29372ab8ce3c4fed1b97514be1b8effcdb6eebce6e46bdbe01d"
+    }
+  ],
+  "runtime_mutations": false,
+  "known_drift": [
+    {
+      "id": "DRIFT-01",
+      "issue": "PHP identity header differs from backend/Node/WordPress",
+      "owner": "A03/A04; PHP before release",
+      "a03_disposition": "Fixed in PHP Kernel and both wrappers; legacy alias retained with conflict rejection."
+    },
+    {
+      "id": "DRIFT-02",
+      "issue": "Node request cap 16000 bytes versus proposed 16384; no unified limit profile yet",
+      "owner": "A03",
+      "a03_disposition": "Portable sender capped at 16000; historical receiver limits retained, not silently narrowed."
+    },
+    {
+      "id": "DRIFT-03",
+      "issue": "Engine accepts search phrases up to 500 characters, Node handler rejects over 200",
+      "owner": "A03",
+      "a03_disposition": "Universal sender now rejects over 200 before HTTP; native platform behavior preserved."
+    },
+    {
+      "id": "DRIFT-04",
+      "issue": "Backend accepts up to 20 response offers; Node/WordPress return at most 10",
+      "owner": "A03",
+      "a03_disposition": "Default outbound limit remains 10; receiver continues accepting legacy bounded 20."
+    },
+    {
+      "id": "DRIFT-05",
+      "issue": "Node decimal amount mapping allows 4 fractional digits; PHP 6; backend decimal parser has no common precision bound",
+      "owner": "A03",
+      "a03_disposition": "Portable 4-digit profile recorded; legacy PHP 6 retained; no automatic rounding."
+    },
+    {
+      "id": "DRIFT-06",
+      "issue": "Node legacy health uses lookup/verified_orders keys versus proposed offer_lookup/verified_order_events manifest",
+      "owner": "A03",
+      "a03_disposition": "Strict legacy-to-canonical capability helper added; dispatch integration remains A04."
+    },
+    {
+      "id": "DRIFT-07",
+      "issue": "Node source deadline uses Promise.race; timeout alone does not cancel an uncooperative source task",
+      "owner": "D05/J02; V28",
+      "a03_disposition": "Remains open: deadline response is not cancellation of an uncooperative source task."
+    },
+    {
+      "id": "DRIFT-08",
+      "issue": "availability_requires_confirmation and key-ID/limit negotiation are design proposals, not current shared wire requirements",
+      "owner": "A03",
+      "a03_disposition": "Future extensions stay negotiated/deferred; not required from legacy callers."
+    },
+    {
+      "id": "DRIFT-09",
+      "issue": "Identity syntax and maximum lengths differ across Node and WP/PHP",
+      "owner": "A03",
+      "a03_disposition": "Portable 80-character ID profile recorded; existing Node ID compatibility retained."
+    },
+    {
+      "id": "DRIFT-10",
+      "issue": "Normalizer converts exact wire decimal amounts to Number for display; exact ledger arithmetic is separate",
+      "owner": "A03 price-boundary review",
+      "a03_disposition": "Exact wire amount and supplier timestamp preserved additively; legacy numeric display/comparison still needs precision evaluation."
+    }
+  ]
+}

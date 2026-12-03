@@ -1,0 +1,96 @@
+{
+  "status": "Historical profiles retained; additive A03 compatible PHP foundation profile",
+  "canonical_candidate_identity_header": "X-Agentibe-Connection-Id",
+  "profiles": [
+    {
+      "id": "node-0.2",
+      "version": "0.2.0",
+      "source_mode": "feed_snapshot",
+      "identity_header": "X-Agentibe-Connection-Id",
+      "identity_max_length": 150,
+      "paths": {
+        "search": "/agentibe/v2/search",
+        "offer-lookup": "/agentibe/v2/offer-lookup",
+        "policies": "/agentibe/v2/policies",
+        "knowledge": "/agentibe/v2/knowledge",
+        "health": "/agentibe/v2/health"
+      },
+      "limits": {
+        "max_request_bytes": 16000,
+        "max_results": 10,
+        "max_response_bytes": 1000000
+      },
+      "status": "implemented; historical fixture evidence"
+    },
+    {
+      "id": "wordpress-0.2",
+      "version": "0.2.0",
+      "source_mode": "live_woo_and_approved_pages",
+      "identity_header": "X-Agentibe-Connection-Id",
+      "identity_max_length": 80,
+      "paths": {
+        "search": "/wp-json/agentibe/v2/search",
+        "offer-lookup": "/wp-json/agentibe/v2/offer-lookup",
+        "policies": "/wp-json/agentibe/v2/policies",
+        "knowledge": "/wp-json/agentibe/v2/knowledge"
+      },
+      "status": "implemented; historical real WP/Woo evidence"
+    },
+    {
+      "id": "php-0.1-foundation",
+      "version": "0.1.0",
+      "source_mode": "live_pdo",
+      "identity_header": "X-Agentibe-Site-Id",
+      "identity_max_length": 80,
+      "paths": {
+        "search": "/agentibe/v2/search",
+        "offer-lookup": "/agentibe/v2/offer-lookup",
+        "policies": "/agentibe/v2/policies",
+        "knowledge": "/agentibe/v2/knowledge",
+        "health": "/agentibe/v2/health"
+      },
+      "status": "foundation only; known identity-header mismatch, not release compatible"
+    },
+    {
+      "id": "php-a03-foundation",
+      "version": "0.1.0-unreleased-foundation",
+      "source_mode": "live_pdo",
+      "identity_header": "X-Agentibe-Connection-Id",
+      "legacy_identity_alias": "X-Agentibe-Site-Id",
+      "conflicting_identity_headers": "reject",
+      "identity_max_length": 80,
+      "paths": {
+        "search": "/agentibe/v2/search",
+        "offer-lookup": "/agentibe/v2/offer-lookup",
+        "policies": "/agentibe/v2/policies",
+        "knowledge": "/agentibe/v2/knowledge",
+        "health": "/agentibe/v2/health"
+      },
+      "limits": {
+        "max_request_bytes": 16384,
+        "max_results": 10,
+        "max_response_bytes": 1048576
+      },
+      "status": "canonical/legacy Kernel identity tested; installer and full lifecycle unfinished"
+    },
+    {
+      "id": "wordpress-0.2.1",
+      "version": "0.2.1",
+      "identity_header": "X-Agentibe-Connection-Id",
+      "source_mode": "live_woo_and_approved_pages",
+      "identity_max_length": 80,
+      "paths": {
+        "search": "/wp-json/agentibe/v2/search",
+        "offer-lookup": "/wp-json/agentibe/v2/offer-lookup",
+        "policies": "/wp-json/agentibe/v2/policies",
+        "knowledge": "/wp-json/agentibe/v2/knowledge"
+      },
+      "limits": {
+        "max_request_bytes": 16000,
+        "max_results": 10
+      },
+      "legacy_request_behavior": "oversized result limit clamps to 10; current sender already bounds limit",
+      "conformance": "shared schema/semantic check on actual WP 7.1.5 / Woo 11.3.0 / PHP 8.3.36 SQLite-WASM fixture; no external hosting certification"
+    }
+  ]
+}

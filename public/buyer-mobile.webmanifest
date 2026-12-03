@@ -1,0 +1,25 @@
+{
+  "id": "/buyer/mobile",
+  "name": "Agentibe Buyer",
+  "short_name": "Buyer",
+  "description": "Agentibe Buyer workspace",
+  "start_url": "/buyer/mobile",
+  "scope": "/buyer/",
+  "display": "standalone",
+  "background_color": "#f4f7ef",
+  "theme_color": "#164b35",
+  "icons": [
+    {
+      "src": "/icons/buyer-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/buyer-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

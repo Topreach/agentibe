@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {languageTag,chooseLanguage,textDirection,suggestedCountry} from '../public/locale-policy.js';
+test('manual language overrides browser preference and auto follows it',()=>{assert.equal(chooseLanguage({mode:'manual',tag:'fr'},['ar-BH']),'fr');assert.equal(chooseLanguage({mode:'auto',tag:'fr'},['ar-BH']),'ar-BH');assert.equal(chooseLanguage(null,[]),'en');});
+test('language tags are validated and writing direction follows language',()=>{assert.equal(languageTag('not a tag'),null);assert.equal(languageTag('pt-br'),'pt-BR');assert.equal(textDirection('ar-BH'),'rtl');assert.equal(textDirection('en-US'),'ltr');});
+test('locale region is a suggestion only and never guesses an address',()=>{assert.equal(suggestedCountry('en-US'),'US');assert.equal(suggestedCountry('en'),'');assert.equal(suggestedCountry('bad tag'),'');});

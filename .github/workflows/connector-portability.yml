@@ -1,0 +1,29 @@
+name: Connector portability
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'supplier-connectors/node/**'
+      - 'backend/src/*connection*.mjs'
+      - 'backend/src/supplier-auth.mjs'
+      - 'backend/test/node-connection-http.test.mjs'
+      - 'test/terminal-auth.test.mjs'
+      - '.github/workflows/connector-portability.yml'
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  connector:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test test/terminal-auth.test.mjs backend/test/node-connection-http.test.mjs

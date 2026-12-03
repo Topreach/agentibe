@@ -1,0 +1,66 @@
+[
+  {
+    "id": "seller-woocommerce",
+    "name": "Replace with the authorized supplier",
+    "type": "woocommerce",
+    "baseUrl": "https://seller.example.com",
+    "enabled": false,
+    "supplierCountry": "NG",
+    "supplierArea": "Lagos",
+    "categories": [
+      "goods"
+    ],
+    "mediaDisplayApproved": false,
+    "authorization": {
+      "approved": false,
+      "approvedBy": null,
+      "evidenceRef": null
+    },
+    "ownerAccountId": "example-supplier-account"
+  },
+  {
+    "id": "seller-shopify",
+    "name": "Replace with the authorized supplier",
+    "type": "shopify",
+    "baseUrl": "https://your-store.myshopify.com",
+    "apiVersion": "2026-10",
+    "tokenEnv": "AGENTIFY_SHOPIFY_PRIVATE_TOKEN",
+    "enabled": false,
+    "supplierCountry": "DE",
+    "supplierArea": "Berlin",
+    "categories": [
+      "goods"
+    ],
+    "mediaDisplayApproved": false,
+    "authorization": {
+      "approved": false,
+      "approvedBy": null,
+      "evidenceRef": null
+    },
+    "ownerAccountId": "example-supplier-account"
+  },
+  {
+    "id": "seller-custom",
+    "name": "Replace with the authorized supplier",
+    "type": "agentify-search",
+    "baseUrl": "https://seller.example.com",
+    "searchPath": "/agentify/v1/search",
+    "tokenEnv": "AGENTIFY_CUSTOM_SUPPLIER_TOKEN",
+    "enabled": false,
+    "supplierCountry": "GH",
+    "supplierArea": "Accra",
+    "categories": [
+      "goods",
+      "vehicle",
+      "property",
+      "land"
+    ],
+    "mediaDisplayApproved": false,
+    "authorization": {
+      "approved": false,
+      "approvedBy": null,
+      "evidenceRef": null
+    },
+    "ownerAccountId": "example-supplier-account"
+  }
+]

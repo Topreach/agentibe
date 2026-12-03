@@ -1,0 +1,41 @@
+{
+  "contract_version": "2.0-draft",
+  "supplier_id": "example-supplier",
+  "connection_id": "example-connection",
+  "offer_id": "example-product",
+  "offering_type": "product",
+  "title": "EXAMPLE ONLY · Product variant",
+  "description": "Fictional integration example; not a purchasable offer.",
+  "specifications": {},
+  "pricing": {
+    "model": "fixed",
+    "amount": "100.00",
+    "currency": "USD",
+    "unit": "per_unit",
+    "additional_costs": "unknown"
+  },
+  "source": {
+    "url": "https://supplier.example.com/product",
+    "source_type": "live_api",
+    "retrieved_at": "2026-11-17T00:00:00Z",
+    "observed_at": null
+  },
+  "media": [],
+  "actions": [],
+  "availability": {
+    "kind": "product",
+    "status": "unknown",
+    "reservation": "not_reserved"
+  },
+  "unsupported_filters": [
+    "delivery_deadline",
+    "confirmed_total"
+  ],
+  "missing_fields": [
+    "warranty"
+  ],
+  "product": {
+    "product_id": "EXAMPLE-SKU",
+    "variant_id": "EXAMPLE-BLACK"
+  }
+}

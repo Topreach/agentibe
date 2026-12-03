@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Agentibe",
+  "short_name": "Agentibe",
+  "start_url": "/mobile#buy",
+  "display": "standalone",
+  "background_color": "#f5f7f1",
+  "theme_color": "#0c6b45",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

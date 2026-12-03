@@ -1,0 +1,3 @@
+import {readFileSync} from 'node:fs';
+export const subdivisions=JSON.parse(readFileSync(new URL('./data/subdivisions.json',import.meta.url),'utf8'));
+export function resolveSupplierRegion(country,code,name){if(!code&&(!name||name==='Choose state / province / region'))return null;if(code==='custom'){if(typeof name!=='string'||!name.trim()||name.length>120)throw Error('Enter a valid state/province/region');return {code:null,name:name.trim(),source:'supplier_entered'};}const item=(subdivisions[country]||[]).find(item=>item.code===code);if(!item)throw Error('Selected state/province/region does not belong to the supplier country');return {...item,source:'country_subdivision_dataset'};}

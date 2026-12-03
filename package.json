@@ -1,0 +1,27 @@
+{
+  "name": "agentibe-development-workspace",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --watch scripts/dev-server.mjs",
+    "test": "node --test backend/test/*.test.mjs test/*.test.mjs",
+    "demo": "node backend/src/cli.mjs --demo",
+    "supplier:setup": "node backend/src/cli.mjs --supplier-setup backend/supplier-setup.example.json",
+    "extensions:build": "python scripts/build-role-packages.py",
+    "pilot:check": "node scripts/pilot-check.mjs",
+    "sandbox:services": "node sandbox/services/server.mjs",
+    "test:contracts": "node --test test/conformance/*.test.mjs",
+    "contracts:inventory": "node scripts/capture-connector-inventory.mjs --check"
+  },
+  "dependencies": {
+    "nodemailer": "10.5.0"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  }
+}

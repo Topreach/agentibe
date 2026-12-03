@@ -1,0 +1,22 @@
+node_modules/
+.env
+.env.*
+!.env.example
+work/*
+!work/.gitkeep
+*.log
+backend/generated/
+account-store*.json
+
+# Local account data, credentials and duplicate historical export
+/Agentify-VSCode/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.key
+*.pem
+*.p12
+*.pfx
+.DS_Store
+Thumbs.db

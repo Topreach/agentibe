@@ -1,0 +1,19 @@
+{
+  "name": "@agentibe/init",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "agentibe-init": "./cli.mjs"
+  },
+  "files": [
+    "cli.mjs",
+    "lifecycle.mjs",
+    "README.md",
+    "terminal-auth.mjs",
+    "npm-location.mjs"
+  ]
+}

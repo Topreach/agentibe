@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agentibe internal connection test report v1",
+  "type": "object",
+  "required": [
+    "id",
+    "websiteId",
+    "fingerprint",
+    "reportSchema",
+    "configurationRevision",
+    "permissionRevision",
+    "testSuite",
+    "contractBaseline",
+    "observations",
+    "stale",
+    "status",
+    "at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "websiteId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "reportSchema": {
+      "const": "connection-test-report/1"
+    },
+    "configurationRevision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "permissionRevision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "testSuite": {
+      "const": "supplier-live-search/1"
+    },
+    "contractBaseline": {
+      "const": "universal-v2-conformance-2026-11-22"
+    },
+    "observations": {
+      "type": "object",
+      "required": [
+        "search",
+        "offer_lookup",
+        "knowledge",
+        "policies",
+        "checkout_attribution"
+      ],
+      "properties": {
+        "search": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "passed",
+                "reachable_no_matches",
+                "failed",
+                "stale",
+                "not_checked"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "offer_lookup": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "passed",
+                "reachable_no_matches",
+                "failed",
+                "stale",
+                "not_checked"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "knowledge": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "passed",
+                "reachable_no_matches",
+                "failed",
+                "stale",
+                "not_checked"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "policies": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "passed",
+                "reachable_no_matches",
+                "failed",
+                "stale",
+                "not_checked"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "checkout_attribution": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "passed",
+                "reachable_no_matches",
+                "failed",
+                "stale",
+                "not_checked"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "stale": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": true
+}

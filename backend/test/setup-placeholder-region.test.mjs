@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {prepareSupplierSetup} from '../src/connections/setup.mjs';
+const input={id:'draft-shopify',name:'Fixture company',accountId:'owner',website:'https://fixture.myshopify.com/',productSystem:'shopify',supplierCountry:'BH',supplierRegionCode:'',supplierRegionName:'Choose state / province / region',categories:['goods']};
+test('legacy empty region placeholder does not block Shopify setup',()=>{const setup=prepareSupplierSetup(input);assert.equal(setup.connectionDraft.type,'shopify');assert.equal(setup.connectionDraft.supplierRegion,undefined);assert.equal(setup.connectionDraft.enabled,false);});
+test('real invalid region codes and arbitrary unselected names remain rejected',()=>{assert.throws(()=>prepareSupplierSetup({...input,supplierRegionCode:'invalid'}),/does not belong/);assert.throws(()=>prepareSupplierSetup({...input,supplierRegionName:'Unvalidated region'}),/does not belong/);});

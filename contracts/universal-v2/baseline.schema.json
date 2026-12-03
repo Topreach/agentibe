@@ -1,0 +1,855 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentibe.invalid/contracts/universal-v2/baseline.schema.json",
+  "title": "Agentibe universal 2.0-draft baseline snapshot",
+  "description": "A02 review snapshot of supported wire shape; not stable v2, not automatically runtime-enforced. Profile limits and semantic checks remain separate.",
+  "type": "object",
+  "$defs": {
+    "EvidenceSource": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "maxLength": 2048,
+          "format": "uri"
+        },
+        "retrieved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "format": "date-time"
+            }
+          ]
+        },
+        "source_type": {
+          "enum": [
+            "live_api",
+            "feed_snapshot",
+            "cache"
+          ]
+        }
+      },
+      "required": [
+        "url",
+        "retrieved_at"
+      ],
+      "additionalProperties": true
+    },
+    "Pricing": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "enum": [
+            "fixed",
+            "starting_at",
+            "hourly",
+            "subscription",
+            "quote_based",
+            "unknown"
+          ]
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(?:\\.\\d+)?$"
+            }
+          ]
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          ]
+        },
+        "unit": {
+          "enum": [
+            "per_unit",
+            "per_visit",
+            "per_hour",
+            "per_project",
+            "per_month",
+            "per_km",
+            "per_night",
+            "custom",
+            "unknown"
+          ]
+        },
+        "additional_costs": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "amount",
+        "unit"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "model": {
+                "enum": [
+                  "quote_based",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "model"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "amount": {
+                "type": "null"
+              }
+            },
+            "type": "object"
+          },
+          "else": {
+            "required": [
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^\\d+(?:\\.\\d+)?$"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    },
+    "Specification": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "supplier_claim",
+            "unknown"
+          ]
+        },
+        "source_url": {
+          "type": "string",
+          "maxLength": 2048,
+          "format": "uri"
+        }
+      },
+      "required": [
+        "value",
+        "status",
+        "source_url"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    },
+    "ProductAvailability": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "product"
+        },
+        "status": {
+          "enum": [
+            "in_stock",
+            "out_of_stock",
+            "preorder",
+            "unknown"
+          ]
+        },
+        "reservation": {
+          "const": "not_reserved"
+        }
+      },
+      "required": [
+        "kind",
+        "status",
+        "reservation"
+      ],
+      "additionalProperties": true
+    },
+    "ServiceAvailability": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "service"
+        },
+        "status": {
+          "enum": [
+            "slots_returned",
+            "request_required",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ServiceSlot"
+          },
+          "maxItems": 20
+        }
+      },
+      "required": [
+        "kind",
+        "status",
+        "slots"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "slots_returned"
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "type": "array",
+                "minItems": 1
+              }
+            },
+            "type": "object"
+          },
+          "else": {
+            "properties": {
+              "slots": {
+                "type": "array",
+                "maxItems": 0
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    },
+    "ServiceSlot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ends_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "time_zone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reservation": {
+          "const": "not_reserved"
+        }
+      },
+      "required": [
+        "id",
+        "starts_at",
+        "ends_at",
+        "time_zone",
+        "reservation"
+      ],
+      "additionalProperties": true
+    },
+    "Media": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "image",
+            "video"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2048,
+          "format": "uri"
+        },
+        "preview_url": {
+          "type": "string",
+          "maxLength": 2048,
+          "format": "uri"
+        },
+        "display_permission": {
+          "enum": [
+            "supplier_authorised",
+            "not_granted"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "url"
+      ],
+      "additionalProperties": true
+    },
+    "Action": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "checkout_handoff",
+            "booking_handoff",
+            "quote_request_handoff"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2048,
+          "format": "uri"
+        },
+        "requires_buyer_confirmation": {
+          "const": true
+        }
+      },
+      "required": [
+        "type",
+        "url",
+        "requires_buyer_confirmation"
+      ],
+      "additionalProperties": true
+    },
+    "Offer": {
+      "type": "object",
+      "properties": {
+        "contract_version": {
+          "const": "2.0-draft"
+        },
+        "connection_id": {
+          "type": "string",
+          "maxLength": 150,
+          "minLength": 1
+        },
+        "supplier_id": {
+          "type": "string"
+        },
+        "offer_id": {
+          "type": "string",
+          "maxLength": 150,
+          "minLength": 1
+        },
+        "offering_type": {
+          "enum": [
+            "product",
+            "service"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "specifications": {
+          "type": "object",
+          "maxProperties": 100,
+          "additionalProperties": {
+            "$ref": "#/$defs/Specification"
+          }
+        },
+        "pricing": {
+          "$ref": "#/$defs/Pricing"
+        },
+        "source": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/EvidenceSource"
+            },
+            {
+              "required": [
+                "source_type"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Media"
+          },
+          "maxItems": 12
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Action"
+          }
+        },
+        "unsupported_filters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "product": {
+          "type": "object",
+          "properties": {
+            "product_id": {
+              "type": "string"
+            },
+            "variant_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "product_id"
+          ],
+          "additionalProperties": true
+        },
+        "service": {
+          "type": "object",
+          "properties": {
+            "service_mode": {
+              "enum": [
+                "on_site",
+                "remote",
+                "at_supplier",
+                "hybrid",
+                "unknown"
+              ]
+            },
+            "duration_minutes": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "duration_status": {
+              "type": "string"
+            },
+            "deliverables": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "service_area": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "service_mode"
+          ],
+          "additionalProperties": true
+        },
+        "availability": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "contract_version",
+        "connection_id",
+        "offer_id",
+        "offering_type",
+        "title",
+        "pricing",
+        "source",
+        "availability"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "offering_type": {
+                "const": "product"
+              }
+            },
+            "required": [
+              "offering_type"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "required": [
+              "product"
+            ],
+            "properties": {
+              "availability": {
+                "$ref": "#/$defs/ProductAvailability"
+              }
+            },
+            "type": "object"
+          },
+          "else": {
+            "required": [
+              "service"
+            ],
+            "properties": {
+              "availability": {
+                "$ref": "#/$defs/ServiceAvailability"
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    },
+    "SearchRequest": {
+      "type": "object",
+      "properties": {
+        "contract_version": {
+          "const": "2.0-draft"
+        },
+        "offering_type": {
+          "enum": [
+            "product",
+            "service"
+          ]
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              "operator": {
+                "type": "string"
+              },
+              "value": {},
+              "required": {
+                "type": "boolean"
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": true
+          },
+          "maxItems": 30
+        },
+        "page": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "cursor": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "const": ""
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": true
+        },
+        "context": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "contract_version",
+        "offering_type",
+        "query"
+      ],
+      "additionalProperties": true
+    },
+    "LookupRequest": {
+      "type": "object",
+      "properties": {
+        "offer_id": {
+          "type": "string",
+          "maxLength": 150,
+          "minLength": 1
+        },
+        "variant_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "context": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "offer_id"
+      ],
+      "additionalProperties": true
+    },
+    "SearchResponse": {
+      "type": "object",
+      "properties": {
+        "contract_version": {
+          "const": "2.0-draft"
+        },
+        "offers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Offer"
+          },
+          "maxItems": 20
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "has_more": {
+              "type": "boolean"
+            },
+            "exhaustive": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": true
+        },
+        "unsupported_filters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "connector": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "contract_version",
+        "offers"
+      ],
+      "additionalProperties": true
+    },
+    "PolicyResponse": {
+      "type": "object",
+      "properties": {
+        "connection_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 20000
+              },
+              "source": {
+                "$ref": "#/$defs/EvidenceSource"
+              }
+            },
+            "required": [
+              "text",
+              "source"
+            ],
+            "additionalProperties": true
+          },
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "connection_id",
+        "policies"
+      ],
+      "additionalProperties": true
+    },
+    "KnowledgeResponse": {
+      "type": "object",
+      "properties": {
+        "contract_version": {
+          "const": "2.0-draft"
+        },
+        "connection_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "information": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              "topic": {
+                "enum": [
+                  "company",
+                  "address",
+                  "contact",
+                  "opening_hours",
+                  "buying_conditions",
+                  "delivery",
+                  "returns",
+                  "payment",
+                  "warranty",
+                  "service_terms",
+                  "faq",
+                  "other"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              "source": {
+                "$ref": "#/$defs/EvidenceSource"
+              },
+              "valid_until": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "topic",
+              "label",
+              "text",
+              "source"
+            ],
+            "additionalProperties": true
+          },
+          "maxItems": 40
+        }
+      },
+      "required": [
+        "contract_version",
+        "connection_id",
+        "information"
+      ],
+      "additionalProperties": true
+    },
+    "ErrorResponse": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

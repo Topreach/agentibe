@@ -1,0 +1,63 @@
+{
+  "status": "A03 compatible baseline; negotiation and complete A04 language conformance remain pending",
+  "wire_version": "2.0-draft",
+  "identity": {
+    "canonical_header": "X-Agentibe-Connection-Id",
+    "php_legacy_alias": "X-Agentibe-Site-Id",
+    "conflicting_headers": "reject, never prefer either identity",
+    "portable_id_pattern": "^[-A-Za-z0-9_]{1,80}$",
+    "legacy_node_ids": "preserve existing accepted syntax/150-character limit; do not mint wider IDs for cross-family interchange"
+  },
+  "limits": {
+    "universal_sender_request_bytes": 16000,
+    "universal_sender_query_utf16_units": 200,
+    "requested_results": 10,
+    "response_legacy_max_offers": 20,
+    "constraints_max": 30,
+    "constraint_name_max": 100,
+    "oversize_intent": "reject before transport; never silently truncate required intent",
+    "verified_smaller_limits": "helper clamps positive validated limits; automated manifest trust/negotiation is A04 work",
+    "native_platform_queries": "unchanged"
+  },
+  "money": {
+    "portable_input": "exact unsigned decimal string; quotation amount null",
+    "portable_fractional_digits": 4,
+    "legacy_profiles": {
+      "node": "up to 4 decimals unchanged",
+      "php": "up to 6 decimals unchanged",
+      "backend_receiver": "existing finite decimal parsing retained for compatibility"
+    },
+    "additional_precision": "requires an explicit tested source profile; never silently round",
+    "preserved_normalized_text": "price.amountDecimal",
+    "legacy_numeric": "price.amount remains numeric for existing display/comparison consumers; not the authoritative accounting amount",
+    "followup": "complete exact comparison/rendering evaluation before claiming precision is solved end-to-end"
+  },
+  "evidence": {
+    "supplier_timestamp": "source.supplierRetrievedAt preserves wire retrieved_at",
+    "agentibe_timestamp": "existing source.retrievedAt retains current receive-time meaning",
+    "observed_timestamp": "source.observedAt preserved; reception does not refresh snapshot observations"
+  },
+  "capabilities": {
+    "aliases": {
+      "lookup": "offer_lookup",
+      "verified_orders": "verified_order_events"
+    },
+    "missing_optional": "false",
+    "non_boolean_or_conflicting_aliases": "invalid_response",
+    "binding": "helper only; authenticated observation/dispatch integration remains A04"
+  },
+  "errors": {
+    "local_request_failure": "invalid_request, before HTTP",
+    "supplier_schema_failure": "invalid_response",
+    "auth_statuses": "existing per-family statuses retained; no breaking status rewrite",
+    "new_error_envelope": "not introduced"
+  },
+  "deferred_extensions": [
+    "mandatory availability_requires_confirmation wire field",
+    "rotation key-ID negotiation",
+    "new stable protocol version",
+    "full PHP/WordPress conformance",
+    "uncooperative-task cancellation/V28",
+    "automatic negotiation of runtime capabilities/limits"
+  ]
+}

@@ -1,0 +1,36 @@
+const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function pageMetadata(path){
+ const buyer={title:'Agentibe — Your AI Buyer Bot',description:'Describe the goods or services you need. Agentibe searches connected suppliers, compares offers and helps you review your purchase options.'};
+ const supplier={title:'Agentibe — Your AI Advertising Bot',description:'Connect your business website to Agentibe. Help relevant buyers discover your goods and services, with supplier commission after verified attributed sales.'};
+ const pages={
+ '/':{title:'Agentibe — Your AI Global Market Hub',description:'An AI-powered commerce network connecting buyers and suppliers worldwide. Discover goods and services, compare sourced offers and connect with relevant buyers.'},
+ '/index.html':{...supplier,canonical:'/'},'/buy':buyer,'/supply':supplier,
+ '/buyer/login':{title:'Buyer sign-in | Agentibe',description:'Sign in to continue your buying requests and access your private Agentibe buyer account.',private:true},
+ '/supplier/login':{title:'Supplier sign-in | Agentibe',description:'Sign in with your company email to manage your Agentibe supplier account.',private:true},
+ '/supplier/register':{title:'Register your company | Agentibe',description:'Create your Agentibe supplier account using your company website and company email.',private:true},
+ '/supplier/password':{title:'Change supplier password | Agentibe',description:'Change your supplier account password securely.',private:true},
+ '/supplier/dashboard':{title:'Supplier dashboard | Agentibe',description:'Manage your company websites, buyer enquiries, orders and supplier commission in your private workspace.',private:true},
+ '/buyer/mobile':{...buyer,title:'Agentibe Buyer',private:true},'/supplier/mobile':{...supplier,title:'Agentibe Seller',private:true},
+ '/supplier/devices':{title:'Supplier devices & alerts | Agentibe',description:'Manage devices connected to your private supplier account alerts.',private:true},
+ '/supplier/connect-node':{title:'Connect Node.js, Next.js or Express | Agentibe',description:'Authorise, install and test the Agentibe connector for your selected website.',private:true},
+ '/supplier/connect-wordpress':{title:'Connect WordPress & WooCommerce | Agentibe',description:'Connect and test your authorised WordPress or WooCommerce website with Agentibe.',private:true},
+ '/supplier/api-guide':{title:'Supplier API connection guide | Agentibe',description:'Choose a supported platform API, compatible existing API or Agentibe connector to share authorised catalogue information.'},
+ '/apps':{title:'Buyer & Seller apps | Agentibe',description:'Explore Agentibe buyer and supplier experiences for browser, desktop and mobile.'},
+ '/admin':{title:'Private administration | Agentibe',description:'Private Agentibe administration.',private:true},'/admin/login':{title:'Admin sign-in | Agentibe',description:'Authorised Agentibe administrator sign-in.',private:true},
+ '/support/buyer':{title:'Buyer support | Agentibe',description:'Review your private support conversations and supplier reports.',private:true},'/buyer/support':{title:'Buyer support | Agentibe',description:'Review your private support conversations and supplier reports.',private:true}
+ };
+ if(path==='/index.html')return {...pages['/'],canonical:'/'};
+ return pages[path]||{...buyer,private:true};
+}
+export function metadataOrigin(request,configured=process.env.AGENTIBE_PUBLIC_ORIGIN){
+ if(configured){const u=new URL(configured);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('AGENTIBE_PUBLIC_ORIGIN must be a website origin.');return u.origin;}
+ const host=String(request.headers?.host||'127.0.0.1:4173');if(!/^[a-zA-Z0-9.:[\]-]+$/.test(host))throw Error('Invalid website host.');const local=/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host);return new URL((request.socket?.encrypted||!local?'https://':'http://')+host).origin;
+}
+export function applyPageMetadata(html,path,origin){
+ const m=pageMetadata(path),url=new URL(m.canonical||path,origin).href,image=new URL('/agentibe-share.jpg',origin).href;
+ let result=html.replace(/<title>[\s\S]*?<\/title>/i,'<title>'+escape(m.title)+'</title>').replace(/<meta\b[^>]*(?:name=["'](?:description|robots|twitter:[^"']+)["']|property=["']og:[^"']+["'])[^>]*>/gi,'').replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi,'');
+ let tags='<meta name="description" content="'+escape(m.description)+'">';
+ if(m.private)tags+='<meta name="robots" content="noindex, nofollow">';
+ else tags+='<link rel="canonical" href="'+escape(url)+'"><meta property="og:type" content="website"><meta property="og:site_name" content="Agentibe"><meta property="og:title" content="'+escape(m.title)+'"><meta property="og:description" content="'+escape(m.description)+'"><meta property="og:url" content="'+escape(url)+'"><meta property="og:image" content="'+escape(image)+'"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Agentibe — Your AI global market hub"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+escape(m.title)+'"><meta name="twitter:description" content="'+escape(m.description)+'"><meta name="twitter:image" content="'+escape(image)+'"><meta name="twitter:image:alt" content="Agentibe — Your AI global market hub">';
+ return result.replace('</head>',tags+'</head>');
+}

@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {handlePreview} from '../scripts/dev-server.mjs';
+async function request(url){const result={};await handlePreview({url,method:'GET',headers:{}},{writeHead(status,headers){result.status=status;result.headers=headers;},end(body){result.body=body?.toString()||'';}});return result;}
+test('seller onboarding is public and the separate supplier dashboard requires authentication',async()=>{const entry=await request('/supply');assert.equal(entry.status,200);assert.match(entry.body,/data-role="supplier"/);assert.doesNotMatch(entry.body,/data-auth-page="true"/);const login=await request('/supplier/login');assert.equal(login.status,200);assert.match(login.body,/data-auth-page="true"/);for(const path of ['/supplier/dashboard','/supplier/dashboard?tab=settings']){const response=await request(path);assert.equal(response.status,303);assert.equal(response.headers.Location,'/supplier/login');assert.equal(response.body,'');}const home=await request('/');assert.match(home.body,/href="\/supply"/);});

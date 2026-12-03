@@ -1,0 +1,17 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const root=new URL('../',import.meta.url),file=new URL('contracts/universal-v2/inventory.json',root);
+const inventory=JSON.parse(await readFile(file,'utf8'));
+// Exact source allowlist prevents accidental environment/database/vault inspection.
+const approved=new Set(['backend/src/connections/drivers.mjs','backend/src/connections/extended-drivers.mjs','backend/src/connections/setup.mjs','backend/src/connections/transport.mjs','backend/src/node-connection-service.mjs','backend/src/cli-connection-http.mjs','backend/src/node-pairing.mjs','backend/src/wordpress-connection-service.mjs','supplier-connectors/node/node-init/cli.mjs','supplier-connectors/node/node-init/lifecycle.mjs','supplier-connectors/node/node-connector/index.mjs','supplier-connectors/wordpress/agentibe-wordpress-connector/agentibe-wordpress-connector.php','supplier-connectors/wordpress/agentibe-wordpress-connector/lifecycle.php','supplier-connectors/php/src/Kernel.php','supplier-connectors/php/src/PdoSource.php','supplier-connectors/php/src/Laravel/ConnectorController.php','public/downloads/agentibe-adapter-contract.json']);
+approved.add('backend/src/connections/universal-policy.mjs');approved.add('supplier-connectors/php/src/PlainPhp.php');
+approved.add('backend/src/supplier-dashboard.mjs');approved.add('backend/src/connection-revision.mjs');approved.add('backend/src/operator-workflow.mjs');
+const args=process.argv.slice(2);if(args.some(arg=>arg!=='--check'))throw Error('Use --check or no arguments');
+const mismatches=[];
+for(const entry of inventory.sources){
+ if(!approved.has(entry.path))throw Error('Inventory contains a non-approved source path');
+ const sha256=createHash('sha256').update(await readFile(new URL(entry.path,root))).digest('hex');
+ if(sha256!==entry.sha256)mismatches.push(entry.path);entry.sha256=sha256;
+}
+if(args.includes('--check')){if(mismatches.length)throw Error('Source baseline changed; review and refresh inventory: '+mismatches.join(', '));console.log('Connector source inventory matches '+inventory.sources.length+' approved files.');}
+else{await writeFile(file,JSON.stringify(inventory,null,2)+'\n');console.log('Refreshed approved source hashes; capability claims and drift decisions were not changed.');}

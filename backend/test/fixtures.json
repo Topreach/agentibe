@@ -1,0 +1,207 @@
+[
+  {
+    "id": "fixture-0",
+    "category": "goods",
+    "transaction": "buy",
+    "title": "Compact wireless keyboard",
+    "supplier": {
+      "id": "example-supplier-0",
+      "name": "Fictional example supplier",
+      "country": "NG",
+      "area": "Lagos"
+    },
+    "assetLocation": {
+      "country": "NG",
+      "area": "Lagos"
+    },
+    "price": {
+      "amount": 48,
+      "currency": "USD",
+      "basis": "per_unit",
+      "additionalCosts": "unknown"
+    },
+    "source": {
+      "url": "https://example.test/listing/0",
+      "retrievedAt": "2026-11-09T12:00:00Z",
+      "label": "Fictional fixture, not a supplier observation"
+    },
+    "attributes": {
+      "brand": {
+        "value": "Example brand",
+        "unit": null,
+        "status": "supplier_claim"
+      },
+      "model": {
+        "value": "K1",
+        "unit": null,
+        "status": "supplier_claim"
+      },
+      "variant": {
+        "value": "US layout",
+        "unit": null,
+        "status": "supplier_claim"
+      },
+      "condition": {
+        "value": "new",
+        "unit": null,
+        "status": "supplier_claim"
+      },
+      "pack_size": {
+        "value": 1,
+        "unit": "unit",
+        "status": "supplier_claim"
+      }
+    },
+    "media": []
+  },
+  {
+    "id": "fixture-1",
+    "category": "vehicle",
+    "transaction": "buy",
+    "title": "Example used sedan",
+    "supplier": {
+      "id": "example-supplier-1",
+      "name": "Fictional example supplier",
+      "country": "NG",
+      "area": "Lagos"
+    },
+    "assetLocation": {
+      "country": "NG",
+      "area": "Lagos"
+    },
+    "price": {
+      "amount": 12000,
+      "currency": "USD",
+      "basis": "total_sale",
+      "additionalCosts": "unknown"
+    },
+    "source": {
+      "url": "https://example.test/listing/1",
+      "retrievedAt": "2026-11-09T12:00:00Z",
+      "label": "Fictional fixture, not a supplier observation"
+    },
+    "attributes": {
+      "make": {
+        "value": "Example make",
+        "unit": null,
+        "status": "supplier_claim"
+      },
+      "model": {
+        "value": "Sedan",
+        "unit": null,
+        "status": "supplier_claim"
+      },
+      "year": {
+        "value": 2020,
+        "unit": null,
+        "status": "supplier_claim"
+      },
+      "mileage": {
+        "value": 65000,
+        "unit": "km",
+        "status": "supplier_claim"
+      },
+      "fuel": {
+        "value": "petrol",
+        "unit": null,
+        "status": "supplier_claim"
+      }
+    },
+    "media": []
+  },
+  {
+    "id": "fixture-2",
+    "category": "property",
+    "transaction": "rent",
+    "title": "Example two-bedroom apartment",
+    "supplier": {
+      "id": "example-supplier-2",
+      "name": "Fictional example supplier",
+      "country": "NG",
+      "area": "Lagos"
+    },
+    "assetLocation": {
+      "country": "NG",
+      "area": "Lagos"
+    },
+    "price": {
+      "amount": 1500000,
+      "currency": "NGN",
+      "basis": "monthly_rent",
+      "additionalCosts": "unknown"
+    },
+    "source": {
+      "url": "https://example.test/listing/2",
+      "retrievedAt": "2026-11-09T12:00:00Z",
+      "label": "Fictional fixture, not a supplier observation"
+    },
+    "attributes": {
+      "property_type": {
+        "value": "apartment",
+        "unit": null,
+        "status": "supplier_claim"
+      },
+      "asset_location": {
+        "value": "Lagos",
+        "unit": null,
+        "status": "supplier_claim"
+      },
+      "bedrooms": {
+        "value": 2,
+        "unit": null,
+        "status": "supplier_claim"
+      },
+      "floor_area": {
+        "value": 90,
+        "unit": "sqm",
+        "status": "supplier_claim"
+      }
+    },
+    "media": []
+  },
+  {
+    "id": "fixture-3",
+    "category": "land",
+    "transaction": "buy",
+    "title": "Example residential plot",
+    "supplier": {
+      "id": "example-supplier-3",
+      "name": "Fictional example supplier",
+      "country": "NG",
+      "area": "Lagos"
+    },
+    "assetLocation": {
+      "country": "NG",
+      "area": "Lagos"
+    },
+    "price": {
+      "amount": 30000000,
+      "currency": "NGN",
+      "basis": "total_sale",
+      "additionalCosts": "unknown"
+    },
+    "source": {
+      "url": "https://example.test/listing/3",
+      "retrievedAt": "2026-11-09T12:00:00Z",
+      "label": "Fictional fixture, not a supplier observation"
+    },
+    "attributes": {
+      "asset_location": {
+        "value": "Lagos",
+        "unit": null,
+        "status": "supplier_claim"
+      },
+      "area": {
+        "value": 600,
+        "unit": "sqm",
+        "status": "supplier_claim"
+      },
+      "permitted_use": {
+        "value": "seller-described residential",
+        "unit": null,
+        "status": "supplier_claim"
+      }
+    },
+    "media": []
+  }
+]

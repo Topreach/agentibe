@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Agentibe",
+  "version": "0.6.0",
+  "description": "Describe demand, compare sample offers and prepare a private buying plan.",
+  "action": {
+    "default_popup": "app.html",
+    "default_title": "Agentibe"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

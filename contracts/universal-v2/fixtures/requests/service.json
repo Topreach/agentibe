@@ -1,0 +1,15 @@
+{
+  "contract_version": "2.0-draft",
+  "offering_type": "service",
+  "query": "mobile app development",
+  "constraints": [],
+  "context": {
+    "currency": "USD",
+    "language": "en",
+    "destination": null
+  },
+  "page": {
+    "limit": 10,
+    "cursor": null
+  }
+}

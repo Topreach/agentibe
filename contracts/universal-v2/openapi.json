@@ -1,0 +1,606 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Agentibe universal adapter A02 review snapshot",
+    "version": "2.0-draft",
+    "description": "Not a stable/public API release. Captures current universal paths; native/WordPress path mapping uses profiles. Health, key IDs, availability flag, negotiation and error unification await A03."
+  },
+  "servers": [
+    {
+      "url": "https://supplier.example.com",
+      "description": "Fictional supplier, not a live integration"
+    }
+  ],
+  "security": [
+    {
+      "catalogueBearer": []
+    }
+  ],
+  "paths": {
+    "/agentibe/v2/search": {
+      "post": {
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "X-Agentibe-Connection-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 150,
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wire-shape response; semantic origin, identity, timestamps and profile limits require separate checks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/SearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./baseline.schema.json#/$defs/SearchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agentibe/v2/offer-lookup": {
+      "post": {
+        "operationId": "offer_lookup",
+        "parameters": [
+          {
+            "name": "X-Agentibe-Connection-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 150,
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wire-shape response; semantic origin, identity, timestamps and profile limits require separate checks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/Offer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./baseline.schema.json#/$defs/LookupRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agentibe/v2/policies": {
+      "get": {
+        "operationId": "policies",
+        "parameters": [
+          {
+            "name": "X-Agentibe-Connection-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 150,
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wire-shape response; semantic origin, identity, timestamps and profile limits require separate checks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/PolicyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agentibe/v2/knowledge": {
+      "get": {
+        "operationId": "knowledge",
+        "parameters": [
+          {
+            "name": "X-Agentibe-Connection-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 150,
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wire-shape response; semantic origin, identity, timestamps and profile limits require separate checks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/KnowledgeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Profile-specific safe failure; exact status mapping remains under A03 review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./baseline.schema.json#/$defs/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "catalogueBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Website-scoped catalogue read credential, never primary account password"
+      }
+    }
+  }
+}

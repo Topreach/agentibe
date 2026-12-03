@@ -1,0 +1,129 @@
+{
+  "fixture_schema": "A02-negative-cases-1",
+  "description": "Synthetic cross-language rejection fixtures; arrays of path segments are trusted fixture instructions, not remote executable input.",
+  "cases": [
+    {
+      "id": "numeric-money",
+      "definition": "Offer",
+      "fixture": "fixtures/offers/product-fixed.json",
+      "reject_at": "schema",
+      "mutations": [
+        {
+          "path": [
+            "pricing",
+            "amount"
+          ],
+          "value": 12.5
+        }
+      ]
+    },
+    {
+      "id": "quote-is-not-zero",
+      "definition": "Offer",
+      "fixture": "fixtures/offers/service-quote.json",
+      "reject_at": "schema",
+      "mutations": [
+        {
+          "path": [
+            "pricing",
+            "amount"
+          ],
+          "value": "0.00"
+        }
+      ]
+    },
+    {
+      "id": "wrong-website-identity",
+      "definition": "Offer",
+      "fixture": "fixtures/offers/product-fixed.json",
+      "reject_at": "semantic",
+      "mutations": [
+        {
+          "path": [
+            "connection_id"
+          ],
+          "value": "another-connection"
+        }
+      ]
+    },
+    {
+      "id": "foreign-source-origin",
+      "definition": "Offer",
+      "fixture": "fixtures/offers/product-fixed.json",
+      "reject_at": "semantic",
+      "mutations": [
+        {
+          "path": [
+            "source",
+            "url"
+          ],
+          "value": "https://another.example/product"
+        }
+      ]
+    },
+    {
+      "id": "unsupported-contract-version",
+      "definition": "SearchRequest",
+      "fixture": "fixtures/requests/product.json",
+      "reject_at": "schema",
+      "mutations": [
+        {
+          "path": [
+            "contract_version"
+          ],
+          "value": "2.0"
+        }
+      ]
+    },
+    {
+      "id": "unbounded-result-request",
+      "definition": "SearchRequest",
+      "fixture": "fixtures/requests/product.json",
+      "reject_at": "schema",
+      "mutations": [
+        {
+          "path": [
+            "page",
+            "limit"
+          ],
+          "value": 1000
+        }
+      ]
+    },
+    {
+      "id": "empty-returned-service-slots",
+      "definition": "Offer",
+      "fixture": "fixtures/offers/service-quote.json",
+      "reject_at": "schema",
+      "mutations": [
+        {
+          "path": [
+            "availability",
+            "status"
+          ],
+          "value": "slots_returned"
+        }
+      ]
+    },
+    {
+      "id": "handoff-without-buyer-confirmation",
+      "definition": "Offer",
+      "fixture": "fixtures/offers/product-fixed.json",
+      "reject_at": "schema",
+      "mutations": [
+        {
+          "path": [
+            "actions"
+          ],
+          "value": [
+            {
+              "type": "checkout_handoff",
+              "url": "https://supplier.example.com/product",
+              "requires_buyer_confirmation": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

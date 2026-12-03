@@ -1,0 +1,7 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Agentibe: start preview", "type": "shell", "command": "npm start", "problemMatcher": [], "isBackground": true },
+    { "label": "Agentibe: test", "type": "shell", "command": "npm test", "problemMatcher": [], "group": { "kind": "test", "isDefault": true } }
+  ]
+}

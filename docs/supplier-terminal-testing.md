@@ -1,0 +1,11 @@
+# Supplier terminal connection testing
+
+18 November 2026. Added an optional read-only terminal checker to all technology download packs and as a standalone ZIP. TERMINAL-TEST.md explains configuration and the command node check-connection.mjs. It is for a developer/server administrator on the website host or an authorised machine, not a required task for a novice owner. The visual guide shows this material in developer view.
+
+The checker reuses shipped Agentibe transport/normalization modules: HTTPS public-address/DNS checks, same-origin constraints, bounded requests/responses, source and offer schemas. Custom adapters test invalid-token rejection, authenticated search with at least one valid real offer, connection identity when explicitly configured, sibling offer lookup, policies and public company information. Missing identity/capabilities and snapshot/stale sources are warnings. Native platforms use their corresponding catalogue connectors without imposing a custom endpoint or unnecessary WooCommerce administrator key. Images/video are checked as metadata, not rendered or verified for quality.
+
+It reports PASS/WARNING/FAIL and returns needs_attention for blocking failures, passed_with_limitations for warnings or passed when all checks succeed. The output omits tokens, raw payloads and exception messages. Tokens are supplied through environment/secret configuration, never command-line arguments. It performs no checkout, reservation, message, database registration or activation. Native policy coverage is not established by a catalogue-only test.
+
+Testing from a supplier server proves only reachability from that machine. Agentibe Step 3 remains necessary to confirm Agentibe-server access, including firewall/CDN differences, and does not replace operator approval. Node 22+ is needed for the checker regardless of the website's backend; a separate authorised machine or curl checks can be used otherwise.
+
+Verification: 317 automated tests passed, including custom access protection, schema/no-match failures, source identity constraints, private/credential-bearing endpoint rejection and native public-API behavior. Real supplier-host execution and external firewall reachability still need supplier-specific testing. No live supplier credentials were used in the new tests.

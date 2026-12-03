@@ -1,0 +1,286 @@
+{
+  "title": "Agentibe supplier adapter contract and illustrative examples",
+  "status": "draft integration reference, not a generated API or full OpenAPI schema",
+  "contract_version": "2.0-draft",
+  "authentication": "Dedicated server-side Bearer token. Never include keys in endpoint URLs.",
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/agentibe/v2/search",
+      "request": {
+        "contract_version": "2.0-draft",
+        "offering_type": "service",
+        "query": "mobile app development",
+        "constraints": [],
+        "context": {
+          "currency": "USD",
+          "language": "en",
+          "destination": null
+        },
+        "page": {
+          "limit": 10,
+          "cursor": null
+        }
+      },
+      "response": {
+        "contract_version": "2.0-draft",
+        "offers": [
+          {
+            "contract_version": "2.0-draft",
+            "supplier_id": "example-supplier",
+            "connection_id": "example-connection",
+            "offer_id": "example-offer",
+            "offering_type": "service",
+            "title": "EXAMPLE ONLY \u00b7 App development quotation",
+            "description": "Fictional integration example; not a purchasable offer.",
+            "specifications": {
+              "technology": {
+                "value": "Flutter",
+                "unit": null,
+                "status": "supplier_claim",
+                "source_url": "https://supplier.example.com/service"
+              }
+            },
+            "pricing": {
+              "model": "quote_based",
+              "amount": null,
+              "currency": "USD",
+              "unit": "per_project",
+              "additional_costs": "unknown"
+            },
+            "source": {
+              "url": "https://supplier.example.com/service",
+              "source_type": "live_api",
+              "retrieved_at": "2026-11-17T00:00:00Z",
+              "observed_at": null
+            },
+            "media": [],
+            "actions": [],
+            "service": {
+              "service_mode": "remote",
+              "duration_minutes": null,
+              "duration_status": "unknown",
+              "deliverables": [
+                "Scope review"
+              ],
+              "service_area": {
+                "mode": "remote"
+              }
+            },
+            "availability": {
+              "kind": "service",
+              "status": "request_required",
+              "slots": []
+            },
+            "unsupported_filters": [
+              "delivery_deadline",
+              "confirmed_total"
+            ],
+            "missing_fields": [
+              "warranty"
+            ]
+          }
+        ],
+        "coverage": {
+          "has_more": false
+        },
+        "unsupported_filters": [
+          "delivery_deadline"
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/agentibe/v2/offer-lookup",
+      "request": {
+        "offer_id": "example-offer",
+        "variant_id": null
+      },
+      "response": {
+        "contract_version": "2.0-draft",
+        "supplier_id": "example-supplier",
+        "connection_id": "example-connection",
+        "offer_id": "example-offer",
+        "offering_type": "service",
+        "title": "EXAMPLE ONLY \u00b7 App development quotation",
+        "description": "Fictional integration example; not a purchasable offer.",
+        "specifications": {
+          "technology": {
+            "value": "Flutter",
+            "unit": null,
+            "status": "supplier_claim",
+            "source_url": "https://supplier.example.com/service"
+          }
+        },
+        "pricing": {
+          "model": "quote_based",
+          "amount": null,
+          "currency": "USD",
+          "unit": "per_project",
+          "additional_costs": "unknown"
+        },
+        "source": {
+          "url": "https://supplier.example.com/service",
+          "source_type": "live_api",
+          "retrieved_at": "2026-11-17T00:00:00Z",
+          "observed_at": null
+        },
+        "media": [],
+        "actions": [],
+        "service": {
+          "service_mode": "remote",
+          "duration_minutes": null,
+          "duration_status": "unknown",
+          "deliverables": [
+            "Scope review"
+          ],
+          "service_area": {
+            "mode": "remote"
+          }
+        },
+        "availability": {
+          "kind": "service",
+          "status": "request_required",
+          "slots": []
+        },
+        "unsupported_filters": [
+          "delivery_deadline",
+          "confirmed_total"
+        ],
+        "missing_fields": [
+          "warranty"
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/agentibe/v2/policies",
+      "response": {
+        "connection_id": "example-connection",
+        "policies": [
+          {
+            "type": "quotation",
+            "text": "An agreed scope and supplier quotation are required.",
+            "source": {
+              "url": "https://supplier.example.com/policies",
+              "retrieved_at": "2026-11-17T00:00:00Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/agentibe/v2/knowledge",
+      "purpose": "Public company facts, locations, contact channels, business hours, buying conditions, delivery/returns/payment/warranty/service terms and FAQs. Never expose private customer or order records. No messages are sent by this endpoint.",
+      "response": {
+        "contract_version": "2.0-draft",
+        "connection_id": "example-connection",
+        "information": [
+          {
+            "id": "business-address",
+            "topic": "address",
+            "label": "Office address",
+            "text": "EXAMPLE ONLY: supplier must supply its actual public office address.",
+            "source": {
+              "url": "https://supplier.example.com/contact",
+              "retrieved_at": "REPLACE_WITH_CURRENT_ISO_TIMESTAMP"
+            },
+            "valid_until": null
+          }
+        ]
+      },
+      "limits": {
+        "max_information": 40,
+        "max_text_chars": 4000,
+        "max_total_text_chars": 16000,
+        "max_age_days": 7,
+        "topics": [
+          "company",
+          "address",
+          "contact",
+          "opening_hours",
+          "buying_conditions",
+          "delivery",
+          "returns",
+          "payment",
+          "warranty",
+          "service_terms",
+          "faq",
+          "other"
+        ]
+      },
+      "missing_data_rule": "Return only sourced facts. Omit unknown details; never invent a policy or interpret missing data as no restriction."
+    }
+  ],
+  "product_offer_example": {
+    "contract_version": "2.0-draft",
+    "supplier_id": "example-supplier",
+    "connection_id": "example-connection",
+    "offer_id": "example-product",
+    "offering_type": "product",
+    "title": "EXAMPLE ONLY \u00b7 Product variant",
+    "description": "Fictional integration example; not a purchasable offer.",
+    "specifications": {},
+    "pricing": {
+      "model": "fixed",
+      "amount": "100.00",
+      "currency": "USD",
+      "unit": "per_unit",
+      "additional_costs": "unknown"
+    },
+    "source": {
+      "url": "https://supplier.example.com/service",
+      "source_type": "live_api",
+      "retrieved_at": "2026-11-17T00:00:00Z",
+      "observed_at": null
+    },
+    "media": [],
+    "actions": [],
+    "availability": {
+      "kind": "product",
+      "status": "unknown",
+      "reservation": "not_reserved"
+    },
+    "unsupported_filters": [
+      "delivery_deadline",
+      "confirmed_total"
+    ],
+    "missing_fields": [
+      "warranty"
+    ],
+    "product": {
+      "product_id": "EXAMPLE-SKU",
+      "variant_id": "EXAMPLE-BLACK"
+    }
+  },
+  "legacy_v1": {
+    "status": "Retain this version for an existing compatible v1 mapping; do not silently replace it with v2.",
+    "path": "/agentify/v1/search",
+    "request": {
+      "contractVersion": "1.0",
+      "category": "goods",
+      "transaction": "buy",
+      "query": "known item",
+      "page": {
+        "limit": 10,
+        "cursor": null
+      }
+    },
+    "response_shape": {
+      "listings": "Array of canonical Agentibe listing objects with identity, supplier, category, transaction, price, source, attributes and authorised media",
+      "page": {
+        "hasMore": false
+      },
+      "unsupportedFilters": []
+    }
+  },
+  "rules": [
+    "Source and action URLs must belong to the approved supplier origin.",
+    "Use decimal strings for v2 money; a quote has null amount, not zero.",
+    "Images/videos are optional and require permission.",
+    "Return unsupported requirements explicitly.",
+    "Service slots are not reservations.",
+    "The connection must pass supplier tests and operator approval before buyer activation."
+  ]
+}

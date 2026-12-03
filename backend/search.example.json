@@ -1,0 +1,12 @@
+{
+  "category": "goods",
+  "transaction": "buy",
+  "scope": "local",
+  "buyerCountry": "NG",
+  "searchArea": "Lagos",
+  "searchPhrase": "wireless keyboard",
+  "quantity": 12,
+  "mode": "Retail",
+  "destination": {"country": "NG", "area": "Lagos"},
+  "hardConstraints": []
+}

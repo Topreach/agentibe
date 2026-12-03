@@ -1,0 +1,125 @@
+import {costComparison} from './offer-costs.mjs';
+import {mediaUrl} from './offer-media.mjs';
+import {normalizeServiceDemand,serviceDemandMatch} from './service-demand.mjs';
+import {validateServiceGroups,groupMatches,buildServiceIndex,groupServiceOfferings} from './service-groups.mjs';
+import {validateProductGroups,productGroupMatches,buildProductIndex,groupProductOfferings} from './product-groups.mjs';
+import { categoryProfile } from './categories.mjs';
+
+const clean = value => typeof value === 'string' ? value.normalize('NFKC').trim().toLowerCase() : '';
+const safeLink = value => {
+  try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password ? url.href : null; }
+  catch { return null; }
+};
+
+export function validateRequest(request) {
+  categoryProfile(request.category);
+  normalizeServiceDemand(request);
+  if(request.productGroupIds!==undefined){validateProductGroups(request.productGroupIds);if(request.category!=='goods'&&request.productGroupIds.length)throw Error('Product groups apply only to goods');}
+  if(request.serviceGroupIds!==undefined){validateServiceGroups(request.serviceGroupIds);if(request.category!=='services'&&request.serviceGroupIds.length)throw Error('Service groups apply only to services');}
+  if (!['buy', 'rent', 'lease'].includes(request.transaction)) throw new Error('Clarify buy, rent or lease before comparison.');
+  if (!['local', 'foreign'].includes(request.scope) || !/^[A-Z]{2}$/.test(request.buyerCountry || '')) throw new Error('Supply scope and buyer country.');
+  if (request.scope === 'local' && !clean(request.searchArea)) throw new Error('Confirm the local search area.');
+  if (request.scope === 'foreign' && !/^[A-Z]{2}$/.test(request.supplierCountry || '')) throw new Error('Choose a supplier country.');
+  return request;
+}
+
+export function serviceListingGroups(listing){if(Array.isArray(listing.serviceGroupIds)){validateServiceGroups(listing.serviceGroupIds);return listing.serviceGroupIds;}const value=listing.attributes?.service_type?.value;if(typeof value!=='string')return [];return groupServiceOfferings([{field:'service_categories',value,quote:value,sourceUrl:listing.source?.url}]).map(g=>g.id);}
+
+export function productListingGroups(listing){if(Array.isArray(listing.productGroupIds)){validateProductGroups(listing.productGroupIds);return listing.productGroupIds;}const value=listing.attributes?.product_type?.value||listing.title;if(typeof value!=='string')return [];return groupProductOfferings([{field:'product_categories',value,quote:value,sourceUrl:listing.source?.url}]).map(g=>g.id);}
+
+export function validateListing(listing) {
+  categoryProfile(listing?.category);
+  if (!listing.id || !listing.supplier?.id || !listing.title || !safeLink(listing.source?.url) || !Number.isFinite(Date.parse(listing.source?.retrievedAt))) throw new Error('Listing lacks identity or source evidence.');
+  if (!['buy', 'rent', 'lease'].includes(listing.transaction)) throw new Error('Invalid listing transaction.');
+  if (!listing.price || !['per_unit', 'total_sale', 'monthly_rent', 'annual_rent', 'per_sqm', 'quote', 'hourly', 'per_project', 'monthly_subscription', 'annual_subscription', 'per_request', 'per_gb', 'per_record', 'per_km', 'per_night'].includes(listing.price.basis)) throw new Error('Explicit price basis required.');
+  if(listing.serviceGroupIds!==undefined)validateServiceGroups(listing.serviceGroupIds);
+  if(listing.productGroupIds!==undefined)validateProductGroups(listing.productGroupIds);
+  const p = listing.price;
+  if (p.amount !== null && (typeof p.amount !== 'number' || !Number.isFinite(p.amount) || p.amount < 0)) throw new Error('Invalid source price.');
+  if (p.amount !== null && !/^[A-Z]{3}$/.test(p.currency || '')) throw new Error('Price currency required.');
+  if (!listing.attributes || typeof listing.attributes !== 'object' || Array.isArray(listing.attributes)) throw new Error('Category attributes required.');
+  return listing;
+}
+
+export function inSupplierScope(listing, request) {
+  if (listing.category !== request.category || listing.transaction !== request.transaction) return false;
+  if(request.category==='goods'&&request.productGroupIds?.length&&!productGroupMatches(request.productGroupIds,productListingGroups(listing)))return false;
+  if(request.category==='services'&&request.serviceGroupIds?.length&&!groupMatches(request.serviceGroupIds,serviceListingGroups(listing)))return false;
+  if (request.scope === 'foreign') return listing.supplier.country === request.supplierCountry;
+  return listing.supplier.country === request.buyerCountry && clean(listing.supplier.area) === clean(request.searchArea);
+}
+
+export function presentListing(listing) {
+  validateListing(listing);
+  const profile = categoryProfile(listing.category);
+  const rows = profile.fields.map(key => {
+    const field = listing.attributes[key];
+    return { key, value: field?.value ?? null, unit: field?.unit ?? null, status: field?.status || 'unknown', evidence: field?.sourceUrl ? safeLink(field.sourceUrl) : null };
+  });
+  const media = (listing.media || []).filter(item => item.displayRights === true && ['image', 'video', 'floor_plan', 'survey', 'document'].includes(item.type) && mediaUrl(item.url))
+    .map(item => ({ type: item.type, url: mediaUrl(item.url), previewUrl:mediaUrl(item.previewUrl), caption: item.caption || '', origin: item.origin || 'supplier', factualVerification: 'not_established_by_media' }));
+  return {
+    id: listing.id, description:listing.description||'', service:listing.service||null, actions:listing.actions||[], unsupportedFilters:listing.unsupportedFilters||[], missingSourceFields:listing.missingSourceFields||[], category: listing.category, serviceGroupIds:listing.category==='services'?serviceListingGroups(listing):[], productGroupIds:listing.category==='goods'?productListingGroups(listing):[], title: listing.title, supplier: listing.supplier,
+    transaction: listing.transaction, assetLocation: listing.assetLocation ?? null, price: listing.price,
+    identity: listing.identity ?? null, purchaseEligibility: listing.purchaseEligibility ?? 'not_confirmed',
+    specifications:Object.fromEntries(Object.entries(listing.attributes).filter(([key,value])=>value&&value.status!=='unknown'&&value.value!==null&&safeLink(value.sourceUrl)).slice(0,60).map(([key,value])=>[key,{value:value.value,status:'supplier_claim',sourceUrl:safeLink(value.sourceUrl)}])), source: listing.source, supplierPolicies:listing.supplierPolicies||{}, rows, media, missingFields: rows.filter(row => row.value === null || row.status === 'unknown').map(row => row.key),
+    nextAction: profile.next, outgoingActionRequiresApproval: true,
+    warning: 'Listing statements are source claims. Photos/video do not verify condition, ownership, legal title or boundaries.'
+  };
+}
+
+export function comparison(listings, request) {
+  request=normalizeServiceDemand(request);
+  validateRequest(request);
+  const eligible = listings.map(validateListing).filter(listing => inSupplierScope(listing, request));
+  const groups = new Map();
+  for (const listing of eligible) {
+    // A sorting bucket is NOT an assertion of identical assets, units, fees or quality.
+    const key = `${listing.price.currency ?? 'unknown'}:${listing.price.basis}${listing.price.model==='starting_at'?':starting_at':''}${listing.category==='services'?':'+(listing.service?.mode||'unknown')+':'+(listing.service?.durationMinutes??'unknown')+':'+JSON.stringify(listing.service?.deliverables||null):''}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(listing);
+  }
+  return [...groups].map(([priceBasisGroup, group]) => ({
+    priceBasisGroup:priceBasisGroup.split(':').slice(0,2).join(':'), scopeGroup:priceBasisGroup, meaning: 'Same currency and nominal price basis; service mode, duration and deliverables are grouped where supplied. Equivalent quality, variants and scope are not established.',
+    offers: [...group].sort((a, b) => (a.price.amount ?? Infinity) - (b.price.amount ?? Infinity)).map(listing=>({...presentListing(listing),costComparison:costComparison(listing,request),...(request.category==='services'?{serviceMatch:serviceDemandMatch(listing,request)}:{})})),
+    order: 'Listed amount only, unknown prices last. See the confirmed-cost matrix; incomplete charges, quality and scope prevent a best-buy recommendation.'
+  }));
+}
+
+export async function retrieve(request, drivers, { timeoutMs = 4000 } = {}) {
+  request=normalizeServiceDemand(request);
+  validateRequest(request);
+  const requested=request.category==='services'?(request.serviceGroupIds||[]):[];
+  const requestedProducts=request.category==='goods'?(request.productGroupIds||[]):[];
+  const productIndex=buildProductIndex(drivers);
+  const index=buildServiceIndex(drivers);
+  const indexed=requested.length?[...new Set([...index.values()].flat())].filter(driver=>groupMatches(requested,driver.serviceGroupIds||[])):requestedProducts.length?[...new Set([...productIndex.values()].flat())].filter(driver=>productGroupMatches(requestedProducts,driver.productGroupIds||[])):drivers;
+  const eligible = indexed.filter(driver => driver.authorized === true && driver.categories.includes(request.category)
+    && (request.scope === 'foreign' ? driver.supplierCountry === request.supplierCountry : driver.supplierCountry === request.buyerCountry && clean(driver.supplierArea) === clean(request.searchArea)));
+  if (!eligible.length) return { status: 'no_connected_sources', productRouting:{requestedGroups:requestedProducts,selectedConnections:[],mode:requestedProducts.length?'confirmed_product_groups':'category_and_location'}, serviceRouting:{requestedGroups:requested,selectedConnections:[],mode:request.serviceInference?'suggested_from_description':requested.length?'confirmed_service_groups':'category_and_location',requiresBuyerReview:!!request.serviceInference}, attempts: [], comparisons: [], message: 'No authorized configured source for this category and supplier scope. No offers were invented.' };
+  if (eligible.length > 12) throw new Error('Driver budget exceeded; configure at most twelve eligible connections per request.');
+  const attempts = await Promise.all(eligible.map(async driver => {
+    const controller = new AbortController();
+    let timer;
+    try {
+      const timeout = new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('timeout')); }, timeoutMs); });
+      const result = await Promise.race([driver.search(request, { signal: controller.signal }), timeout]);
+      const listings = Array.isArray(result) ? result : result?.listings;
+      if (!Array.isArray(listings) || listings.length > 100) throw new Error('Invalid supplier response');
+      return { driver: driver.id, status: 'success', listings: listings.map(validateListing), coverage: result.coverage ?? null, unsupportedFilters: result.unsupportedFilters ?? [] };
+    } catch (error) {
+      const allowed=['timeout','unauthorized','rate_limited','invalid_response','blocked_endpoint','redirect_blocked','transport_error','supplier_error','unsupported','invalid_request'];
+      return { driver: driver.id, status: error.message === 'timeout' ? 'timeout' : allowed.includes(error.code) ? error.code : 'failed', listings: [] };
+    }
+    finally { clearTimeout(timer); }
+  }));
+  const successes = attempts.filter(attempt => attempt.status === 'success');
+  const comparisons = comparison(successes.flatMap(attempt => attempt.listings), request);
+  return {
+    productRouting:{requestedGroups:requestedProducts,selectedConnections:eligible.map(d=>d.id),mode:requestedProducts.length?'confirmed_product_groups':'category_and_location'},
+    serviceRouting:{requestedGroups:requested,selectedConnections:eligible.map(d=>d.id),mode:request.serviceInference?'suggested_from_description':requested.length?'confirmed_service_groups':'category_and_location',requiresBuyerReview:!!request.serviceInference},
+    status: !successes.length ? 'failed' : successes.length < attempts.length ? 'partial' : comparisons.length ? 'completed' : 'no_match',
+    attempts: attempts.map(({ driver, status, coverage, unsupportedFilters }) => ({ driver, status, ...(status==='success'?{coverage,unsupportedFilters}:{}) })), comparisons,
+    scopeNotice: 'Only configured authorized suppliers were searched. Local area uses an exact normalized label in this foundation, not a radius or Maps calculation.'
+  };
+}

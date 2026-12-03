@@ -1,0 +1,13 @@
+# Indexed supplier grouping and bounded live search
+
+17 November 2026. Buyer requests must not broadcast to the supplier network. Agentibe now maintains an internal indexed routing directory grouped by published website, product/service category, declared/researched business groups, country and local area. Website technology is not a business group.
+
+Flow: buyer demand → category/group and location routing in Agentibe's database → bounded shortlist → live API calls to selected websites → comparison. The directory stores routing metadata rather than copying every supplier product. A group match identifies likely businesses; live supplier search still establishes actual matching inventory, price and availability.
+
+Fixed a previous selection weakness: the code selected the first 100 suppliers by location before filtering business groups. Group/category/location constraints now apply in the indexed SQL query before the 100-candidate cap. At most 12 live connections and two per company are selected; existing four-second search deadlines and failure isolation remain. Explicit group requests respect subgroup hierarchies. Recognised English description aliases provide provisional group-routing hints; unclassified requests use bounded category/location routing rather than a network-wide broadcast. Taxonomy expansion, multilingual classification and buyer clarification remain important ongoing work.
+
+SQLite routing tables use local and foreign composite indexes. Publication/configuration, enable/disable and deletion triggers keep affected website rows current. Existing publications are backfilled once during schema migration, without remote calls. A website may have several product/service groups. Only enabled, currently authorised publications with healthy eligibility can be selected for remote search. API keys remain outside this routing index.
+
+Verification: 295 automated tests passed. A test with 3,000 unrelated suppliers ahead of 25 relevant suppliers proved relevant grouping occurs before truncation; exactly 12 relevant API drivers were invoked and the query plan used a covering routing index. Other tests cover service/business separation, local/foreign filtering, taxonomy descendants, per-company caps, changes/pause/removal and legacy backfill. No million-record load test or million-supplier production certification has been performed. PostgreSQL/PostGIS migration, large-scale latency/capacity testing and operational routing fairness remain production-scale work.
+
+Evidence: backend/test/supplier-routing.test.mjs, backend/src/supplier-routing.mjs and CommerceRuntime.search. No supplier activation or payment settings changed.

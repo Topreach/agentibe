@@ -1,0 +1,28 @@
+{
+  "name": "agentibe/connect",
+  "description": "Private Agentibe read-only PHP and Laravel connector",
+  "version": "0.1.0",
+  "type": "library",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.2",
+    "ext-json": "*",
+    "ext-pdo": "*",
+    "ext-mbstring": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "Agentibe\\Connect\\": "src/"
+    }
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Agentibe\\Connect\\Laravel\\AgentibeServiceProvider"
+      ]
+    }
+  },
+  "suggest": {
+    "laravel/framework": "Laravel 12 or 13 for the optional Laravel integration"
+  }
+}

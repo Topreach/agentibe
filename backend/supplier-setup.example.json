@@ -1,0 +1,12 @@
+{
+  "id": "example-custom-seller",
+  "accountId": "example-supplier-account",
+  "name": "Example supplier, not an actual participant",
+  "website": "https://seller.example.com",
+  "productSystem": "custom",
+  "frontend": "React",
+  "supplierCountry": "NG",
+  "supplierArea": "Lagos",
+  "categories": ["goods"],
+  "connectionMethod": "generate_connector"
+}

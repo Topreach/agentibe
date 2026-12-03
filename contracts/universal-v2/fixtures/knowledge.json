@@ -1,0 +1,17 @@
+{
+  "contract_version": "2.0-draft",
+  "connection_id": "example-connection",
+  "information": [
+    {
+      "id": "business-address",
+      "topic": "address",
+      "label": "Office address",
+      "text": "EXAMPLE ONLY: supplier must supply its actual public office address.",
+      "source": {
+        "url": "https://supplier.example.com/contact",
+        "retrieved_at": "2026-11-17T00:00:00Z"
+      },
+      "valid_until": null
+    }
+  ]
+}

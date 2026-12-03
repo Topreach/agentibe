@@ -1,0 +1,42 @@
+name: Connector contract baseline
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    paths:
+      - 'contracts/**'
+      - 'test/conformance/**'
+      - 'test/connector-contract.test.mjs'
+      - 'backend/src/connections/**'
+      - 'supplier-connectors/**'
+      - 'scripts/capture-connector-inventory.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/connector-contracts.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      AGENTIBE_PHP_BINARY: php
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run contracts:inventory
+      - run: npm run test:contracts

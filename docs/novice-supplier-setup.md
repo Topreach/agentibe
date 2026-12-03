@@ -1,0 +1,9 @@
+# Novice-first supplier installation instructions
+
+18 November 2026. The API guide now defaults to a business-owner/no-coding audience. Developer-only code, contract implementation, curl checks and handoff sections are shown after explicitly selecting the developer view. Native platform guides retain their specific access steps and do not add a compulsory developer handoff.
+
+Owner instructions explain what to click, what to copy, which Agentibe field receives it and what a successful test looks like. Shopify steps distinguish private Storefront, public and Admin credentials. WooCommerce avoids unnecessary administrator keys. For custom backends, instructions explain the website-manager handoff, the real-data mapping/deployment responsibility, the full endpoint as a connection web address and the dedicated token as a private access code. The owner can copy a self-contained request without including secrets.
+
+All 14 technology packages include START-HERE.md and an owner-first link at the top of README.md. Developer code remains available in the appropriate packs. The guide warns that server code is not pasted into ordinary product descriptions, website body sections, theme HTML or the browser console. Such snippets cannot automatically turn an arbitrary website into a working catalogue API. Custom templates still require application-specific mapping and installation by the website developer; they are not represented as novice-installable finished plugins.
+
+Validation: 313 automated tests passed, including explicit owner field destinations, native steps and safe website-manager handoff content. Browser visual/novice usability verification remains pending. No supplier server deployment, credential or connection status was changed. Previously extracted downloads require a fresh package download.
