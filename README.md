@@ -6,7 +6,7 @@ Agentibe is an AI-powered, two-sided commerce network that connects buyers and s
 
 **[Visit Agentibe →](https://agaentibe.com)**
 
-## For buyers
+## Agentibe Buyer Bot
 
 Tell Agentibe what you need—in your own words, with a picture or by voice where supported. Include your budget, quantity, quality requirements and delivery preferences.
 
@@ -15,7 +15,7 @@ Tell Agentibe what you need—in your own words, with a picture or by voice wher
 - Ask questions about products, services and supplier terms.
 - Review your buying plan, contact the supplier and pay directly on the supplier’s website.
 
-## For suppliers
+## Agentibe Seller Bot
 
 Make your products and services discoverable when buyers need them. Connect your supported website catalogue so Agentibe can retrieve current offers and help buyers understand your business.
 

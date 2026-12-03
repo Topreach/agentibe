@@ -1,8 +1,8 @@
 {
   "id": "/buyer/mobile",
-  "name": "Agentibe Buyer",
-  "short_name": "Buyer",
-  "description": "Agentibe Buyer workspace",
+  "name": "Agentibe Buyer Bot",
+  "short_name": "Buyer Bot",
+  "description": "Agentibe Buyer Bot workspace",
   "start_url": "/buyer/mobile",
   "scope": "/buyer/",
   "display": "standalone",

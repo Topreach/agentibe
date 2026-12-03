@@ -1,7 +1,7 @@
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function pageMetadata(path){
- const buyer={title:'Agentibe — Your AI Buyer Bot',description:'Describe the goods or services you need. Agentibe searches connected suppliers, compares offers and helps you review your purchase options.'};
- const supplier={title:'Agentibe — Your AI Advertising Bot',description:'Connect your business website to Agentibe. Help relevant buyers discover your goods and services, with supplier commission after verified attributed sales.'};
+ const buyer={title:'Agentibe Buyer Bot',description:'Describe the goods or services you need. Agentibe searches connected suppliers, compares offers and helps you review your purchase options.'};
+ const supplier={title:'Agentibe Seller Bot',description:'Connect your business website to Agentibe. Help relevant buyers discover your goods and services, with supplier commission after verified attributed sales.'};
  const pages={
  '/':{title:'Agentibe — Your AI Global Market Hub',description:'An AI-powered commerce network connecting buyers and suppliers worldwide. Discover goods and services, compare sourced offers and connect with relevant buyers.'},
  '/index.html':{...supplier,canonical:'/'},'/buy':buyer,'/supply':supplier,
@@ -12,7 +12,7 @@ export function pageMetadata(path){
  '/supplier/forgot-password':{title:'Forgot supplier password | Agentibe',description:'Request a secure password reset link.',private:true},
  '/supplier/reset-password':{title:'Reset supplier password | Agentibe',description:'Choose and confirm your new supplier password.',private:true},
  '/supplier/dashboard':{title:'Supplier dashboard | Agentibe',description:'Manage your company websites, buyer enquiries, orders and supplier commission in your private workspace.',private:true},
- '/buyer/mobile':{...buyer,title:'Agentibe Buyer',private:true},'/supplier/mobile':{...supplier,title:'Agentibe Seller',private:true},
+ '/buyer/mobile':{...buyer,title:'Agentibe Buyer Bot',private:true},'/supplier/mobile':{...supplier,title:'Agentibe Seller Bot',private:true},
  '/supplier/devices':{title:'Supplier devices & alerts | Agentibe',description:'Manage devices connected to your private supplier account alerts.',private:true},
  '/supplier/connect-node':{title:'Connect Node.js, Next.js or Express | Agentibe',description:'Authorise, install and test the Agentibe connector for your selected website.',private:true},
  '/supplier/connect-wordpress':{title:'Connect WordPress & WooCommerce | Agentibe',description:'Connect and test your authorised WordPress or WooCommerce website with Agentibe.',private:true},

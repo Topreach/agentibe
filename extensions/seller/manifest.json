@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Agentibe Seller",
-  "version": "0.1.0",
+  "name": "Agentibe Seller Bot",
+  "version": "0.1.1",
   "description": "Monitor your supplier account and receive read-only enquiry and account alerts.",
   "icons": {
     "16": "icons/icon16.png",
@@ -11,7 +11,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Agentibe Seller"
+    "default_title": "Agentibe Seller Bot"
   },
   "permissions": [
     "storage",

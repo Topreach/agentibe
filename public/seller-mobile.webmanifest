@@ -1,8 +1,8 @@
 {
   "id": "/supplier/mobile",
-  "name": "Agentibe Seller",
-  "short_name": "Seller",
-  "description": "Agentibe Seller workspace",
+  "name": "Agentibe Seller Bot",
+  "short_name": "Seller Bot",
+  "description": "Agentibe Seller Bot workspace",
   "start_url": "/supplier/mobile",
   "scope": "/supplier/",
   "display": "standalone",
