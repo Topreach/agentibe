@@ -2,7 +2,7 @@
  let dispose;
  window.mountBuyerVoice=(composer,input,send,isBusy)=>{
   dispose?.();if(document.body.dataset.role!=='buyer')return;
-  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const Recognition=window.agentibeNative?null:(window.SpeechRecognition||window.webkitSpeechRecognition);
   const button=document.createElement('button');button.type='button';button.className='chat-voice';button.textContent='🎙';button.setAttribute('aria-label','Speak your request');button.setAttribute('aria-pressed','false');button.title='Speak your request';composer.querySelector('.chat-composer-tools').insertBefore(button,send);
   const note=document.createElement('p');note.className='chat-voice-note';note.setAttribute('role','status');note.setAttribute('aria-live','polite');composer.append(note);
   if(!Recognition||!window.isSecureContext){button.disabled=true;note.textContent='Voice input is unavailable here. Use your keyboard’s dictation or type your request.';dispose=()=>{};return;}

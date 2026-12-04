@@ -9,7 +9,7 @@ for(const role of ['buyer','seller']){
  const dir=join(root,'mobile',role,'www'),supplier=role==='seller',internal=supplier?'supplier':'buyer';await mkdir(dir,{recursive:true});
  // Only the generated www directory is replaced, never a native project or user data.
  await rm(dir,{recursive:true,force:true});await mkdir(dir,{recursive:true});
- let html=roleAssets(await readFile(join(root,'public/app.html'),'utf8'),internal);html=html.replace(/<title>[^<]*<\/title>/,'<title>Agentibe '+(supplier?'Seller':'Buyer')+' Bot</title>');
+ let html=roleAssets(await readFile(join(root,'public/app.html'),'utf8'),internal);html=html.replace('viewport-fit=cover','viewport-fit=contain');html=html.replace(/<title>[^<]*<\/title>/,'<title>Agentibe '+(supplier?'Seller':'Buyer')+' Bot</title>');
  html=html.replace(/<link rel="manifest"[^>]*>/,'').replace(/<script src="\/(role-push|install-invitation|supplier-assistant|role-mobile)\.js[^>]*><\/script>/g,'');
  html=html.replace('<head>','<head><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; connect-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'self\'"><script src="/native.js"></script>');
  html=html.replace('</head>','<link rel="stylesheet" href="/native.css"></head>');

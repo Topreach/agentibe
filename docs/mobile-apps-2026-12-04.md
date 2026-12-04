@@ -90,3 +90,16 @@ Debug review APKs and SHA-256 checksums were saved as local delivery artifacts. 
 Deploy additive backend endpoints before distributing the corresponding mobile client. Keep older released client contracts working during rollouts; do not remove mobile sign-in endpoints when rolling back a web UI change. Mobile updates are rebuilt and distributed through the stores, rather than loading arbitrary remote JavaScript. The build-tool `tar` override selects the security-patched 8.0.2 release; both native platform templates were successfully extracted with it.
 
 The existing opt-in morning check-in is retained while the Buyer app is open. This is not a scheduled background morning push service. Guest search history is claimed into the buyer account during a successful native browser exchange.
+
+
+## Physical Android follow-up — version 0.1.1
+
+Both debug apps were installed and updated in place on the connected Samsung SM-A176B (Android 17), preserving app data. This supersedes the earlier no-device validation limitation for the checks listed below only.
+
+Device testing found and corrected system-bar overlap/contrast, the redundant mobile label, keyboard navigation hiding and Back handling, and the bottom navigation sign-in action. Email sign-in opens inside the app; browser approval remains available for supported buyer authentication. Native WebView speech recognition is disabled because it is not a working native speech integration; keyboard dictation remains the fallback.
+
+Verified on the device: separate role screens, public images, native HTTPS runtime response, synthetic image attachment preview without gallery access or upload, clearing the synthetic request, admin-route rejection, insecure external-link rejection, and guest notification gating without requesting OS permission. With the keyboard open the composer remained visible; Back dismissed the keyboard and restored navigation while keeping Buyer Bot foregrounded. Individual activity launches were approximately 1–3 seconds; these are not end-to-end response benchmarks.
+
+Final local validation: 562 application tests, 5 mobile tests and 4 packaged screen checks passed. Both Android builds succeeded. Both version 0.1.1/build 2 APK signatures, application IDs, minimum SDK and bundled source equality verified. iOS remains uncompiled on this Windows host.
+
+Outstanding real-server checks: the deployed server returned 404 for mobile-access and native-push endpoints, Google availability was false, and a synthetic buyer request returned “OpenAI credentials are not configured.” The existing local credential is present but was not exposed or copied to the server. Therefore live AI answers, Google approval and push delivery are not validated. Authenticated supplier dashboard testing requires the owner to sign in on the phone; no real account password was requested in chat. Real checkout, camera capture, notification delivery and store release remain untested. No production deployment or payment was performed.

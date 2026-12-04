@@ -3,3 +3,5 @@ body[data-native=true]{padding-top:env(safe-area-inset-top);padding-bottom:calc(
 .native-dialog label{display:grid;gap:6px;margin:16px 0}.native-dialog input,.native-dialog textarea,.native-dialog select{font:inherit;width:100%;padding:10px;border:1px solid #ccdac8;border-radius:8px}.native-dialog section{border-top:1px solid #dce6d8;margin-top:22px}.native-dialog textarea{min-height:90px}
 
 .native-bar{gap:2px;padding-left:6px;padding-right:6px}.native-bar button{min-width:0;flex:1;font-size:12px;padding:8px 4px}.native-bar[hidden]{display:none}@media(min-width:420px){.native-bar button{font-size:14px}}
+
+body[data-native=true] .surface-label{display:none}

@@ -22,6 +22,11 @@
         "sound",
         "alert"
       ]
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "contain",
+      "style": "LIGHT"
     }
   }
 }
