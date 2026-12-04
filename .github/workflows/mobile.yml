@@ -1,0 +1,75 @@
+name: Mobile application verification
+on:
+  workflow_dispatch:
+  push:
+    paths: ['mobile/**', 'public/**', 'backend/src/mobile*', 'backend/src/native-push*', '.github/workflows/mobile.yml']
+  pull_request:
+    paths: ['mobile/**', 'public/**', 'backend/src/mobile*', 'backend/src/native-push*', '.github/workflows/mobile.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [buyer, seller]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37.0'
+      - run: npm ci --ignore-scripts
+        working-directory: mobile
+      - run: npm audit --audit-level=high
+        working-directory: mobile
+      - run: npm run build
+        working-directory: mobile
+      - run: npm test
+        working-directory: mobile
+      - run: node scripts/native.mjs sync ${{ matrix.role }} android
+        working-directory: mobile
+      - run: chmod +x gradlew && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --console=plain
+        working-directory: mobile/${{ matrix.role }}/android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agentibe-${{ matrix.role }}-android-debug
+          path: mobile/${{ matrix.role }}/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [buyer, seller]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: xcodebuild -version
+      - run: npm ci --ignore-scripts
+        working-directory: mobile
+      - run: npm run build
+        working-directory: mobile
+      - run: node scripts/native.mjs sync ${{ matrix.role }} ios
+        working-directory: mobile
+      - run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+        working-directory: mobile/${{ matrix.role }}/ios/App

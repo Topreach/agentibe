@@ -199,6 +199,10 @@ function revokeRestoredAdminAccess(path) {
         "admin_challenges",
         "admin_password_resets",
         "admin_recovery_codes",
+        "mobile_authorizations",
+        "mobile_access_limits",
+        "native_push_devices",
+        "native_push_outbox",
       ])
         if (tables.has(name)) db.exec("DELETE FROM " + name);
       if (admin) db.exec("UPDATE admin_identity SET version=version+1");

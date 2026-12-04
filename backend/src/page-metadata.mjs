@@ -5,6 +5,7 @@ export function pageMetadata(path){
  const pages={
  '/':{title:'Agentibe — Your AI Global Market Hub',description:'An AI-powered commerce network connecting buyers and suppliers worldwide. Discover goods and services, compare sourced offers and connect with relevant buyers.'},
  '/index.html':{...supplier,canonical:'/'},'/buy':buyer,'/supply':supplier,
+ '/mobile/authorize':{title:'Connect your Agentibe app',description:'Approve sign-in for your own Agentibe Buyer Bot or Seller Bot device.',private:true},
  '/buyer/login':{title:'Buyer sign-in | Agentibe',description:'Sign in to continue your buying requests and access your private Agentibe buyer account.',private:true},
  '/supplier/login':{title:'Supplier sign-in | Agentibe',description:'Sign in with your company email to manage your Agentibe supplier account.',private:true},
  '/supplier/register':{title:'Register your company | Agentibe',description:'Create your Agentibe supplier account using your company website and company email.',private:true},

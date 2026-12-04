@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Agentibe Buyer Bot</string>
+    <string name="title_activity_main">Agentibe Buyer Bot</string>
+    <string name="package_name">com.agentibe.buyer</string>
+    <string name="custom_url_scheme">com.agentibe.buyer</string>
+</resources>

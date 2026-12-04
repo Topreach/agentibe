@@ -20,6 +20,7 @@
     "data:backup": "node scripts/data-backup.mjs"
   },
   "dependencies": {
+    "firebase-admin": "14.5.1",
     "nodemailer": "10.5.0",
     "otpauth": "9.6.0",
     "qrcode": "1.5.4",

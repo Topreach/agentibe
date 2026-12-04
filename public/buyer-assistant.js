@@ -7,7 +7,7 @@
  const controls=document.createElement('aside');controls.className='buyer-assistant-controls';controls.setAttribute('aria-label','Personal assistant settings');
  const install=document.createElement('button');install.type='button';install.textContent='Add Agentibe Buyer Bot';
  const settings=document.createElement('button');settings.type='button';settings.textContent='Morning check-in';controls.append(install,settings);document.body.append(controls);
- const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const installed=()=>!!window.agentibeNative||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  const updateInstall=()=>{install.hidden=installed();};updateInstall();
  window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();prompt=event;});
  window.addEventListener('appinstalled',()=>{prompt=null;install.hidden=true;});
