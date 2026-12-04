@@ -118,6 +118,7 @@ export async function productionReadiness(
       count +
       " registered supplier inboxes verified. Website authority is a separate approval.",
   );
+  add('admin_access','Private administrator security','development_required','Separate password sign-in, no Google/admin signup, session review and reauthenticated session revocation are implemented. Admin MFA, role-specific permissions and recovery still require development and acceptance before a general production release.');
   add(
     "storage",
     "Data storage and deployment concurrency",
