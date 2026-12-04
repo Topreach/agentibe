@@ -140,3 +140,7 @@ Role pages now omit the opposite role's optional scripts/styles. The service wor
 - Local final test counts and commit are recorded in the completion message. Remote CI, live delivery, native releases and production deployment are not claimed as completed by local tests.
 
 After each stage: run the affected security/lifecycle tests, then the full regression and contract checks when shared code changes. Record source links, exact commands, outcome, unresolved limitations and release commit here. Update the private readiness report if a capability changes. Keep credentials, private transcripts and supplier payloads out of this document and Git.
+
+### Supplier-site confirmation follow-up
+
+The subsequent implementation adds Admin → Sale confirmation, approved source verification and native Shopify Admin/WooCommerce paid-order readers, explicit commercial activation tied to the order-source revision, cross-website refund isolation, verified fulfilment and Buyer Bot purchases/reviews. See [supplier-site checkout and commission](supplier-site-checkout-and-commission.md) for researched source links, protocol and setup. Native platform reporting hooks and real sandbox validation remain merchant-specific requirements; read-only order access does not itself install attribution capture or native platform webhooks.

@@ -59,3 +59,19 @@ test('public reviews are supplier-specific, published-only and omit private orde
  await store.create({...profile,website:'https://other-supplier.example.com'},other);assert.equal(store.publicSupplierReviews('supplier-2').publishedReviewCount,0);
  await store.moderateReview(review.id,{status:'hidden',reason:'Personal information reported'},admin);assert.equal(store.publicSupplierReviews('supplier-1').publishedReviewCount,0);
 });
+
+test('identical order numbers on separate websites retain isolated refunds, fulfilment, reviews and receipts',async()=>{
+ const store=await active();
+ const first=await store.recordPaidSale('supplier-1',{...sale,websiteId:'site-a'},integration);
+ const second=await store.recordPaidSale('supplier-1',{...sale,eventId:'paid-2',websiteId:'site-b',referralId:'ref-b'},integration);
+ assert.notEqual(first.key,second.key);assert.throws(()=>store.findOrder('supplier-1',sale.orderId),/ambiguous/);
+ await assert.rejects(store.refund('supplier-1',sale.orderId,{eventId:'ambiguous',eligibleRefundMinor:100,evidenceRef:'proof'},integration),/ambiguous/);
+ await store.refund('supplier-1',sale.orderId,{websiteId:'site-a',eventId:'r-site-a',eligibleRefundMinor:1000,evidenceRef:'proof'},integration);
+ assert.equal(store.data.orders[first.key].commissionMinor,450);assert.equal(store.data.orders[second.key].commissionMinor,500);
+ await store.markFulfillment('supplier-1',sale.orderId,{orderKey:second.key,evidenceRef:'delivery-b'},integration);
+ assert.equal(store.data.orders[first.key].fulfillment,'unconfirmed');
+ await store.addReview('supplier-1',sale.orderId,{orderKey:second.key,rating:5,text:'Verified second website'},buyer);
+ assert.ok(store.data.reviews[second.key]);assert.equal(store.data.reviews[first.key],undefined);
+ await store.recordCommissionPayment('supplier-1',sale.orderId,{orderKey:first.key,eventId:'receipt-a',evidenceRef:'bank-a',provider:'fixture',transactionRef:'tx-a',currency:'USD',type:'collection',amountMinor:450},integration);
+ assert.equal(store.data.commissionPayments[0].orderKey,first.key);
+});

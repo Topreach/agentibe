@@ -35,3 +35,9 @@ Host `agentibe-referral.js` on your own website and invoke `AgentibeAttribution.
 ## Commercial policy
 
 The buyer pays you directly. Agentibe's supplier billing terms and commission agreement must be configured and accepted separately. No automatic charges, funds splitting or supplier payouts are enabled by these helpers. Existing read-only pilots cannot issue Agentibe financial handoffs. Provisioning a reporting secret does not override the operator publication, agreement or billing gates.
+
+## Order confirmation and completed purchases
+
+Agentibe private admin now includes Sale confirmation: reporting setup, native Shopify Admin/WooCommerce paid-order readers, an approved same-origin confirmation endpoint, review holds and explicit commercial activation. See `order-confirmation-guide.md` for configuration, schema and boundaries.
+
+Use `order.fulfilled` only for an actual completed delivery/service event, with stable `eventId`, original `reference`, `orderId` and an actual completion `transactionId`. The report remains unconfirmed until its completion evidence is checked. A checked fulfilment unlocks the owning buyer's review; it creates no additional commission.

@@ -18,6 +18,8 @@ test("new account surfaces and operational endpoints preserve privacy, role gate
     assert.match(html, /supplier-email-verification.js/);
     for (const path of [
       "/api/admin/readiness",
+      "/api/admin/merchant-attribution",
+      "/api/buyer-orders",
       "/api/supplier-email-verification",
       "/api/role-push?role=buyer",
       "/api/role-push?role=supplier",

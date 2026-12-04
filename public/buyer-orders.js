@@ -1,0 +1,122 @@
+(() => {
+  const dialog = document.createElement("dialog");
+  dialog.className = "buyer-assistant-dialog";
+  function money(n, currency) {
+    const format = new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency,
+    });
+    return format.format(
+      n / 10 ** format.resolvedOptions().maximumFractionDigits,
+    );
+  }
+  async function open() {
+    if (!dialog.isConnected) document.body.append(dialog);
+    dialog.replaceChildren();
+    const heading = document.createElement("h2"),
+      copy = document.createElement("p"),
+      close = document.createElement("button"),
+      refresh = document.createElement("button"),
+      status = document.createElement("p");
+    heading.textContent = "Purchases & reviews";
+    copy.textContent =
+      "Payments are made on the supplier’s website. Confirmed order updates appear here. Reviews become available after fulfilment is confirmed.";
+    close.type = "button";
+    close.textContent = "Close";
+    close.onclick = () => dialog.close();
+    refresh.type = "button";
+    refresh.textContent = "Refresh purchases";
+    refresh.onclick = open;
+    status.setAttribute("role", "status");
+    dialog.append(heading, copy, close, refresh, status);
+    if (!dialog.open) dialog.showModal();
+    try {
+      const response = await fetch("/api/buyer-orders", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000),
+        }),
+        data = await response.json();
+      if (!response.ok)
+        throw Error(data.error || "Purchases could not be loaded");
+      if (!data.orders.length)
+        status.textContent =
+          "Your confirmed purchases will appear here after the supplier reports and confirms your order.";
+      for (const order of data.orders) {
+        const section = document.createElement("section"),
+          title = document.createElement("h3"),
+          summary = document.createElement("p"),
+          state = document.createElement("p");
+        title.textContent = order.supplierName + " · " + order.orderId;
+        summary.textContent =
+          order.items.map((i) => i.quantity + " × " + i.title).join(", ") +
+          " · " +
+          money(order.totalMinor, order.currency);
+        state.textContent =
+          order.status.replaceAll("_", " ") +
+          " · " +
+          (order.fulfillment === "confirmed"
+            ? "Fulfilment confirmed"
+            : "Awaiting fulfilment confirmation");
+        section.append(title, summary, state);
+        if (order.review) {
+          const review = document.createElement("p");
+          review.textContent =
+            "Your review: " +
+            order.review.rating +
+            "/5 · " +
+            order.review.text +
+            " · " +
+            order.review.status.replaceAll("_", " ");
+          section.append(review);
+        } else if (order.fulfillment === "confirmed") {
+          const form = document.createElement("form");
+          form.innerHTML =
+            '<label>Your rating<select name="rating" required><option value="">Choose rating</option><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Fair</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label>Your experience<textarea name="text" rows="3" maxlength="3000" required></textarea></label><label><input type="checkbox" name="confirm" required> This review describes my experience with this purchase.</label><button type="submit">Submit purchase review</button><p role="status"></p>';
+          form.onsubmit = async (event) => {
+            event.preventDefault();
+            const button = form.querySelector("button");
+            button.disabled = true;
+            try {
+              await api("/api/buyer-orders", {
+                action: "review",
+                orderKey: order.key,
+                rating: Number(form.elements.rating.value),
+                text: form.elements.text.value,
+                confirm: form.elements.confirm.checked,
+              });
+              await open();
+            } catch (error) {
+              form.querySelector("[role=status]").textContent = error.message;
+              button.disabled = false;
+            }
+          };
+          section.append(form);
+        }
+        dialog.append(section);
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+  window.openBuyerOrders = open;
+  const mount = () => {
+    if (
+      document.body.dataset.role !== "buyer" ||
+      document.body.dataset.authPage === "true"
+    )
+      return;
+    const rail = document.querySelector(".buyer-canvas-rail");
+    if (!rail || rail.querySelector("[data-buyer-orders]")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.buyerOrders = "true";
+    button.textContent = "Purchases & reviews";
+    button.onclick = open;
+    rail.querySelector(".rail-history-heading")?.before(button);
+  };
+  new MutationObserver(mount).observe(document.body, {
+    childList: true,
+    subtree: true,
+  });
+  mount();
+})();

@@ -92,6 +92,8 @@ export async function productionReadiness(
       ? "Enabled for eligible mandates. Reconcile provider confirmations, refunds and dispute holds."
       : "Disabled. Buyer checkout remains on the supplier website.",
   );
+  const orderSources=ops.merchantOperations?.db.prepare('SELECT COUNT(*) AS n FROM merchant_order_sources s JOIN merchant_integrations i ON i.id=s.integration_id WHERE s.enabled=1 AND i.enabled=1').get().n||0;
+  add('supplier_checkout','Supplier-site order confirmation',orderSources?'configured':'configuration_required',orderSources+' approved reporting/order-source connections. Test each supplier checkout, paid-order report, refund and fulfilment evidence. No buyer payment is processed here.');
   const push = ops.push;
   add(
     "push",

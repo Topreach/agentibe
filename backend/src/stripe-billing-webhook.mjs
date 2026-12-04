@@ -122,7 +122,7 @@ export async function stripeBillingWebhook(
         for (const line of d.lines) {
           const target = Math.min(remaining, line.amountMinor);
           remaining -= target;
-          const prefix = charge.id + ":" + line.orderId + ":",
+          const prefix = charge.id + ":" + (line.orderKey===row.supplier_id+":"+line.orderId?line.orderId:line.orderKey) + ":",
             reversed = (ops.accounts.data.commissionPayments || [])
               .filter(
                 (p) =>
@@ -138,6 +138,7 @@ export async function stripeBillingWebhook(
               row.supplier_id,
               line.orderId,
               {
+                orderKey: line.orderKey,
                 eventId: "stripe-adjustment:" + prefix + target,
                 evidenceRef: "stripe-charge:" + charge.id,
                 provider: providerId,

@@ -229,6 +229,7 @@ export class RoleWebPush {
     }
   }
   record(accountId, kind, value) {
+    if(kind==='buyer_order_update'&&value.buyerAccountId)this.enqueue('buyer',value.buyerAccountId,'order:'+value.id);
     if (kind === "notification")
       this.enqueue("supplier", accountId, "notification:" + value.id);
     if (
