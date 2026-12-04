@@ -118,7 +118,8 @@ export async function productionReadiness(
       count +
       " registered supplier inboxes verified. Website authority is a separate approval.",
   );
-  add('admin_access','Private administrator security','development_required','Separate password sign-in, no Google/admin signup, session review and reauthenticated session revocation are implemented. Admin MFA, role-specific permissions and recovery still require development and acceptance before a general production release.');
+  const adminAuth=ops.adminAuth,adminCount=adminAuth?.db.prepare('SELECT COUNT(*) AS n FROM admin_identity WHERE active=1').get().n||0,mfaCount=adminAuth?.db.prepare('SELECT COUNT(*) AS n FROM admin_identity i JOIN admin_factors f ON f.user_id=i.user_id WHERE i.active=1').get().n||0;
+  add('admin_access','Private administrator security',adminAuth?.requireMfa&&adminCount>0&&adminCount===mfaCount?'configured':'configuration_required',adminCount+' active operators; '+mfaCount+' authenticators enrolled. Production requires NODE_ENV=production, first-login authenticator setup and safely stored recovery codes. Role restrictions and one-use recovery are implemented; verify NTP, recovery email and operator permissions before release.');
   add(
     "storage",
     "Data storage and deployment concurrency",

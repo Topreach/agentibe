@@ -1,0 +1,13 @@
+# Agentibe deployment references
+
+These files are reviewed templates, not automatically installed server settings. Preserve existing Nginx sites, private databases, encryption keys and the production environment file.
+
+See [production web/admin security release](../docs/production-admin-security-2026-12-04.md) for configuration, acceptance and security-compatible rollback requirements.
+
+The application reference uses `/opt/agentibe`, a dedicated `agentibe` account, `/etc/agentibe/agentibe.env`, private writable `/opt/agentibe/work` and loopback port 4173. Provision the private work directory as mode 0700 and key files as mode 0600; ownership must match the service account. Load the same environment for the terminal provisioning command and service.
+
+Before enabling a changed unit on Ubuntu, run `systemd-analyze verify` on that unit and run the Node preflight as the service user with its environment. Before reloading Nginx, run `nginx -t`. These Linux checks have not been run from the Windows development workspace.
+
+Keep Cloudflare SSL in Full (strict), use the installed matching origin certificate, and retain domain-specific server names. Configure trusted client-IP handling and edge rate controls before relying on per-address rate limits; never trust a browser-supplied forwarding header directly. The app also enforces durable per-account limits.
+
+Backup scheduling is optional and requires `AGENTIBE_BACKUP_ROOT` on protected encrypted storage outside application data. Do not enable the timer before proving backup/restore and agreeing its brief maintenance interruption. No automatic deletion or retention pruning is included.

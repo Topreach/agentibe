@@ -172,6 +172,66 @@ export async function createBackup(
   await verifyBackup(to);
   return { files: manifest.files.length, verified: true };
 }
+function revokeRestoredAdminAccess(path) {
+  const db = new DatabaseSync(path);
+  try {
+    const tables = new Set(
+        db
+          .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+          .all()
+          .map((r) => r.name),
+      ),
+      admin = tables.has("admin_identity");
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      for (const name of [
+        "buyer_sessions",
+        "supplier_sessions",
+        "supplier_cli_sessions",
+        "supplier_password_resets",
+        "supplier_email_tokens",
+        "supplier_device_pairings",
+        "supplier_devices",
+        "role_push_subscriptions",
+        "role_push_outbox",
+        "admin_session_security",
+        "admin_stepup_sessions",
+        "admin_challenges",
+        "admin_password_resets",
+        "admin_recovery_codes",
+      ])
+        if (tables.has(name)) db.exec("DELETE FROM " + name);
+      if (admin) db.exec("UPDATE admin_identity SET version=version+1");
+      if (tables.has("admin_factors"))
+        db.prepare(
+          "UPDATE admin_factors SET last_counter=max(last_counter,?)",
+        ).run(Math.floor(Date.now() / 30000) + 1);
+      if (tables.has("commission_collection_settings"))
+        db.exec(
+          "UPDATE commission_collection_settings SET data=json_set(data,'$.enabled',json('false'),'$.restoreReviewRequired',json('true'))",
+        );
+      if (tables.has("commission_bills"))
+        db.exec(
+          "UPDATE commission_bills SET status='reconciliation_required' WHERE status NOT IN ('paid','void')",
+        );
+      if (tables.has("admin_configuration"))
+        db.exec(
+          "UPDATE admin_configuration SET data=json_set(data,'$.outboundEnabled',json('false'),'$.inboundEnabled',json('false')),revision=revision+1 WHERE id='mail'",
+        );
+      if (tables.has("commerce_connections"))
+        db.exec("UPDATE commerce_connections SET enabled=0");
+      if (tables.has("merchant_integrations"))
+        db.exec("UPDATE merchant_integrations SET enabled=0");
+      db.exec("COMMIT");
+      return admin;
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  } finally {
+    db.close();
+  }
+}
 export async function restoreBackup(source, destination) {
   const from = resolve(source),
     to = resolve(destination),
@@ -179,13 +239,24 @@ export async function restoreBackup(source, destination) {
   if (inside(from, to) || inside(to, from))
     throw Error("Restore destination must be separate from backup");
   await emptyDestination(to);
+  let adminAccessRevoked = false;
   for (const entry of manifest.files) {
     const output = child(to, entry.path);
     await mkdir(dirname(output), { recursive: true, mode: 0o700 });
     await copyFile(child(from, entry.path), output);
     await chmod(output, 0o600);
+    if (entry.database) {
+      adminAccessRevoked =
+        revokeRestoredAdminAccess(output) || adminAccessRevoked;
+      await integrity(output);
+    }
   }
-  return { restored: true, files: manifest.files.length };
+  return {
+    restored: true,
+    files: manifest.files.length,
+    adminAccessRevoked,
+    restoredAccessAndAutomationHeld: true,
+  };
 }
 if (
   process.argv[1] &&

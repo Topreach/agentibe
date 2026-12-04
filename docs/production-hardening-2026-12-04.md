@@ -144,3 +144,6 @@ After each stage: run the affected security/lifecycle tests, then the full regre
 ### Supplier-site confirmation follow-up
 
 The subsequent implementation adds Admin → Sale confirmation, approved source verification and native Shopify Admin/WooCommerce paid-order readers, explicit commercial activation tied to the order-source revision, cross-website refund isolation, verified fulfilment and Buyer Bot purchases/reviews. See [supplier-site checkout and commission](supplier-site-checkout-and-commission.md) for researched source links, protocol and setup. Native platform reporting hooks and real sandbox validation remain merchant-specific requirements; read-only order access does not itself install attribution capture or native platform webhooks.
+
+
+Superseding security implementation: [production web/admin security release](production-admin-security-2026-12-04.md). Administrator MFA, role-based permissions, one-use recovery and password/session lifecycle controls are now implemented. Earlier statements here that these admin controls still require development are historical. Configuration and real-environment acceptance remain pending.

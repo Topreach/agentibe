@@ -34,15 +34,52 @@ async function loadAdminBillingSettings(panel) {
 }
 
 async function loadAdminSecuritySettings(panel) {
+  panel.classList.add("admin-security-panel");
   panel.innerHTML =
-    '<div class="settings-panel-heading"><span class="kicker">PRIVATE ADMINISTRATION</span><h2>Control your admin access.</h2><p>Admin credentials are independent of buyer and supplier accounts. Google sign-in and public registration do not grant administrator access.</p></div><p data-security-status role="status">Loading your active sessions…</p><div data-security-settings></div>';
+    '<div class="settings-panel-heading"><span class="kicker">YOUR PRIVATE ADMIN ACCOUNT</span><h2>Security that stays with you.</h2><p>Manage your authenticator, recovery codes, password and active sessions. Google sign-in is unavailable for administrators.</p></div><p role="status" data-security-status>Loading your security settings…</p><div data-security-settings></div>';
   const status = panel.querySelector("[data-security-status]"),
     body = panel.querySelector("[data-security-settings]");
+  const current = () =>
+    panel.isConnected &&
+    (tab === "security" ||
+      (tab === "configuration" && configurationTab === "security"));
+  function proof(state) {
+    return (
+      '<label>Current admin password<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>' +
+      (state.mfaEnabled
+        ? '<label>Fresh authenticator or unused recovery code<input name="code" autocomplete="one-time-code" maxlength="48" required></label><p class="field-help">Each code is accepted once. If you just signed in, wait for the next authenticator code.</p>'
+        : "")
+    );
+  }
   function show(state) {
     body.innerHTML =
-      '<dl class="admin-config-facts"><div><dt>Admin email</dt><dd>' +
-      esc(state.email) +
-      "</dd></div><div><dt>Authentication</dt><dd>Private email and password</dd></div><div><dt>Public admin signup</dt><dd>Unavailable</dd></div><div><dt>Google admin sign-in</dt><dd>Unavailable — buyer-only authentication</dd></div></dl><h3>Your active sessions</h3>" +
+      '<div class="admin-security-summary"><article><span>Two-step verification</span><strong>' +
+      esc(state.mfaEnabled ? "Enabled" : "Not set up") +
+      "</strong><small>" +
+      esc(
+        state.mfaRequired
+          ? "Required for production access"
+          : "Set up before production use",
+      ) +
+      "</small></article><article><span>Recovery codes remaining</span><strong>" +
+      Number(state.recoveryCodesRemaining || 0) +
+      "</strong><small>Private, one-use backup codes</small></article><article><span>Your operator role</span><strong>" +
+      esc(state.operatorRole || "owner") +
+      '</strong><small>Permissions are enforced by the server</small></article></div><section class="card"><h3>Authenticator & recovery</h3><p>Scan the setup code with an authenticator app. Keep recovery codes somewhere safe and separate from your device.</p><details><summary>' +
+      (state.mfaEnabled
+        ? "Replace your authenticator"
+        : "Set up your authenticator") +
+      '</summary><form data-admin-security-action="enroll">' +
+      proof(state) +
+      '<p>For replacement, the old authenticator remains valid until the new one is confirmed. Existing sessions and recovery codes are revoked after confirmation.</p><label class="check"><input name="confirm" type="checkbox" required><span>I want to set up and verify an authenticator.</span></label><button class="primary" type="submit">Start secure setup</button><p role="status"></p></form></details>' +
+      (state.mfaEnabled
+        ? '<details><summary>Generate new recovery codes</summary><form data-admin-security-action="recovery_codes">' +
+          proof(state) +
+          '<label class="check"><input name="confirm" type="checkbox" required><span>Replace all previous recovery codes.</span></label><button class="primary" type="submit">Generate new codes</button><p role="status"></p></form></details>'
+        : "") +
+      '</section><section class="card"><h3>Change your password</h3><form data-admin-security-action="change_password">' +
+      proof(state) +
+      '<label>New password<input name="newPassword" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label><label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label><label class="check"><input name="confirm" type="checkbox" required><span>Change my password and sign out all existing sessions.</span></label><button class="primary" type="submit">Change password</button><p role="status"></p></form></section><section class="card"><h3>Your active sessions</h3>' +
       table(
         ["Session", "Expires"],
         state.sessions.map(
@@ -54,47 +91,177 @@ async function loadAdminSecuritySettings(panel) {
             "</td></tr>",
         ),
       ) +
-      '<p class="field-help">Only your own sessions are shown. Device names, IP addresses and session tokens are not exposed.</p><form data-revoke-admin-sessions><h3>Sign out other sessions</h3><p>Confirm your current password. This browser stays signed in.</p><label>Current admin password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label><label class="check"><input name="confirm" type="checkbox" required><span>Sign out my other administrator sessions.</span></label><button class="primary" type="submit">Sign out other sessions</button><p role="status"></p></form><aside class="warning"><strong>Production security work remains.</strong><p>Administrator MFA, granular operator roles and self-service admin recovery are not implemented. Record and complete these release gates before broad production access.</p></aside>';
-    const form = body.querySelector("[data-revoke-admin-sessions]");
+      '<p class="field-help">Sessions expire after 30 minutes without authenticated activity, and after eight hours at most.</p><details><summary>Sign out other sessions</summary><form data-admin-security-action="revoke_other_sessions">' +
+      proof(state) +
+      '<label class="check"><input name="confirm" type="checkbox" required><span>Sign out my other administrator sessions. Keep this browser signed in.</span></label><button class="primary" type="submit">Sign out other sessions</button><p role="status"></p></form></details></section><section class="card"><h3>Recent account security activity</h3>' +
+      table(
+        ["Event", "Time"],
+        (state.audit || []).map(
+          (a) =>
+            "<tr><td>" +
+            label(a.action) +
+            "</td><td>" +
+            date(a.at) +
+            "</td></tr>",
+        ),
+      ) +
+      "</section>" +
+      (state.operatorRole === "owner"
+        ? '<section class="card"><h3>Operator permissions</h3><p>Review existing administrators and assign only the access they need. New administrators are provisioned privately from the server terminal.</p><button type="button" data-manage-operators>Manage operators</button><div data-operator-management></div></section>'
+        : "");
+    body.querySelectorAll("[data-admin-security-action]").forEach((form) => {
+      form.onsubmit = async (event) => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const button = form.querySelector("[type=submit]"),
+          feedback = form.querySelector("[role=status]");
+        if (
+          form.elements.newPassword &&
+          form.elements.newPassword.value !==
+            form.elements.confirmPassword.value
+        ) {
+          feedback.textContent = "The new passwords must match.";
+          return;
+        }
+        button.disabled = true;
+        configurationBusy = true;
+        feedback.textContent = "Verifying your request…";
+        const input = {
+          action: form.dataset.adminSecurityAction,
+          password: form.elements.password.value,
+          code: form.elements.code?.value,
+          confirm: form.elements.confirm.checked,
+          ...(form.elements.newPassword
+            ? {
+                newPassword: form.elements.newPassword.value,
+                confirmPassword: form.elements.confirmPassword.value,
+              }
+            : {}),
+        };
+        try {
+          const response = await api("/api/admin/security", input);
+          form.reset();
+          if (!current()) return;
+          if (response.next) {
+            location.href = "/admin/login";
+            return;
+          }
+          if (response.recoveryCodes) {
+            renderAdminRecoveryCodes(response.recoveryCodes);
+            return;
+          }
+          if (response.result?.signInRequired) {
+            location.href = "/admin/login";
+            return;
+          }
+          show(response.security);
+          status.textContent =
+            response.result.revoked + " other sessions signed out.";
+        } catch (error) {
+          form.elements.password.value = "";
+          if (form.elements.code) form.elements.code.value = "";
+          if (current()) feedback.textContent = error.message;
+        } finally {
+          configurationBusy = false;
+          button.disabled = false;
+        }
+      };
+    });
+    body
+      .querySelector("[data-manage-operators]")
+      ?.addEventListener("click", async (event) => {
+        event.currentTarget.disabled = true;
+        await loadAdminOperators(
+          body.querySelector("[data-operator-management]"),
+          state,
+        );
+        event.currentTarget.disabled = false;
+      });
+  }
+  try {
+    const state = await api("/api/admin/security");
+    if (!current()) return;
+    show(state);
+    status.textContent = "Security settings are current.";
+  } catch (error) {
+    if (current()) status.textContent = error.message;
+  }
+}
+async function loadAdminOperators(target, state) {
+  target.innerHTML = '<p role="status">Loading operators…</p>';
+  try {
+    const response = await api("/api/admin/operators");
+    if (!target.isConnected) return;
+    target.innerHTML =
+      table(
+        ["Administrator", "Role", "Status", "Authenticator"],
+        response.operators.map(
+          (o) =>
+            "<tr><td>" +
+            esc(o.email) +
+            "</td><td>" +
+            esc(o.operatorRole) +
+            "</td><td>" +
+            esc(o.active ? "Active" : "Disabled") +
+            "</td><td>" +
+            esc(o.mfaEnabled ? "Enabled" : "Setup required") +
+            "</td></tr>",
+        ),
+      ) +
+      '<form data-operator-role-form><label>Administrator<select name="id">' +
+      response.operators
+        .map(
+          (o) =>
+            '<option value="' + esc(o.id) + '">' + esc(o.email) + "</option>",
+        )
+        .join("") +
+      '</select></label><label>Role<select name="operatorRole"><option value="owner">Owner — all platform controls</option><option value="operations">Operations — suppliers and integrations</option><option value="support">Support — customer cases and replies</option><option value="finance">Finance — commission and reconciliation</option><option value="auditor">Auditor — read-only access</option></select></label><label class="check"><input name="active" type="checkbox"><span>Account is active</span></label><label>Your current password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>' +
+      (state.mfaEnabled
+        ? '<label>Your fresh authenticator or recovery code<input name="code" autocomplete="one-time-code" required maxlength="48"></label>'
+        : "") +
+      '<label class="check"><input name="confirm" type="checkbox" required><span>Apply this role and revoke the selected administrator’s sessions.</span></label><button class="primary" type="submit">Update operator permissions</button><p role="status"></p></form>';
+    const form = target.querySelector("form"),
+      select = () => {
+        const selected = response.operators.find(
+          (o) => o.id === form.elements.id.value,
+        );
+        form.elements.operatorRole.value = selected.operatorRole;
+        form.elements.active.checked = selected.active;
+      };
+    form.elements.id.onchange = select;
+    select();
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
-      const button = form.querySelector("button"),
-        feedback = form.querySelector("[role=status]");
+      const button = form.querySelector("[type=submit]"),
+        status = form.querySelector("[role=status]");
       button.disabled = true;
       configurationBusy = true;
-      feedback.textContent =
-        "Verifying your password and signing out other sessions…";
       try {
-        const response = await api("/api/admin/security", {
-          action: "revoke_other_sessions",
+        const response = await api("/api/admin/operators", {
+          id: form.elements.id.value,
+          operatorRole: form.elements.operatorRole.value,
+          active: form.elements.active.checked,
           password: form.elements.password.value,
+          code: form.elements.code?.value,
           confirm: form.elements.confirm.checked,
         });
         form.reset();
-        if (!panel.isConnected) return;
-        show(response.security);
-        status.textContent =
-          response.result.revoked + " other admin sessions signed out.";
+        if (response.result.currentSessionRevoked) {
+          location.href = "/admin/login";
+          return;
+        }
+        await loadAdminOperators(target, state);
       } catch (error) {
+        status.textContent = error.message;
         form.elements.password.value = "";
-        if (panel.isConnected)
-          feedback.textContent =
-            error.message || "Sessions could not be updated.";
+        if (form.elements.code) form.elements.code.value = "";
       } finally {
         configurationBusy = false;
         button.disabled = false;
       }
     };
-  }
-  try {
-    const state = await api("/api/admin/security");
-    if (!panel.isConnected || configurationTab !== "security") return;
-    show(state);
-    status.textContent = "Session information is current.";
   } catch (error) {
-    if (panel.isConnected)
-      status.textContent =
-        error.message || "Session information could not be loaded.";
+    if (target.isConnected) target.textContent = error.message;
   }
 }

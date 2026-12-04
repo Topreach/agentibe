@@ -47,3 +47,6 @@ The new `/api/admin/security` route requires the admin cookie, same-origin JSON 
 Targeted backend/HTTP tests cover cross-role and cross-origin denial, hidden credentials, Google isolation, stale settings, SMTP TLS and private-network protection, template validation/preview/reset, own-session reauthentication and preservation of the current browser. Isolated DOM checks cover all seven settings views, unsaved-change protection, preview safety and read-only payment inspection. No real provider request was sent. Browser rendering/desktop-mobile visual acceptance remains outstanding because the browser host was unavailable in this session.
 
 Final local validation: 536 application/regression tests passed; 22 approved connector source files matched their inventory; all seven configuration sections passed isolated DOM interaction checks. No live deployment or provider validation is claimed.
+
+
+Superseding security implementation: [production web/admin security release](production-admin-security-2026-12-04.md). Administrator MFA, role-based permissions, one-use recovery and password/session lifecycle controls are now implemented. Earlier statements here that these admin controls still require development are historical. Configuration and real-environment acceptance remain pending.
