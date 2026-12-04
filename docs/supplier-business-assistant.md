@@ -52,3 +52,22 @@ These are supplier-provided profile links. OAuth account connections, social pos
 Automated coverage includes social URL validation, aggregate-data exclusion, consent, cached monthly reports, concurrent request handling, opt-out during generation, worker retries, cross-account message isolation, pilot/stale connection refusal, and HTTP authentication/origin checks. Live OpenAI connectivity was verified with synthetic data only. Real-device installation, extension alert delivery and visual dashboard review still require manual verification.
 
 API reference: https://developers.openai.com/api/reference/resources/responses/methods/create
+
+
+## Competitor insights added 4 December 2026
+
+Seller Bot → Business growth → Compare competitors provides an on-demand public-market research flow. Select one registered company website, describe a product or service, choose a city/country/international scope and optionally specify a reference currency and a public offer description. Country and city are prefilled from available company information and remain editable.
+
+Explicit consent covers the selected public website, offering, chosen location and user-entered public description. The feature does not send buyer conversations, account email addresses, API credentials, private sales records or social tokens to OpenAI. It reuses the server-side OpenAI credential resolver. Production servers need their own configured API credential with web-search access; a laptop credential is not copied by Git.
+
+The first Responses API call uses bounded live web search. A second call structures the cited research into a comparison and AI suggestions. Actual completed search and URL citations are required. Reports compare the supplier with up to five suggested businesses; the current compact-generation prompt targets at most three. Columns cover public location/service-area statements, published price and pricing basis, descriptions, and advertised delivery or service turnaround.
+
+Factual cells contain excerpts found in the cited research response, with clickable source links restricted to that business's cited domain. Unsupported excerpts, unrelated citations and missing information become Unconfirmed. The web-search summary is not a raw-page authenticity or business-verification check. Suggested matches, overview and improvement actions remain AI assessments for supplier review. No automatic currency conversion, lowest-price ranking, verified-quality claim or actual-delivery-performance claim is made. The seller's optional description is labelled as a declaration, not independent evidence.
+
+Research runs in an account-private background job and does not block ordinary page requests. The UI polls status and can resume displaying progress after workspace navigation. Completed reports and the latest ten research jobs are stored in the supplier dashboard database. Server restarts interrupt in-flight work; status then explains interruption rather than inventing results. Reports are reused for 24 hours for identical website, offering and location inputs. Limits are three new attempts per supplier per UTC day, a one-minute gap, one active job per supplier and two jobs globally in this single-server process. Failures release concurrency controls and do not save a fabricated report.
+
+The live integration check used only public IKEA Bahrain office-chair research, not private supplier data. After two timeout investigations and compact-output tuning, it returned three suggested competitors, nine sources and one unconfirmed comparison field in approximately 86 seconds. Background jobs accommodate this research time without holding a long browser-to-server request. Final visual review on phone/laptop remains a manual acceptance step.
+
+No competitor is contacted, no account is accessed, and no company website is changed. Background scheduled competitor monitoring is not enabled; monthly advice remains a separate opt-in feature. Moving to multiple server processes requires a durable shared job queue and distributed leases before increasing concurrency.
+
+OpenAI reference: https://developers.openai.com/api/docs/guides/tools-web-search
