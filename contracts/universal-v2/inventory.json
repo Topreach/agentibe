@@ -39,23 +39,23 @@
   "sources": [
     {
       "path": "backend/src/connections/drivers.mjs",
-      "sha256": "0f4c40668f2c1fd457ee60a3c0070663c4c19d8f340034797370664f664110e9"
+      "sha256": "624e4a5ea630a61df12555c5f9436c77b4df8bdccd432dfb925bc93306453b79"
     },
     {
       "path": "backend/src/connections/extended-drivers.mjs",
-      "sha256": "3cb6e9fc2d9dbeb6e3b1687e4522788b4cdc5641964be1264f739b11fa545e60"
+      "sha256": "bc218e6c3fa97a1ae7f5f1bb629e9b37517bc5db77f1787cd86c7696328193cb"
     },
     {
       "path": "backend/src/connections/setup.mjs",
-      "sha256": "f6f54df3997ee5f41ac0ce0297e245e7f6cdde54f8b4fd6594e83506e9661410"
+      "sha256": "bf8070c4a53f20994d4ffe314902a0a92eef333e995d5241464377dbfe8d343e"
     },
     {
       "path": "backend/src/connections/transport.mjs",
-      "sha256": "0e18e49382a5a7468748fb75a1760c09726a6bbf46edd2c6f1b821021e686db0"
+      "sha256": "95425d16fb650771347f70612ac91fa364e5340a92e6e710f07a8600c829a13d"
     },
     {
       "path": "backend/src/node-connection-service.mjs",
-      "sha256": "427b07163303527a03d198ec365312bb2623e4558ceb7b11706f92dd199ef218"
+      "sha256": "3e862ad260ed9f92317af6a747b445fd8632993c6e186b56fd65f4707675a3ce"
     },
     {
       "path": "backend/src/cli-connection-http.mjs",
@@ -63,11 +63,11 @@
     },
     {
       "path": "backend/src/node-pairing.mjs",
-      "sha256": "dfa5519deeb118db175d99ca9a6f15f157756315c7f5bda7c8506af1f4367e08"
+      "sha256": "f68fd725d204fd19c358bddec288b6eb69dae5cfb99a458180dfae269ff9d84c"
     },
     {
       "path": "backend/src/wordpress-connection-service.mjs",
-      "sha256": "aae043459e2e16176c7b0bccce651b3c4360d88fbe57a06a95f55bddc63d1ec0"
+      "sha256": "adaf0af8003160e37443cb908bdcf7326c46d255b3cd7ac54c785934ee15bdd4"
     },
     {
       "path": "supplier-connectors/node/node-init/cli.mjs",
@@ -75,35 +75,35 @@
     },
     {
       "path": "supplier-connectors/node/node-init/lifecycle.mjs",
-      "sha256": "7b0af4ac49212c94b18bada034b3e9b64e979c242776151d32949ae5638fe550"
+      "sha256": "6403a5487b63722ad99e1af1689dc3501b642fdf05e68605e1cacab55e8e281f"
     },
     {
       "path": "supplier-connectors/node/node-connector/index.mjs",
-      "sha256": "b235a100d2e34dce4363db284adc561367ece794d86443f933505b62c6d9d41f"
+      "sha256": "51008e3d4d9a3ad5529ca4cf7f95eca69f6d882528e6060752fd215036110355"
     },
     {
       "path": "supplier-connectors/wordpress/agentibe-wordpress-connector/agentibe-wordpress-connector.php",
-      "sha256": "e5c1f11f69b638d867c0ea9569c38c75648e331eae3053611b8cb1864b166c43"
+      "sha256": "f0b2abd855bc813a9acbe44a976a73a3336d14a2b2dfe95422e1d59dee8ded5a"
     },
     {
       "path": "supplier-connectors/wordpress/agentibe-wordpress-connector/lifecycle.php",
-      "sha256": "97a80c592c824b1d7711bbed4ca2e6c9ffb1be21be8d3d4e612e7b6491fe22ba"
+      "sha256": "39a6027e5e3e71931366c5e38f5a2bd69de0c9eb146fdf0d5c68c225f2ef50b9"
     },
     {
       "path": "supplier-connectors/php/src/Kernel.php",
-      "sha256": "005993efb9eecbc61e73ae5e5a9f8fe566519e75fc4bfeb4f592270adc884855"
+      "sha256": "0cd77229057730632313c42d614632524f3df8a191b23cdcb85cc3f217a66527"
     },
     {
       "path": "supplier-connectors/php/src/PdoSource.php",
-      "sha256": "cf268f85a88148b0bc70cdd093d8fd28af2a2daee62e92e63e37410c52df8d8a"
+      "sha256": "fb3f4e0b47db4f1ec373233393208a6ccf4254123906b8222b0c229ea5cfbc8c"
     },
     {
       "path": "supplier-connectors/php/src/Laravel/ConnectorController.php",
-      "sha256": "42aa06c4e875e84589396489de8376c00c8edad4910a268a8adc48f5db94049c"
+      "sha256": "fe96d4c24009870631ab436885d6430c790224b663dac815df4526f31007e7a8"
     },
     {
       "path": "public/downloads/agentibe-adapter-contract.json",
-      "sha256": "cdbfeac74ed3920a55a2a6336c61d5f25f59896a7a00ddfb7a4e840d0a7bd9ee"
+      "sha256": "e8c94f551db7aa1094f7541cee6eb407c74097d10d2d213548e17f3a1b0a6faa"
     },
     {
       "path": "backend/src/connections/universal-policy.mjs",
@@ -111,19 +111,19 @@
     },
     {
       "path": "supplier-connectors/php/src/PlainPhp.php",
-      "sha256": "af197c2ca00948ff0ab171a3b86a853038c3c04c05505d98b247e2ac39fb3730"
+      "sha256": "93fec0c5bbf445e7876c564915e411cdf4cff9ae6e3245a886d27e43241492b9"
     },
     {
       "path": "backend/src/supplier-dashboard.mjs",
-      "sha256": "028403ab5355ae3902f054db0acf9679fefd3e09ee5f68c8d4b53266c9739377"
+      "sha256": "fa654d4c1822a1f95ebce75f66735b0452881304af57b07b52262118c436603d"
     },
     {
       "path": "backend/src/connection-revision.mjs",
-      "sha256": "3aa275c07572598910783fc4ba96f334c3c813698d56d24b4f6dfe031c28f6ae"
+      "sha256": "7c980677ad8fdf3674d258e210e1744ce40470062839cd4f6f9057fa8998a974"
     },
     {
       "path": "backend/src/operator-workflow.mjs",
-      "sha256": "26bb9ee9b39bb29372ab8ce3c4fed1b97514be1b8effcdb6eebce6e46bdbe01d"
+      "sha256": "48f58e949071fcc02ba1db8f585e6d9461f57b22d955a17f32116ebaa8bdc487"
     }
   ],
   "runtime_mutations": false,
@@ -188,5 +188,6 @@
       "owner": "A03 price-boundary review",
       "a03_disposition": "Exact wire amount and supplier timestamp preserved additively; legacy numeric display/comparison still needs precision evaluation."
     }
-  ]
+  ],
+  "sourceEncoding": "utf8-lf"
 }

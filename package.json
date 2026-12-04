@@ -15,10 +15,14 @@
     "pilot:check": "node scripts/pilot-check.mjs",
     "sandbox:services": "node sandbox/services/server.mjs",
     "test:contracts": "node --test test/conformance/*.test.mjs",
-    "contracts:inventory": "node scripts/capture-connector-inventory.mjs --check"
+    "contracts:inventory": "node scripts/capture-connector-inventory.mjs --check",
+    "test:all": "node --test backend/test/*.test.mjs test/*.test.mjs",
+    "data:backup": "node scripts/data-backup.mjs"
   },
   "dependencies": {
-    "nodemailer": "10.5.0"
+    "nodemailer": "10.5.0",
+    "stripe": "23.2.0",
+    "web-push": "4.0.0"
   },
   "devDependencies": {
     "ajv": "8.20.0",

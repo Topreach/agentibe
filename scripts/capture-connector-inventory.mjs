@@ -1,5 +1,5 @@
 import {readFile,writeFile} from 'node:fs/promises';
-import {createHash} from 'node:crypto';
+import {sourceDigest} from '../backend/src/source-digest.mjs';
 const root=new URL('../',import.meta.url),file=new URL('contracts/universal-v2/inventory.json',root);
 const inventory=JSON.parse(await readFile(file,'utf8'));
 // Exact source allowlist prevents accidental environment/database/vault inspection.
@@ -7,10 +7,11 @@ const approved=new Set(['backend/src/connections/drivers.mjs','backend/src/conne
 approved.add('backend/src/connections/universal-policy.mjs');approved.add('supplier-connectors/php/src/PlainPhp.php');
 approved.add('backend/src/supplier-dashboard.mjs');approved.add('backend/src/connection-revision.mjs');approved.add('backend/src/operator-workflow.mjs');
 const args=process.argv.slice(2);if(args.some(arg=>arg!=='--check'))throw Error('Use --check or no arguments');
+if(args.includes('--check')&&inventory.sourceEncoding!=='utf8-lf')throw Error('Refresh the source inventory with canonical UTF-8/LF hashing');inventory.sourceEncoding='utf8-lf';
 const mismatches=[];
 for(const entry of inventory.sources){
  if(!approved.has(entry.path))throw Error('Inventory contains a non-approved source path');
- const sha256=createHash('sha256').update(await readFile(new URL(entry.path,root))).digest('hex');
+ const sha256=sourceDigest(await readFile(new URL(entry.path,root)));
  if(sha256!==entry.sha256)mismatches.push(entry.path);entry.sha256=sha256;
 }
 if(args.includes('--check')){if(mismatches.length)throw Error('Source baseline changed; review and refresh inventory: '+mismatches.join(', '));console.log('Connector source inventory matches '+inventory.sources.length+' approved files.');}

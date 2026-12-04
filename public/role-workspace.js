@@ -85,6 +85,7 @@ if(authPage&&workspaceRole==='supplier')renderRoleLogin(location.pathname==='/su
 if(workspaceRole==='supplier'&&!authPage){const sellerPresentationObserver=new MutationObserver(()=>decorateSupplierExperience());sellerPresentationObserver.observe(main,{childList:true,subtree:true});decorateSupplierExperience();}
 
 function renderSupplierAuth(mode='login'){
+ if(location.pathname==='/supplier/verify-email'){renderSupplierEmailVerification();return;}
  if(mode==='password'||['/supplier/forgot-password','/supplier/reset-password'].includes(location.pathname)){renderSupplierRecovery();return;}
  document.body.dataset.workspace='login';
  const signup=mode==='signup',change=mode==='password';

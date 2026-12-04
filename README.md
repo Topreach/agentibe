@@ -4,7 +4,7 @@
 
 Agentibe is an AI-powered, two-sided commerce network that connects buyers and suppliers globally.
 
-**[Visit Agentibe →](https://agaentibe.com)**
+**[Visit Agentibe →](https://agentibe.com)**
 
 ## Agentibe Buyer Bot
 
@@ -34,6 +34,6 @@ You review and confirm the next step. Supplier information and availability depe
 
 ## Get Agentibe
 
-**[Open Agentibe](https://agaentibe.com)** to start buying or introduce your business.
+**[Open Agentibe](https://agentibe.com)** to start buying or introduce your business.
 
 Use the website on your phone or laptop. Where supported, choose **Add Agentibe to your device** for quick access.

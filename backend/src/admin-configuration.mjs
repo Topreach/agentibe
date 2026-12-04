@@ -9,6 +9,7 @@ const email=(value,label,optional=false)=>{value=clean(value,label,254,optional)
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const variables=['brand_name','recipient_name','company_name','case_subject','message','case_url','website_host','statement_period','amount','currency','support_email'];
 export const emailTemplateDefaults={
+ supplier_activity:{name:'Supplier account activity',audience:'Supplier',subject:'{{brand_name}}: New account activity',body:'Hello {{company_name}},\n\n{{message}}\n\nOpen your private dashboard: {{case_url}}\n\n{{brand_name}}'},
  buyer_support_reply:{name:'Buyer support reply',audience:'Buyer',subject:'{{brand_name}} replied: {{case_subject}}',body:'Hello {{recipient_name}},\n\n{{message}}\n\nView your private conversation: {{case_url}}\n\n{{brand_name}} Support'},
  supplier_support_reply:{name:'Supplier support reply',audience:'Supplier',subject:'{{brand_name}} support: {{case_subject}}',body:'Hello {{company_name}},\n\n{{message}}\n\nContinue in your dashboard: {{case_url}}\n\n{{brand_name}} Support'},
  supplier_query:{name:'Supplier correction request',audience:'Supplier',subject:'Action required: {{case_subject}}',body:'Hello {{company_name}},\n\nAn administrator has requested the following correction:\n\n{{message}}\n\nReview and respond: {{case_url}}'},

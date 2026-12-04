@@ -1,0 +1,2 @@
+/** Keep the shared runtime, but avoid parsing the other role's optional UI modules. */
+export function roleAssets(html,role){const opposite=role==='supplier'?'buyer':'supplier';return html.replace(/<script\b[^>]*\bsrc="([^"?#]+)(?:[?#][^"]*)?"[^>]*><\/script>/g,(tag,path)=>path.startsWith('/'+opposite+'-')?'':tag).replace(/<link\b[^>]*\bhref="([^"?#]+)(?:[?#][^"]*)?"[^>]*>/g,(tag,path)=>path.startsWith('/'+opposite+'-')&&path.endsWith('.css')?'':tag);}
