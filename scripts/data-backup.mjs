@@ -1,3 +1,4 @@
+import {createReadStream} from 'node:fs';
 import {
   mkdir,
   readdir,
@@ -11,7 +12,7 @@ import { resolve, relative, join, dirname, isAbsolute, sep } from "node:path";
 import { createHash } from "node:crypto";
 import { DatabaseSync, backup } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-const digest = (b) => createHash("sha256").update(b).digest("hex");
+async function fingerprintFile(path){const hash=createHash('sha256');let bytes=0;for await(const chunk of createReadStream(path)){bytes+=chunk.length;hash.update(chunk);}return {bytes,sha256:hash.digest('hex')};}
 const inside = (parent, target) => {
   const part = relative(parent, target);
   return (
@@ -110,8 +111,8 @@ export async function verifyBackup(directory) {
         throw Error("Backup symbolic links are not accepted");
       parent = dirname(parent);
     }
-    const bytes = await readFile(path);
-    if (bytes.length !== entry.bytes || digest(bytes) !== entry.sha256)
+    const fingerprint = await fingerprintFile(path);
+    if (fingerprint.bytes !== entry.bytes || fingerprint.sha256 !== entry.sha256)
       throw Error("Backup checksum does not match");
     if (entry.database) await integrity(path);
   }
@@ -156,11 +157,11 @@ export async function createBackup(
       await integrity(output);
     } else await copyFile(input, output);
     await chmod(output, 0o600);
-    const bytes = await readFile(output);
+    const fingerprint = await fingerprintFile(output);
     manifest.files.push({
       path: name,
-      bytes: bytes.length,
-      sha256: digest(bytes),
+      bytes: fingerprint.bytes,
+      sha256: fingerprint.sha256,
       database,
     });
   }

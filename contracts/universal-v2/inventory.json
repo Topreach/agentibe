@@ -115,7 +115,7 @@
     },
     {
       "path": "backend/src/supplier-dashboard.mjs",
-      "sha256": "7ea74af74014de32fb4a99dbc67f7d42d6b8a348607669be3104630167458f5f"
+      "sha256": "a46f2dfcddd287596468baa8f035fa45f3269b8a9214b39e81a458cce31f2e8a"
     },
     {
       "path": "backend/src/connection-revision.mjs",
@@ -152,6 +152,46 @@
     {
       "path": "backend/src/supplier-quotations.mjs",
       "sha256": "da2341e93db6ec3596b14b9364b9e9ca7ee38ee20a7b19ee72c77535806a9c0f"
+    },
+    {
+      "path": "backend/src/dashboard-pages.mjs",
+      "sha256": "cab8f6db1c1cd03e1157572f1184fe9ae281300a2b449840e080cbcc9c23cd0b"
+    },
+    {
+      "path": "backend/src/shared/postgres.mjs",
+      "sha256": "910227d39350f6d5dd60d21d5d14fc850f3214c8aee5e295931d603731e03fec"
+    },
+    {
+      "path": "backend/src/shared/worker.mjs",
+      "sha256": "0dd420c32e50e3e2e67c0d58dc1b25cf848fd05f8a66ba7dcab5779d1b38f169"
+    },
+    {
+      "path": "backend/src/shared/import.mjs",
+      "sha256": "ed7e58639bec0427a7dcc6f2606347ef42b4e19f63cfc9394754e68ea0c83055"
+    },
+    {
+      "path": "scripts/data-backup.mjs",
+      "sha256": "2f7df4ff2c17427852dcd04548a5f3d15f046d195f66888a51f2c28bf771a6e3"
+    },
+    {
+      "path": "scripts/shared-operations.mjs",
+      "sha256": "ce849dd6f3f37c988667dc99472bc39a8c588f6a1e9c816c927e9b4bc20c5d68"
+    },
+    {
+      "path": "scripts/validate-live-supplier.mjs",
+      "sha256": "c90fc7a459c1bd801dc747389a41debc55d0b1ee4150f4f55be4f7bd1bbe7aee"
+    },
+    {
+      "path": "scripts/shared-failover-check.mjs",
+      "sha256": "6f62c874edc2df99308abf00845891120ad192f4e46f09dae474360b5c8cf24e"
+    },
+    {
+      "path": "backend/integration/lab/postgres-lab.sh",
+      "sha256": "6b49737f0a6f206c7cbc3881affccce510590904f2d2e144084c961240c4486c"
+    },
+    {
+      "path": "backend/src/production-readiness.mjs",
+      "sha256": "372d79329a2da24407352b11a64432337a65eb253e42ceafa90e0df8f1657d4b"
     }
   ],
   "runtime_mutations": false,

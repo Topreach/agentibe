@@ -1,0 +1,63 @@
+{
+  "status": "partial-runtime-migration-not-complete",
+  "date": "2026-12-05",
+  "environment": "Windows Node.js with isolated WSL PostgreSQL 16.14",
+  "applicationTests": 585,
+  "postgresIntegrationTests": 8,
+  "supplierContractTests": 20,
+  "mobileTests": 5,
+  "packagedScreenChecks": 4,
+  "http": {
+    "scope": "local public HTML/runtime only",
+    "requests": 10000,
+    "concurrency": 32,
+    "errors": 0,
+    "durationMs": 5129,
+    "requestsPerSecond": 1950,
+    "p95Ms": 30.4718,
+    "p99Ms": 39.8413
+  },
+  "sharedComponents": {
+    "documents": 5000,
+    "writeConcurrency": 32,
+    "writeP95Ms": 28.6031,
+    "writeP99Ms": 38.1612,
+    "workerProcesses": 4,
+    "jobs": 1000,
+    "completed": 1000,
+    "uniqueEffects": 1000,
+    "jobsMs": 4673
+  },
+  "failover": {
+    "scope": "controlled local database-component promotion, not automatic HA/full app",
+    "standbyCaughtUp": true,
+    "oldPrimaryFenced": true,
+    "committedRecordPreserved": true,
+    "jobRecovered": true,
+    "staleLeaseRejected": true,
+    "replayDeduplicated": true,
+    "elapsedMs": 656
+  },
+  "liveSupplier": {
+    "host": "agentibe-sandbox.myshopify.com",
+    "mode": "authorized-read-only-no-activation",
+    "offers": 14,
+    "pricesReturned": 14,
+    "imageReferences": 26,
+    "videosReturned": 0,
+    "videoPlaybackVerified": false,
+    "imageValidation": {
+      "width": 1600,
+      "height": 1600,
+      "type": "image/webp"
+    },
+    "searchSamplesMs": [
+      828,
+      575
+    ],
+    "buyerQATested": false
+  },
+  "runtimeCutover": false,
+  "businessWorkersConnected": false,
+  "productionDeployment": false
+}

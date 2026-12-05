@@ -17,12 +17,22 @@
     "test:contracts": "node --test test/conformance/*.test.mjs",
     "contracts:inventory": "node scripts/capture-connector-inventory.mjs --check",
     "test:all": "node --test backend/test/*.test.mjs test/*.test.mjs",
-    "data:backup": "node scripts/data-backup.mjs"
+    "data:backup": "node scripts/data-backup.mjs",
+    "shared:schema": "node scripts/shared-operations.mjs schema",
+    "shared:import": "node scripts/shared-operations.mjs import",
+    "shared:probe": "node scripts/shared-operations.mjs probe",
+    "shared:worker": "node scripts/shared-operations.mjs probe-worker",
+    "test:shared": "node --test backend/integration/shared-*.test.mjs",
+    "test:load:http": "node scripts/http-load-check.mjs",
+    "test:load:shared": "node scripts/shared-load-check.mjs",
+    "test:failover:shared": "node scripts/shared-failover-check.mjs",
+    "test:supplier:live": "node scripts/validate-live-supplier.mjs"
   },
   "dependencies": {
     "firebase-admin": "14.5.1",
     "nodemailer": "10.5.0",
     "otpauth": "9.6.0",
+    "pg": "8.23.1",
     "qrcode": "1.5.4",
     "stripe": "23.2.0",
     "web-push": "4.0.0"

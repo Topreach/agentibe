@@ -60,3 +60,50 @@ This supersedes the corresponding outstanding items in the earlier follow-up; it
 Validation: 577 application tests, 20 cross-language contract tests with no skips, 5 mobile tests and 4 packaged-screen checks passed. New tests cover account/website isolation, cursor stability under inserts, older quotation access, repeated/conflicting send identifiers, replay after offer expiry, independent writers, outbox restart/rollback, and 12-way fan-out with three stalled suppliers. Both Android 0.1.2/build 3 debug apps compiled; signatures, IDs and bundled assets verified. The phone was disconnected when installation was attempted, so 0.1.2 was not installed in this follow-up. iOS was not compiled. No production deployment occurred.
 
 Remaining release gates include shared database/state migration, separate scalable message storage beyond the current capped JSON conversations, pagination of remaining large dashboard collections, distributed admission controls and notification workers, real platform/provider tests, multi-server failover and backup restore, end-to-end latency/load/cost measurements, and production rollout. Eight active searches per process remains an intentional guard; do not simply raise it to claim scale.
+
+
+## Shared-state staging follow-up — 5 December 2026
+
+**Status: component implementation and local verification; application runtime cutover is not complete.** The active web application still reads its SQLite databases and account JSON ledger. Do not run multiple application writers or treat these results as million-request certification.
+
+Implemented in this stage:
+
+- Pooled PostgreSQL shared records with tenant predicates, optimistic revisions, bounded pages and payloads, verified TLS for remote databases, and transactions on one checked-out client.
+- A durable PostgreSQL job queue with idempotent request keys, competing claims using `FOR UPDATE SKIP LOCKED`, expiring leases, heartbeats, stale-worker fencing, bounded concurrency, retries and dead-letter state. External side effects still require their own idempotency and cancellation semantics.
+- A checksum-verified offline snapshot importer. It batches legacy SQLite/account records into `legacy.*` archive domains, refuses conflicting overwrites, skips filesystem key material and reports `runtimeCutover:false`. These archived rows are not a replacement for the active application's domain repositories.
+- Explicit schema/import/probe commands. The shipped worker command handles **system probes only**; existing business email, push, health, AI and commission handlers have not been cut over to it.
+- Bounded HTTP response pages and controls for the remaining supplier collections: orders, reviews, ledger, commission collections, invoices, support/admin queries, notifications and growth histories. Global financial summaries use integer arithmetic separately from visible pages. Deleted page anchors reset safely. Existing legacy readers still materialize collections before this response window; database-side paging and aggregates depend on runtime migration.
+- Streaming backup hashes to avoid loading a whole large database into memory for checksum verification.
+
+Verification evidence:
+
+| Check | Observed result | Scope limit |
+| --- | --- | --- |
+| Application regression | 585 passed | Functional tests; not a capacity certificate |
+| Real PostgreSQL integration | 8 passed, none skipped | Independent connections, revision conflicts, tenant predicates, rollback, worker-process death/replacement, leases, replay and fixture snapshot import |
+| Cross-language supplier contract | 20 passed, none skipped | Includes PHP and WordPress; not every real deployment |
+| Mobile checks | 5 tests and 4 packaged-screen checks passed | Android 0.1.3/build 4 compiled and signature/asset checks passed; iOS not compiled |
+| Local public HTTP | 10,000 requests, concurrency 32, zero HTTP errors; p95 30.47 ms, about 1,950 requests/second | Homepage/role HTML/runtime only; no authenticated writes, AI, supplier APIs or payments |
+| Shared component load | 5,000 writes at concurrency 32; p95 28.60 ms. Four worker processes completed 1,000 jobs with 1,000 unique test effects | Synthetic PostgreSQL components, not existing business workflows |
+| Controlled PostgreSQL failover | Standby caught up; old primary stopped before promotion; committed marker and leased job recovered; stale token rejected; repeated job deduplicated | Fixed local endpoint and manual coordination; no production HA coordinator or full application failover. Latest measured recovery section: 656 ms |
+| Live Shopify sandbox | Authorized read-only API returned 14 priced variants and 26 image references; sampled WebP image validated at 1600×1600. Search samples 828/575 ms | No activation, reservation, enquiry, checkout, email or payment. Zero videos returned, so playback is unverified. Public display still requires supplier media permission; buyer Q&A was not exercised |
+
+Operations entry points (private staging configuration only):
+
+```text
+npm run shared:schema
+npm run shared:import -- --backup VERIFIED_OFFLINE_BACKUP_DIRECTORY
+npm run shared:probe
+npm run shared:worker
+npm run test:shared
+npm run test:load:http -- 10000 32
+npm run test:load:shared
+npm run test:failover:shared
+npm run test:supplier:live -- --hostname=OWNED_HOSTNAME --query=KNOWN_ITEM
+```
+
+The shared commands use `AGENTIBE_SHARED_DATABASE_URL`; integration tests use an isolated `AGENTIBE_TEST_PG_URL`. Remote PostgreSQL requires certificate verification (optional `AGENTIBE_SHARED_CA_FILE`). The component load script additionally requires `AGENTIBE_SHARED_LOAD_TEST=1` and a loopback target. Live supplier validation requires `AGENTIBE_LIVE_READ_ONLY=1`, reuses the matching encrypted credential and never prints it. Do not put credentials in Git or command-line arguments. The failover lab creates and stops only its own loopback clusters; its shell script checks the test directory and owner before control operations.
+
+The next migration gate is still development: async repositories/handlers for authentication, onboarding, approved supplier routing, commerce/commission state and application messaging; production business-worker integration; typed data transformation and reconciliation; two application nodes against the same authoritative state; then authenticated buyer/supplier flows under load and injected failures. Preserve key continuity, sessions/revocation, supplier ownership, referral/rate snapshots and refund idempotency. Test managed-primary promotion/fencing and define workload, RPO/RTO and latency targets before production rollout. A probe worker and archive import must not be presented as that cutover.
+
+The transaction and queue design follows the primary references for [pooled transactions](https://node-postgres.com/features/transactions) and [PostgreSQL row locking](https://www.postgresql.org/docs/current/explicit-locking.html). PostgreSQL's [failover guidance](https://www.postgresql.org/docs/18/warm-standby-failover.html) explains why a production HA coordinator and promotion/fencing procedures are separate from a local promotion test.

@@ -124,7 +124,7 @@ export async function productionReadiness(
     "storage",
     "Data storage and deployment concurrency",
     "limited",
-    "SQLite and the account JSON store require one application writer. Multi-server operation and million-supplier load are not certified; a transactional database migration and load testing remain development work.",
+    "PostgreSQL shared-record and leased-worker components, a verified snapshot importer and local component load/failover tests are available. The active application still uses SQLite and the account JSON store with one writer. Runtime cutover, business-handler integration and full authenticated multi-server load/failover remain unfinished; component test results do not certify the active application.",
   );
   add(
     "backup",

@@ -1,0 +1,106 @@
+import { SharedPostgres } from "../backend/src/shared/postgres.mjs";
+import { SharedWorker } from "../backend/src/shared/worker.mjs";
+import { importSharedSnapshot } from "../backend/src/shared/import.mjs";
+import { readFile } from "node:fs/promises";
+import { parseArgs } from "node:util";
+import { randomUUID } from "node:crypto";
+let store;
+try {
+  const { positionals, values } = parseArgs({
+      allowPositionals: true,
+      options: { backup: { type: "string" } },
+    }),
+    [command] = positionals;
+  if (
+    positionals.length !== 1 ||
+    !["schema", "import", "probe", "probe-worker"].includes(command)
+  )
+    throw Error("Choose schema, import --backup DIR, probe, or probe-worker.");
+  const connectionString = process.env.AGENTIBE_SHARED_DATABASE_URL;
+  let url;
+  try {
+    url = new URL(connectionString);
+  } catch {
+    throw Error("PostgreSQL configuration required.");
+  }
+  const local = ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname),
+    ssl = local
+      ? false
+      : {
+          rejectUnauthorized: true,
+          ...(process.env.AGENTIBE_SHARED_CA_FILE
+            ? {
+                ca: await readFile(process.env.AGENTIBE_SHARED_CA_FILE, "utf8"),
+              }
+            : {}),
+        };
+  store = new SharedPostgres({ connectionString, ssl });
+  if (command === "schema") {
+    await store.migrate();
+    console.log(
+      JSON.stringify({ schemaPrepared: true, runtimeCutover: false }),
+    );
+  }
+  if (command === "import") {
+    if (!values.backup)
+      throw Error("Provide a verified offline backup directory.");
+    console.log(
+      JSON.stringify(await importSharedSnapshot(store, values.backup)),
+    );
+  }
+  if (command === "probe") {
+    if (!(await store.health()).writable)
+      throw Error("Writable primary required.");
+    const result = await store.enqueue("system", "system_probe", randomUUID(), {
+      kind: "readiness_probe",
+    });
+    console.log(JSON.stringify({ probeJob: result.id, runtimeCutover: false }));
+  }
+  if (command === "probe-worker") {
+    if (!(await store.health()).writable)
+      throw Error("Writable primary required.");
+    const stop = new AbortController();
+    for (const signal of ["SIGINT", "SIGTERM"])
+      process.once(signal, () => stop.abort());
+    const worker = new SharedWorker({
+      store,
+      concurrency: Number(process.env.AGENTIBE_WORKER_CONCURRENCY || 4),
+      handlers: {
+        system_probe: async (_payload, context) => {
+          try {
+            await store.put("worker_probe", "system", context.id, {
+              requestId: context.requestId,
+            });
+          } catch (error) {
+            if (error.status !== 409) throw error;
+          }
+          return { checked: true };
+        },
+      },
+      onEvent: (event) => {
+        if (event.event === "database_unavailable")
+          console.error("Shared worker database unavailable; retrying.");
+      },
+    });
+    console.log(
+      JSON.stringify({
+        workerStarted: true,
+        queues: ["system_probe"],
+        businessHandlersConnected: false,
+      }),
+    );
+    await worker.run({ signal: stop.signal });
+  }
+} catch (error) {
+  const code = /^[A-Z0-9_]{2,30}$/.test(error.code || "")
+    ? error.code
+    : "operation_failed";
+  console.error(
+    "Shared operation failed (" +
+      code +
+      "). Check the private configuration and migration instructions.",
+  );
+  process.exitCode = 1;
+} finally {
+  if (store) await store.close();
+}
