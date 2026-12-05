@@ -55,10 +55,12 @@ CREATE INDEX IF NOT EXISTS agentibe_password_resets_owner ON agentibe_password_r
 `;
 
 export class SharedAuth {
-  constructor({ store, role }) {
+  constructor({ store, role, onRegistered = null }) {
     if (!store || !["buyer", "supplier"].includes(role))
       throw fail("Choose an account role.");
-    Object.assign(this, { store, role });
+    if (onRegistered !== null && typeof onRegistered !== "function")
+      throw fail("Invalid supplier registration hook.");
+    Object.assign(this, { store, role, onRegistered });
     this.passwordTasks = 0;
   }
   async migrate() {
@@ -254,6 +256,8 @@ export class SharedAuth {
                   : null,
               ],
             );
+            if (this.role === "supplier" && this.onRegistered)
+              await this.onRegistered(rows[0], { client });
             return this.issueLocked(rows[0], client);
           });
         } catch (error) {

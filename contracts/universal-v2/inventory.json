@@ -175,7 +175,7 @@
     },
     {
       "path": "scripts/shared-operations.mjs",
-      "sha256": "51419f19c077bf41807e28ed533a33b1168f86940b884e45a3ae17d2fcc782cf"
+      "sha256": "ab35733548e78ed9430841d06fefffe2d2c8af9af9aa323409908e406f837274"
     },
     {
       "path": "scripts/validate-live-supplier.mjs",
@@ -199,7 +199,7 @@
     },
     {
       "path": "backend/src/shared/auth.mjs",
-      "sha256": "370003b99eae4d287189bdb751a417fc6853938b43cbc70dc9a91e699b4defb2"
+      "sha256": "be04448153d7e12466b5dfcbb69186c82cb9f65bba32dd343410875b20af2829"
     },
     {
       "path": "backend/src/shared/auth-import.mjs",
@@ -219,7 +219,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "6e7e204bcfce39bbffd2126c639b43342f73dacfa54fb29e236a961297c04b18"
+      "sha256": "807f1f076db46478641eac4d3d65eef23d6e4bda02e97403d2ca5dddb70750c7"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -232,6 +232,38 @@
     {
       "path": "backend/src/storage-errors.mjs",
       "sha256": "f3d16fe5085e10743cfcb6b700338f1576c39b71bf00ed42df453915b0813961"
+    },
+    {
+      "path": "backend/src/shared/accounts.mjs",
+      "sha256": "e70fd24bc339180ee91ee4ea1e1fd27486c2e717855f18ca659c175d7b233502"
+    },
+    {
+      "path": "backend/src/accounts.mjs",
+      "sha256": "920e66fdc0d74800d74f060c248c8e88ee6fc6b6ea2af1e09ca00c18c071c250"
+    },
+    {
+      "path": "backend/src/commission-rates.mjs",
+      "sha256": "935e208fcdb271768d8bfaa0645743d5294de5d3bce61852aa0ad6e9bc1816d6"
+    },
+    {
+      "path": "backend/src/supplier-billing.mjs",
+      "sha256": "75a18fd439d8d5a19d0ecbc2962e46c1e83ecb2aa0e01e8ca480cfa95665491c"
+    },
+    {
+      "path": "backend/src/website-agreements.mjs",
+      "sha256": "583401640f01f092f57745215207c6c2e7b09ba6926b6f2647d5f01d158ad01a"
+    },
+    {
+      "path": "backend/src/shared/onboarding.mjs",
+      "sha256": "40f8f2452cea63d4d82760161d046dd6452d7bfe8707a0ce48455216bae35137"
+    },
+    {
+      "path": "backend/src/shared/credentials.mjs",
+      "sha256": "d397d1e00ed487724593bd10cdf93be0ef70eba28c7441223a73cbd4f4e64020"
+    },
+    {
+      "path": "backend/src/onboarding-store.mjs",
+      "sha256": "44e9b68342f10b60c26b91534a3c856ce5c4f8d9063a837412ff5fb6ec534740"
     }
   ],
   "runtime_mutations": false,

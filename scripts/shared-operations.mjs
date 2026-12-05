@@ -1,3 +1,6 @@
+import { SharedOnboarding } from "../backend/src/shared/onboarding.mjs";
+import { migrateSharedCredentials } from "../backend/src/shared/credentials.mjs";
+import { SharedAccounts } from "../backend/src/shared/accounts.mjs";
 import { SharedMobileAccess } from "../backend/src/shared/mobile-access.mjs";
 import { SharedEnquiries } from "../backend/src/shared/enquiries.mjs";
 import { SharedAuth } from "../backend/src/shared/auth.mjs";
@@ -53,6 +56,9 @@ try {
     await store.migrate();
     await new SharedAuth({ store, role: "buyer" }).migrate();
     await new SharedEnquiries({ store }).migrate();
+    await new SharedAccounts({ store }).migrate();
+    await new SharedOnboarding({ store }).migrate();
+    await migrateSharedCredentials(store);
     await new SharedMobileAccess({
       store,
       buyers: new SharedAuth({ store, role: "buyer" }),

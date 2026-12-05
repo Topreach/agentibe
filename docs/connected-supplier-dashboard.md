@@ -207,3 +207,103 @@ expose database driver details. The isolated test cluster was stopped; the
 pre-existing local PostgreSQL 16 main service on port 5432 remained online.
 No production migration, external supplier activation, email delivery, live
 billing, physical-device update, GitHub push or Ubuntu deployment occurred.
+
+### Shared order and commission unit of work — 5 December 2026
+
+`SharedAccounts` now persists supplier account records, canonical website claims,
+orders, verified event receipts, immutable commission accrual/refund entries,
+provider commission receipts/reversals, supplier invoices, reviews and audit
+entries in PostgreSQL. It reuses `SupplierAccounts` domain rules within a bounded
+transaction-specific instance, not a global JSON snapshot or process cache.
+An operation reads at most the relevant account, selected order identities,
+their aggregate provider receipts and specific event receipts. Different order
+identities can write concurrently; account/agreement mutations take exclusive
+account locks. Financial identity writes fail rather than silently skipping a
+conflicting supplier ownership predicate.
+
+Per-currency totals are updated with the order, commission and receipt changes
+in the same transaction. PostgreSQL NUMERIC totals are returned as decimal
+strings; aggregate amounts beyond JavaScript's safe integer range are tested.
+Billing checks fail closed if their legacy domain arithmetic cannot safely
+represent a balance. Indexed cursor pages bound orders, ledger entries,
+commission receipts, invoices and reviews. Read-only administrator reconciliation
+compares totals with orders, provider receipts and the immutable ledger in one
+SQL snapshot and reports differences without automatically repairing money data.
+
+Shared methods cover flat and researched category agreements, acceptance,
+billing terms and credit limits, verified collection setup, activation checks,
+paid-sale idempotency, line-specific refunds, completion, purchase-gated reviews,
+review moderation and monotonic verified invoice events. An overdue invoice or
+uncollected required commission blocks readiness. This does not enable live
+provider collection or process buyer funds; buyers still pay on supplier sites.
+
+Order/refund/completion notifications, commission-receipt notifications, invoice
+updates and review updates enqueue buyer/supplier jobs inside the financial
+transaction. Duplicate paid events do not duplicate order notifications. A
+failure injected after financial writes rolls back orders, events, ledger,
+materialized totals and notification jobs together. The existing buyer order and
+review HTTP handlers now accept this asynchronous repository; tests exercise
+those actual endpoints with shared buyer authentication and purchase ownership.
+
+Testing exposed JSONB object-key reordering invalidating the existing legacy
+billing/acceptance fingerprints. Account and order snapshot columns therefore
+use PostgreSQL JSON, preserving the original serialization; indexed relational
+columns provide routing and pagination. This specialized choice follows the
+[PostgreSQL JSON storage documentation](https://www.postgresql.org/docs/16/datatype-json.html).
+Schema preparation rejects incompatible JSONB financial preview tables instead
+of silently reauthorizing or converting their already-reordered agreements.
+Financial migration must read the verified original account JSON, preserve
+agreement order, and backfill/reconcile totals before any runtime cutover; the
+generic JSONB archive importer is not a substitute for that conversion.
+
+Remaining: full supplier dashboard read/action integration, typed financial data
+migration, supplier onboarding/credential/registry integration, quotation and
+referral/merchant callback integration, admin and collection-worker integration,
+and full authenticated application load/failover acceptance. The default runtime
+remains SQLite/JSON. No production data, Ubuntu server, live supplier activation
+or live billing was changed in this stage.
+
+### Shared onboarding and credential storage — 6 December 2026
+
+`SharedOnboarding` now implements resumable drafts, optimistic form revisions,
+website uniqueness, trusted research/authorization/setup recording and setup
+invalidation after new research. Draft and website claim locks are acquired in
+a consistent order across servers. Registered claims have no expiry; abandoned
+unregistered claims expire after 30 days. Removing a registered website from an
+active draft does not silently release its historical ownership reservation.
+The supplier `SharedAuth` registration hook can bind the draft and permanent
+website reservations inside the same account/session transaction. A company
+website mismatch rolls the entire registration back. This hook is explicitly
+configured by the shared service caller; it does not change the legacy default.
+
+`SharedCredentials` provides explicit-key-ring AES-256-GCM encrypted storage.
+Account, website, wrapping key ID and credential revision are authenticated
+with the ciphertext. Supplier responses expose only stored status, revision and
+timestamp; plaintext reads require a scoped trusted integration context. Writes
+and revocation reject stale expected revisions, protecting against concurrent
+tabs. Credential changes create a new revision used by `connectionRevision`.
+Rotating the encryption wrapping key preserves the credential revision, so it
+does not invalidate an unchanged supplier API token. Rotation is bounded,
+administrator-only and uses row locking with `SKIP LOCKED`. All readers must
+receive the new key ring before rewrapping; old keys must remain available until
+every relevant row and server has been checked. No key is silently generated or
+retired by this store. Schema preparation needs no encryption key material.
+
+Synthetic PostgreSQL tests cover duplicate website claims and stale edits,
+resumed setup and research invalidation, transactional registration binding and
+rollback, encrypted storage, per-company/site isolation, ciphertext relocation
+rejection, wrapping-key rotation, token revocation and competing replacements.
+These stores have not yet replaced the default supplier onboarding and vault
+HTTP consumers. Legacy credential conversion, complete registry/driver wiring,
+operator approval and the final application storage cutover remain required.
+No real supplier key was copied or reencrypted in these tests.
+
+Final check on 6 December 2026: all 588 application regression tests and all 47
+PostgreSQL integration tests passed, with no skipped tests. Schema preparation
+passed on a fresh isolated database without requiring production encryption
+keys. The test cluster was stopped and the existing local PostgreSQL 16 main
+service remained online. HTTP bridge tests use separate server instances and
+pools within their test process; they are not full multi-process application
+load/failover acceptance. The source inventory covers 57 reviewed files. This
+checkpoint is local only: no GitHub push, Ubuntu deployment, real credential
+conversion, live supplier activation, provider charge or physical-device update.
