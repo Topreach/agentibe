@@ -115,7 +115,7 @@
     },
     {
       "path": "backend/src/supplier-dashboard.mjs",
-      "sha256": "fa654d4c1822a1f95ebce75f66735b0452881304af57b07b52262118c436603d"
+      "sha256": "7399b81cc20bf2c97106e5d510d5adcc0be431d6a48c88a45e50800a42fc06a7"
     },
     {
       "path": "backend/src/connection-revision.mjs",
