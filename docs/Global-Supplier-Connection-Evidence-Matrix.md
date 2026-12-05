@@ -62,3 +62,19 @@ Search without sufficient evidence: official Alibaba product-search access not e
 Revision 1.0: ten connection cases, explicit evidence limits and driver-family consequences. No real suppliers activated or tested. Feasibility PDF remains v1.8.
 
 Next focused research should resolve the strongest remaining transaction gaps: seller-location evidence, destination delivery and wholesale/quote capabilities on the better-documented systems. Record exact scopes, context restrictions and source dates; keep unsupported claims open. Preserve source changes and revision history in the master register.
+
+## Implementation follow-up — 5 December 2026
+
+This section supersedes the historical desk-research status only for the checks explicitly recorded here. It does not certify every website technology or live merchant.
+
+BigCommerce search now requests at most four gallery images and four videos per product, with ten products per search. The normalizer removes duplicate/unsafe media URLs, preserves supplier display permissions, and reports gallery truncation. Exact variant prices remain unconfirmed in this native search path; parent prices must not be presented as selected-variant prices. A real authorized BigCommerce store test remains required.
+
+WooCommerce basic Store API and the installed WordPress connector are distinct connection methods. The basic API mapping supplies product images and bounded product search; the WordPress connector already has opt-in video-attachment sharing. Videos must be attached to the relevant product/service and permitted for sharing. This is not automatic support for every third-party video plugin.
+
+A framework name is not a catalogue interface. Custom React/Vue/Angular frontends connect through their backend or a supplier-installed adapter. Product/service search, lookup, business knowledge and policies are separate capabilities. Missing policies, address, stock, video or shipping terms must remain unconfirmed rather than invented. Closed platforms without authorized API/install access are pending, not universally connected.
+
+Verification: 566 application tests and 20 cross-language contract tests passed with no skips. New tests cover BigCommerce media bounds, unsafe URLs, permissions, duplicates, query nesting and truncation. These are local/simulated tests, not proof of live platform compatibility or million-request throughput. Existing routing shortlists suppliers by business group and location; the eight-active-search guard remains. Shared infrastructure, enquiry pagination, distributed limits, retry-safe creation, failover and staged load tests remain release gates.
+
+Official references reviewed:
+- BigCommerce product/media schema: https://docs.bigcommerce.com/developer/api-reference/graphql/storefront/types/objects/product
+- BigCommerce variant semantics: https://docs.bigcommerce.com/developer/docs/storefront/guides/graphql-storefront-api/products-and-catalog/variants

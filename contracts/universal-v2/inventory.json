@@ -43,7 +43,7 @@
     },
     {
       "path": "backend/src/connections/extended-drivers.mjs",
-      "sha256": "bc218e6c3fa97a1ae7f5f1bb629e9b37517bc5db77f1787cd86c7696328193cb"
+      "sha256": "1101ace8b345210281f90ad50786e483edf40c6de2105f238bd0dd721fa19bd4"
     },
     {
       "path": "backend/src/connections/setup.mjs",
