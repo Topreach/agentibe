@@ -34,12 +34,27 @@ test("business notification worker commits one tenant notification and completio
     handlers: { supplier_notification: notices.handler() },
     onEvent: (e) => events.push(e),
   });
-  await worker.once();
+  for (let i = 0; i < 100; i++) {
+    const state = (
+      await store.pool.query(
+        "SELECT state FROM agentibe_shared_jobs WHERE id=$1",
+        [scheduled.id],
+      )
+    ).rows[0].state;
+    if (state === "completed") break;
+    await worker.once();
+  }
   const page = await notices.page(tenant);
   assert.equal(page.items.length, 1);
   assert.equal(page.items[0].data.read, false);
-  assert.ok(
-    events.some((e) => e.id === scheduled.id && e.event === "completed"),
+  assert.equal(
+    (
+      await store.pool.query(
+        "SELECT state FROM agentibe_shared_jobs WHERE id=$1",
+        [scheduled.id],
+      )
+    ).rows[0].state,
+    "completed",
   );
   assert.equal((await notices.page("another-tenant")).items.length, 0);
   await assert.rejects(

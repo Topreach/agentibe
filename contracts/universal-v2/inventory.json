@@ -175,7 +175,7 @@
     },
     {
       "path": "scripts/shared-operations.mjs",
-      "sha256": "cda187f1c77e4bd8f62c2db1ae1813fd5c2c1520155338797ee398416fbc5391"
+      "sha256": "51419f19c077bf41807e28ed533a33b1168f86940b884e45a3ae17d2fcc782cf"
     },
     {
       "path": "scripts/validate-live-supplier.mjs",
@@ -195,7 +195,43 @@
     },
     {
       "path": "backend/src/shared/notifications.mjs",
-      "sha256": "c6d6b4e77fcff1e3b29d1bc390abc7d622997c04e75fb64e72e68aad2a7f3597"
+      "sha256": "7ef5a24f190b8ea948d89c64d9228c51292f9bec80d1a582ba7f2a9eb50d9aab"
+    },
+    {
+      "path": "backend/src/shared/auth.mjs",
+      "sha256": "370003b99eae4d287189bdb751a417fc6853938b43cbc70dc9a91e699b4defb2"
+    },
+    {
+      "path": "backend/src/shared/auth-import.mjs",
+      "sha256": "bd0b1f7287176d857b85a1cd5f90486f5ef193ef4efa7c709e2fffc6c3e82974"
+    },
+    {
+      "path": "backend/src/shared/enquiries.mjs",
+      "sha256": "30caa13397d20e6414249e0e804685f7f95a7b87671628060306bc4518d11c78"
+    },
+    {
+      "path": "backend/src/role-access.mjs",
+      "sha256": "bb234552582517eaaa7682b63e2ca16b04ac0392d440328e11247969ab4dbae0"
+    },
+    {
+      "path": "backend/src/admin-http.mjs",
+      "sha256": "55d0bfff3ce2b1e9d49c87a13fb8c5c1cd1b334a8c384caf1cfb7d68b52f2d80"
+    },
+    {
+      "path": "scripts/dev-server.mjs",
+      "sha256": "6e7e204bcfce39bbffd2126c639b43342f73dacfa54fb29e236a961297c04b18"
+    },
+    {
+      "path": "backend/src/shared/mobile-access.mjs",
+      "sha256": "a80b3919c63328a5be114cde4b33f269c229b56135c8d4ebc5d8adb3518a37bc"
+    },
+    {
+      "path": "backend/src/mobile-http.mjs",
+      "sha256": "6e9b54e66fe45a82b7644b9cab1234df2def2301113434622211ff40d3d46f3d"
+    },
+    {
+      "path": "backend/src/storage-errors.mjs",
+      "sha256": "f3d16fe5085e10743cfcb6b700338f1576c39b71bf00ed42df453915b0813961"
     }
   ],
   "runtime_mutations": false,

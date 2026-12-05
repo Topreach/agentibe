@@ -134,3 +134,76 @@ supplier registry and onboarding repositories, transactional enquiry/order/ledge
 repositories, application producer/read-path integration, offline verified data
 conversion, and authenticated multi-process load/failover acceptance. Ubuntu has
 not been changed.
+
+### Typed shared accounts and enquiries — 5 December 2026
+
+Implemented `SharedAuth` with typed PostgreSQL users, sessions, registration,
+guest-search allowance, history, authentication throttles and password-reset
+records. Buyer HTTP handlers now await account operations, allowing the existing
+handlers to use either SQLite or an injected asynchronous shared repository.
+Two real local application HTTP servers were tested against independent pools:
+sign-up on one, session/history on the other, logout and immediate revocation.
+
+Password verification uses the existing scrypt parameters. Successful login
+locks and rechecks the current credential before issuing a session, preventing
+an in-flight verification of an old password from issuing a new session after a
+password change. Changes and single-use resets revoke sessions transactionally.
+Google account linking remains buyer-only and revokes the password sessions of
+an unverified account when Google establishes authoritative ownership. Shared
+IP/account counters replace process-local throttles in the new repository.
+Reset-token generation is an internal mail-service operation: the token must
+never be returned by a public recovery endpoint. Only its digest is persisted.
+Existing supplier recovery email delivery is not switched to this repository.
+
+`npm run shared:import:auth -- --backup <verified-offline-backup>` converts the
+allowlisted legacy account files into typed shared tables. Password digests,
+company registration, supplier email verification, buyer history and guest
+allowance are preserved. Legacy sessions and reset links are not imported;
+users must sign in again after an eventual cutover. The importer streams records
+in bounded transaction batches, allows identical replay and rejects conflicting
+existing records. Earlier completed batches remain staged if a later batch
+fails; a completed receipt is only recorded after the complete conversion.
+Neither this command nor schema preparation switches the application runtime.
+
+`SharedEnquiries` adds indexed supplier/website and buyer cursor pages,
+transactional request receipts, session-bound offer evidence validation,
+per-buyer creation limits, concurrent reply protection and a 100-message cap.
+Notification jobs commit with the enquiry transaction. Notification workers now
+support both buyer and supplier queues. The shared enquiry repository is tested
+at the repository/worker boundary; the default dashboard and quotation paths
+still use legacy storage and have not switched to it.
+
+Verified local synthetic fixtures: typed account conversion and conflict/
+checksum rejection; cross-server buyer HTTP login/history/logout; supplier
+company-only registration and role isolation; concurrent password changes;
+buyer-only Google linking; race-safe guest claims; shared throttles; single-use
+and expiring resets; 80 concurrent enquiry replies without loss; message caps,
+request replay, notification delivery and website/tenant cursor isolation.
+
+Remaining integration: shared supplier HTTP/session consumers, mobile pairing,
+admin account readers, recovery/verification mail workers, onboarding/registry
+and encrypted credentials, quotations, orders/reviews/commission repositories,
+dashboard read/action paths and complete authenticated load/failover acceptance.
+The default server is still the single-writer SQLite/JSON application. No claim
+of full runtime migration, configuration-only readiness or Ubuntu deployment is
+made by these component results.
+
+Shared mobile authorization is now implemented and tested separately from the
+legacy default: `SharedMobileAccess` stores the expiring challenge, hashes both
+device secret and approval code, binds approval to a live session of the correct
+role, and consumes the challenge while issuing the device session in one
+transaction. Mobile HTTP handlers await storage operations. Two application
+servers were tested with independent repositories: approval on one server and
+exchange/session lookup on the other. Concurrent exchange allows one winner;
+revoked approver sessions, wrong roles, cancelled flows and expiry are rejected.
+This verifies the HTTP authorization bridge, not a physical-device build or a
+complete mobile/dashboard PostgreSQL runtime cutover. Existing phone apps and
+Ubuntu were not modified in this stage.
+
+Final validation for this stage: 588 existing/application HTTP regression tests
+and 27 real PostgreSQL integration tests passed, with no skips. Added failure
+response tests ensure account/mobile APIs and Google callback redirects do not
+expose database driver details. The isolated test cluster was stopped; the
+pre-existing local PostgreSQL 16 main service on port 5432 remained online.
+No production migration, external supplier activation, email delivery, live
+billing, physical-device update, GitHub push or Ubuntu deployment occurred.

@@ -1,3 +1,7 @@
+import { SharedMobileAccess } from "../backend/src/shared/mobile-access.mjs";
+import { SharedEnquiries } from "../backend/src/shared/enquiries.mjs";
+import { SharedAuth } from "../backend/src/shared/auth.mjs";
+import { importSharedAuth } from "../backend/src/shared/auth-import.mjs";
 import { SharedPostgres } from "../backend/src/shared/postgres.mjs";
 import { SharedNotifications } from "../backend/src/shared/notifications.mjs";
 import { SharedWorker } from "../backend/src/shared/worker.mjs";
@@ -20,10 +24,11 @@ try {
       "probe",
       "probe-worker",
       "notification-worker",
+      "import-auth",
     ].includes(command)
   )
     throw Error(
-      "Choose schema, import --backup DIR, probe, probe-worker, or notification-worker.",
+      "Choose schema, import --backup DIR, probe, probe-worker, notification-worker, or import-auth --backup DIR.",
     );
   const connectionString = process.env.AGENTIBE_SHARED_DATABASE_URL;
   let url;
@@ -46,9 +51,21 @@ try {
   store = new SharedPostgres({ connectionString, ssl });
   if (command === "schema") {
     await store.migrate();
+    await new SharedAuth({ store, role: "buyer" }).migrate();
+    await new SharedEnquiries({ store }).migrate();
+    await new SharedMobileAccess({
+      store,
+      buyers: new SharedAuth({ store, role: "buyer" }),
+      suppliers: new SharedAuth({ store, role: "supplier" }),
+    }).migrate();
     console.log(
       JSON.stringify({ schemaPrepared: true, runtimeCutover: false }),
     );
+  }
+  if (command === "import-auth") {
+    if (!values.backup)
+      throw Error("Provide a verified offline backup directory.");
+    console.log(JSON.stringify(await importSharedAuth(store, values.backup)));
   }
   if (command === "import") {
     if (!values.backup)
@@ -76,7 +93,12 @@ try {
       concurrency: Number(process.env.AGENTIBE_WORKER_CONCURRENCY || 4),
       handlers:
         command === "notification-worker"
-          ? { supplier_notification: new SharedNotifications(store).handler() }
+          ? {
+              supplier_notification: new SharedNotifications(store).handler(),
+              buyer_notification: new SharedNotifications(store, {
+                role: "buyer",
+              }).handler(),
+            }
           : {
               system_probe: async (_payload, context) => {
                 try {
@@ -99,7 +121,7 @@ try {
         workerStarted: true,
         queues:
           command === "notification-worker"
-            ? ["supplier_notification"]
+            ? ["supplier_notification", "buyer_notification"]
             : ["system_probe"],
         businessHandlersConnected: command === "notification-worker",
         applicationEventProducersConnected: false,

@@ -27,7 +27,8 @@
     "test:load:shared": "node scripts/shared-load-check.mjs",
     "test:failover:shared": "node scripts/shared-failover-check.mjs",
     "test:supplier:live": "node scripts/validate-live-supplier.mjs",
-    "shared:notifications": "node scripts/shared-operations.mjs notification-worker"
+    "shared:notifications": "node scripts/shared-operations.mjs notification-worker",
+    "shared:import:auth": "node scripts/shared-operations.mjs import-auth"
   },
   "dependencies": {
     "firebase-admin": "14.5.1",
