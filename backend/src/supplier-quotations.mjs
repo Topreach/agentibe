@@ -20,22 +20,10 @@ const version = (quote) =>
       quote.agreementFingerprint,
     ]),
   );
-export function buyerQuotations(dashboard, buyerId) {
-  const enquiryIds = new Set(
-    dashboard.db
-      .prepare(
-        "SELECT id FROM dashboard_records WHERE kind='enquiry' AND json_extract(data,'$.buyerAccountId')=?",
-      )
-      .all(buyerId)
-      .map((row) => row.id),
-  );
-  return dashboard.db
-    .prepare(
-      "SELECT data FROM dashboard_records WHERE kind='quotation' AND json_extract(data,'$.buyerAccountId')=? ORDER BY rowid DESC LIMIT 100",
-    )
-    .all(buyerId)
-    .map((row) => JSON.parse(row.data))
-    .filter((q) => enquiryIds.has(q.enquiryId) && q.status !== "draft_not_sent")
+export function buyerQuotations(dashboard, buyerId, pageIds=null) {
+ if(pageIds!==null&&(!Array.isArray(pageIds)||pageIds.length>50))throw Error('Invalid conversation page.');
+ if(pageIds?.length===0)return [];
+ return dashboard.db.prepare("SELECT q.data FROM dashboard_records q JOIN dashboard_records e ON e.id=json_extract(q.data,'$.enquiryId') AND e.kind='enquiry' AND e.account_id=q.account_id WHERE q.kind='quotation' AND json_extract(q.data,'$.buyerAccountId')=? AND json_extract(e.data,'$.buyerAccountId')=?"+(pageIds?" AND e.id IN ("+pageIds.map(()=>'?').join(',')+")":"")+" AND json_extract(q.data,'$.status')!='draft_not_sent' ORDER BY q.rowid DESC LIMIT 100").all(buyerId,buyerId,...(pageIds||[])).map(row=>JSON.parse(row.data))
     .map((q) => ({
       id: q.id,
       enquiryId: q.enquiryId,

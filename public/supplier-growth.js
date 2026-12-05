@@ -303,14 +303,17 @@ function mountSupplierEnquiryReplies(target, data) {
     const form = document.createElement("form");
     form.innerHTML =
       '<label>Your reply<textarea name="message" maxlength="3000" required></textarea></label><label><input type="checkbox" name="confirm" required> Send this reply to the buyer in Agentibe.</label><button class="primary" type="submit">Send reply</button><p role="status"></p>';
+    let replyAttempt=null;
     form.onsubmit = async (event) => {
       event.preventDefault();
       const button = form.querySelector("button"),
         status = form.querySelector("[role=status]");
       button.disabled = true;
       try {
+        const currentMessage=form.elements.message.value;if(!replyAttempt||replyAttempt.message!==currentMessage)replyAttempt={message:currentMessage,id:crypto.randomUUID()};
         await api("/api/supplier-dashboard", {
           action: "enquiry_reply",
+          requestId: replyAttempt.id,
           enquiryId: enquiry.id,
           message: form.elements.message.value,
           confirm: form.elements.confirm.checked,

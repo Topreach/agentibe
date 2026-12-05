@@ -43,7 +43,7 @@
     },
     {
       "path": "backend/src/connections/extended-drivers.mjs",
-      "sha256": "1101ace8b345210281f90ad50786e483edf40c6de2105f238bd0dd721fa19bd4"
+      "sha256": "c6e153378bdceffb32540a132d4d9ca1c4b4c7db56d7dacf1ec31e20a4215c63"
     },
     {
       "path": "backend/src/connections/setup.mjs",
@@ -115,7 +115,7 @@
     },
     {
       "path": "backend/src/supplier-dashboard.mjs",
-      "sha256": "7399b81cc20bf2c97106e5d510d5adcc0be431d6a48c88a45e50800a42fc06a7"
+      "sha256": "7ea74af74014de32fb4a99dbc67f7d42d6b8a348607669be3104630167458f5f"
     },
     {
       "path": "backend/src/connection-revision.mjs",
@@ -124,6 +124,34 @@
     {
       "path": "backend/src/operator-workflow.mjs",
       "sha256": "48f58e949071fcc02ba1db8f585e6d9461f57b22d955a17f32116ebaa8bdc487"
+    },
+    {
+      "path": "backend/src/bigcommerce-media.mjs",
+      "sha256": "ce9b3d568df313585afc9b86f8cfeb2ab1c0cabf86462e07583a85b40b4be0af"
+    },
+    {
+      "path": "backend/src/bigcommerce-offers.mjs",
+      "sha256": "31aa5380f24bfd242e4bf16da0940e9b1bb23e1a0f30deba5c8ee4b2b25db644"
+    },
+    {
+      "path": "backend/src/supplier-routing.mjs",
+      "sha256": "ac038943b974168a0b89556618bcd03d351d46d23fe0da0c555bb52c1eb89fb9"
+    },
+    {
+      "path": "backend/src/enquiry-command.mjs",
+      "sha256": "c9c99ebd8bb12cdc7d62f5675879b39b262fdd6d678aea35e825efeb91378b55"
+    },
+    {
+      "path": "backend/src/enquiry-page.mjs",
+      "sha256": "d3fd89e7a6d5ee6fdb6b9e6163600782b531f71e68e054c82cc2baa61469e125"
+    },
+    {
+      "path": "backend/src/supplier-enquiries.mjs",
+      "sha256": "dbc507e2951c44aef749590c7d11f3b4819c21840f9748d9ec0de64943ebbd7b"
+    },
+    {
+      "path": "backend/src/supplier-quotations.mjs",
+      "sha256": "da2341e93db6ec3596b14b9364b9e9ca7ee38ee20a7b19ee72c77535806a9c0f"
     }
   ],
   "runtime_mutations": false,

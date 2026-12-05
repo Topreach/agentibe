@@ -63,7 +63,7 @@ Revision 1.0: ten connection cases, explicit evidence limits and driver-family c
 
 Next focused research should resolve the strongest remaining transaction gaps: seller-location evidence, destination delivery and wholesale/quote capabilities on the better-documented systems. Record exact scopes, context restrictions and source dates; keep unsupported claims open. Preserve source changes and revision history in the master register.
 
-## Implementation follow-up — 5 December 2026
+## Implementation follow-up â€” 5 December 2026
 
 This section supersedes the historical desk-research status only for the checks explicitly recorded here. It does not certify every website technology or live merchant.
 
@@ -78,3 +78,10 @@ Verification: 566 application tests and 20 cross-language contract tests passed 
 Official references reviewed:
 - BigCommerce product/media schema: https://docs.bigcommerce.com/developer/api-reference/graphql/storefront/types/objects/product
 - BigCommerce variant semantics: https://docs.bigcommerce.com/developer/docs/storefront/guides/graphql-storefront-api/products-and-catalog/variants
+
+
+### BigCommerce variant follow-up
+
+Native search now retrieves at most five variants per product and exposes distinct product/variant identities with the supplier-returned variant prices when price visibility is explicitly confirmed. Hidden or missing prices remain unknown. A bounded exact-variant lookup rechecks identity, price and purchasability before handoff; revoked access, missing variants and changed identities fail closed. Option-label matching, supplier checkout preselection, shipping, modifier costs and live inventory reservation remain unconfirmed. A real authorized BigCommerce store test is still required. These additions supersede the earlier parent-only mapping limitation, not the remaining compatibility gates.
+
+The reviewed connector/enquiry inventory now explicitly includes the new media/variant and routing/reliability modules. The current implementation is technology-neutral at the adapter contract boundary; this is not certification of every website, framework, third-party plugin or closed platform.

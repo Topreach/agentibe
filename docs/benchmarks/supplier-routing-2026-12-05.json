@@ -1,0 +1,21 @@
+{
+  "scope": "Local synthetic in-memory registry routing only; not HTTP, AI, enquiry writes, real suppliers or multi-server throughput",
+  "suppliers": 1000000,
+  "queries": 500,
+  "before": {
+    "p50Ms": 179.4116,
+    "p95Ms": 323.3211,
+    "p99Ms": 637.9982,
+    "connectionLookup": "enabled-first scan"
+  },
+  "after": {
+    "p50Ms": 0.3953,
+    "p95Ms": 0.7317,
+    "p99Ms": 1.0192,
+    "connectionLookup": "bounded shortlist then primary-key lookup",
+    "selected": 100,
+    "rssMiB": 687
+  },
+  "limitations": "Diagnostic runs on a shared development machine; not a controlled production capacity certification.",
+  "command": "node scripts/benchmark-supplier-routing.mjs 1000000"
+}
