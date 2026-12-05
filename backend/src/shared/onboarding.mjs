@@ -83,7 +83,9 @@ export class SharedOnboarding {
       [tokenId(token), supplierId],
     )).rows[0]);
   }
-  async save(token, input) {
+  async save(token, input, {ownerId=null,unclaimedOnly=false}={}) {
+    if (ownerId !== null && (typeof ownerId !== 'string' || !ownerId || ownerId.length > 160) || typeof unclaimedOnly !== 'boolean' || ownerId !== null && unclaimedOnly)
+      throw fail('Invalid draft ownership guard.');
     const id = tokenId(token),
       draft = validateDraft(input);
     if (
@@ -102,6 +104,10 @@ export class SharedOnboarding {
           [id],
         )
       ).rows[0];
+      if (ownerId !== null && row?.owner_id !== ownerId)
+        throw fail('Supplier draft ownership changed.',403);
+      if (unclaimedOnly && row?.owner_id)
+        throw fail('Sign in to resume this registered supplier account.',409);
       if ((row ? revision(row.revision) : 0) !== input.expectedRevision)
         throw fail(
           "A newer draft was saved in another tab. Reload before saving.",

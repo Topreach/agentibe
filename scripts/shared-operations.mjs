@@ -1,3 +1,7 @@
+import {SharedAccountMail} from '../backend/src/shared/account-mail.mjs';
+import {readSharedKeyRing,createSharedSmtpSender} from '../backend/src/shared/mail-configuration.mjs';
+import {requireSharedSchema} from '../backend/src/shared/schema.mjs';
+import {migrateSharedSchema} from '../backend/src/shared/schema.mjs';
 import { SharedOnboarding } from "../backend/src/shared/onboarding.mjs";
 import { migrateSharedCredentials } from "../backend/src/shared/credentials.mjs";
 import { SharedAccounts } from "../backend/src/shared/accounts.mjs";
@@ -12,7 +16,7 @@ import { importSharedSnapshot } from "../backend/src/shared/import.mjs";
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { randomUUID } from "node:crypto";
-let store;
+let store,mailSender;
 try {
   const { positionals, values } = parseArgs({
       allowPositionals: true,
@@ -27,11 +31,13 @@ try {
       "probe",
       "probe-worker",
       "notification-worker",
+      "account-mail-worker",
+      "verify-schema",
       "import-auth",
     ].includes(command)
   )
     throw Error(
-      "Choose schema, import --backup DIR, probe, probe-worker, notification-worker, or import-auth --backup DIR.",
+      "Choose schema, verify-schema, import --backup DIR, probe, probe-worker, notification-worker, account-mail-worker, or import-auth --backup DIR.",
     );
   const connectionString = process.env.AGENTIBE_SHARED_DATABASE_URL;
   let url;
@@ -53,20 +59,18 @@ try {
         };
   store = new SharedPostgres({ connectionString, ssl });
   if (command === "schema") {
-    await store.migrate();
-    await new SharedAuth({ store, role: "buyer" }).migrate();
-    await new SharedEnquiries({ store }).migrate();
-    await new SharedAccounts({ store }).migrate();
-    await new SharedOnboarding({ store }).migrate();
-    await migrateSharedCredentials(store);
-    await new SharedMobileAccess({
-      store,
-      buyers: new SharedAuth({ store, role: "buyer" }),
-      suppliers: new SharedAuth({ store, role: "supplier" }),
-    }).migrate();
-    console.log(
-      JSON.stringify({ schemaPrepared: true, runtimeCutover: false }),
-    );
+    console.log(JSON.stringify(await migrateSharedSchema(store)));
+  }
+
+  if(command==='verify-schema')console.log(JSON.stringify(await requireSharedSchema(store)));
+  if(command==='account-mail-worker'){
+    await requireSharedSchema(store);
+    mailSender=createSharedSmtpSender();if(!mailSender)throw Error('Account email delivery is disabled.');
+    const mail=new SharedAccountMail({auth:new SharedAuth({store,role:'supplier'}),keyRing:await readSharedKeyRing(process.env.AGENTIBE_SHARED_MAIL_KEYRING_FILE),publicOrigin:process.env.AGENTIBE_PUBLIC_ORIGIN,sender:mailSender,enabled:true});
+    const stop=new AbortController();for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>stop.abort());
+    const worker=new SharedWorker({store,handlers:{supplier_account_mail:mail.handler()},concurrency:2,onEvent:event=>{if(event.event==='database_unavailable')console.error('Account mail worker database unavailable; retrying.');}});
+    console.log(JSON.stringify({workerStarted:true,queues:['supplier_account_mail'],deliveryEnabled:true}));
+    await worker.run({signal:stop.signal});
   }
   if (command === "import-auth") {
     if (!values.backup)
@@ -146,5 +150,6 @@ try {
   );
   process.exitCode = 1;
 } finally {
+  mailSender?.close();
   if (store) await store.close();
 }

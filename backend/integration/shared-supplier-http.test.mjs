@@ -1,3 +1,4 @@
+import {registrationTerms} from '../src/supplier-registration.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
@@ -19,8 +20,8 @@ async function fixture(){
  const runtime=new SharedCommerce({registry:f.registry});await runtime.migrate();
  const enquiries=new SharedEnquiries({store:a,resolveOffer:runtime.resolveEnquiryOffer.bind(runtime)});await enquiries.migrate();
  const quotes=new SharedQuotations({store:a,runtime,keyRing:f.keyRing});await quotes.migrate();
- const authB=new SharedAuth({store:b,role:'supplier'}),enquiriesB=new SharedEnquiries({store:b}),quotesB=new SharedQuotations({store:b,runtime,keyRing:f.keyRing});
- const one=createPreviewServer({supplierHttpService:new SharedSupplierHttp({auth:f.auth,drafts:f.drafts,enquiries,quotations:quotes})}),two=createPreviewServer({supplierHttpService:new SharedSupplierHttp({auth:authB,drafts:new SharedOnboarding({store:b}),enquiries:enquiriesB,quotations:quotesB})});
+ const authB=new SharedAuth({store:b,role:'supplier',onRegistered:(user,context)=>new SharedOnboarding({store:b}).claim(user,context)}),enquiriesB=new SharedEnquiries({store:b}),quotesB=new SharedQuotations({store:b,runtime,keyRing:f.keyRing});
+ const one=createPreviewServer({supplierHttpService:new SharedSupplierHttp({auth:f.auth,drafts:f.drafts,enquiries,quotations:quotes,accounts:f.accounts})}),two=createPreviewServer({supplierHttpService:new SharedSupplierHttp({auth:authB,drafts:new SharedOnboarding({store:b}),enquiries:enquiriesB,quotations:quotesB,accounts:f.accounts})});
  one.listen(0,'127.0.0.1');two.listen(0,'127.0.0.1');await Promise.all([once(one,'listening'),once(two,'listening')]);
  const origins=[one,two].map(server=>'http://127.0.0.1:'+server.address().port);
  const post=(i,path,input,cookie,extra={})=>fetch(origins[i]+path,{method:'POST',headers:{Origin:origins[i],'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{}),...extra},body:JSON.stringify(input)});
@@ -96,5 +97,33 @@ test('supplier workspace write limits are atomic across application instances',a
   const responses=await Promise.all([f.post(0,'/api/supplier-enquiries',input,f.cookie),f.post(1,'/api/supplier-enquiries',{...input,requestId:randomUUID()},f.cookie)]);
   assert.deepEqual(responses.map(r=>r.status).sort(),[200,429]);assert.equal(responses.find(r=>r.status===429).headers.get('retry-after'),'60');
   assert.equal((await f.enquiries.page('buyer',f.buyer)).enquiries[0].messages.length,2);
+ }finally{await f.close();}
+});
+
+test('supplier registration resumes a shared draft, claims it atomically and rejects personal email and stale drafts',async()=>{
+ const f=await fixture();try{
+  const host=randomUUID()+'.example.com',url='https://'+host,profile={email:'owner@'+host,password:'new-supplier-password-long-enough',confirmPassword:'new-supplier-password-long-enough',companyName:'New supplier',companyWebsite:url,representativeName:'Company owner',position:'Owner',businessType:'services',offerings:'Web development',country:'BH',termsAccepted:true,termsVersion:registrationTerms.version};
+  const created=await f.post(0,'/api/supplier-draft',{business:{name:profile.companyName,supplierCountry:'BH'},websites:[{id:'website-draft',url,productSystem:'unknown',progress:'profile'}],expectedRevision:0});assert.equal(created.status,200);const draftCookie=created.headers.get('set-cookie').split(';')[0],draft=(await created.json()).draft;
+  const resumed=await f.get(1,'/api/supplier-draft',draftCookie);assert.equal((await resumed.json()).draft.revision,draft.revision);
+  const personal=await f.post(1,'/api/supplier-signup',{...profile,email:'someone@gmail.com'},draftCookie);assert.equal(personal.status,400);
+  const signed=await f.post(1,'/api/supplier-signup',profile,draftCookie);assert.equal(signed.status,200);const user=(await signed.json()).user,cookie=signed.headers.getSetCookie().find(value=>value.startsWith('agentibe_supplier_session=')).split(';')[0];assert.equal(user.role,'supplier');
+  const owned=await f.get(0,'/api/supplier-draft',cookie);assert.equal(owned.status,200);assert.equal(new URL((await owned.json()).draft.websites[0].url).origin,url);
+  assert.equal((await f.get(0,'/api/supplier-draft',draftCookie)).status,401);
+  assert.equal((await f.post(0,'/api/supplier-signup',profile,draftCookie)).status,409);
+  const raw=await f.auth.user(user.id);assert.ok(await f.drafts.readOwned(raw.draft_token,user.id));assert.equal(await f.drafts.readOwned(raw.draft_token,f.id),null);
+  await assert.rejects(f.drafts.save(raw.draft_token,{business:{name:'Changed',supplierCountry:'BH'},websites:[{id:'website-draft',url,productSystem:'unknown',progress:'profile'}],expectedRevision:2},{unclaimedOnly:true}),e=>e.status===409);
+ }finally{await f.close();}
+});
+
+test('shared supplier finance filters website records before pagination and retains exact scoped totals',async()=>{
+ const f=await fixture();try{
+  const draft=await f.drafts.read(f.token),secondUrl='https://'+randomUUID()+'.example.com',otherSite='website-two';
+  await f.drafts.save(f.token,{business:draft.business,websites:[...draft.websites.map(({id,url,productSystem,progress})=>({id,url,productSystem,progress})),{id:otherSite,url:secondUrl,productSystem:'unknown',progress:'profile'}],expectedRevision:draft.revision},{ownerId:f.id});
+  for(const [websiteId,amount] of [[f.siteId,10000],[otherSite,20000]])await f.accounts.recordPaidSale(f.id,{eventId:'finance-'+websiteId,orderId:'finance-order-'+websiteId,websiteId,referralId:'ref-'+websiteId,buyerAccountId:'private-buyer-'+websiteId,currency:'USD',totalMinor:amount,eligibleMinor:amount,evidenceRef:'fixture-verified-payment',lines:[{productId:'chair',title:'Chair',quantity:1}]},f.integration);
+  const response=await f.get(1,'/api/supplier-finance?collection=orders&websiteId='+otherSite+'&limit=1',f.cookie);assert.equal(response.status,200);const page=await response.json();assert.equal(page.items.length,1);assert.equal(page.items[0].websiteId,otherSite);assert.equal(page.items[0].buyerAccountId,undefined);assert.equal(page.summary.currencies[0].commissionMinor,'1000');
+  const ledger=await f.get(0,'/api/supplier-finance?collection=commissionLedger&websiteId='+f.siteId,f.cookie);assert.equal(ledger.status,200);assert.equal((await ledger.json()).items[0].amountMinor,500);
+  const all=await f.get(0,'/api/supplier-finance?limit=1',f.cookie);const allPage=await all.json();assert.equal(allPage.page.hasMore,true);assert.equal(allPage.summary.currencies[0].commissionMinor,'1500');
+  assert.equal((await f.get(0,'/api/supplier-finance?websiteId=someone-elses-site',f.cookie)).status,403);
+  assert.equal((await f.get(0,'/api/supplier-finance?collection=audit',f.cookie)).status,400);
  }finally{await f.close();}
 });

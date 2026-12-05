@@ -391,3 +391,80 @@ default dashboard and static-page authentication guards still use the original
 single-writer runtime until that cutover is implemented and tested together.
 
 Verification for this checkpoint: all 590 application regression tests and all 66 shared PostgreSQL integration tests passed, with no skips. The approved source inventory contains 64 files. The bridge remains explicitly injected, and the default single-writer deployment has not been switched. Changes are local only.
+
+
+### Consolidated shared foundation — 6 December 2026
+
+This checkpoint is not a complete production cutover. The original deployment
+entry point still uses its single-writer stores. The new `createSharedServices`
+composition is available to explicitly injected application instances and tests.
+It checks a writable, compatible database before creating its services. Supplier
+registration now claims the owned draft and creates the company account in the
+same PostgreSQL transaction. Shared account, catalogue, enquiry, quotation,
+mobile-authorisation and notification services share one composition root.
+
+The complete schema command now prepares all implemented shared tables atomically,
+including the registry, routing, offers, referrals, quotations, capacity leases
+and company-email tokens. A version/fingerprint receipt is committed only after
+success. `shared:verify-schema` rejects a missing receipt, a different schema
+release, missing critical tables, a read-only primary or incompatible ordered
+JSON snapshots. A retained receipt cannot hide financial JSON-to-JSONB drift.
+
+Catalogue searches retain the eight-search per-process guard and additionally
+use a shared 32-search limit and two concurrent catalogue calls per supplier.
+Leases use database time and unique tokens, expire after a lost process, and
+fence offer publication inside its database transaction. Conflicting node limits
+fail closed. Capacity-limited calls are identified separately and never mark a
+healthy supplier API as unavailable. This admission scope covers catalogue
+searches; it is not a claim that every application operation has been load-tested.
+The controlled twelve-source test returns nine responsive sources while isolating
+three stalled sources under the configured supplier deadline.
+
+Shared supplier HTTP now also supports draft resume/save, company-only signup,
+password reset and company-email verification. Draft ownership is checked inside
+the save transaction, preventing anonymous edits after an account claims it.
+Reset-token creation and encrypted mail scheduling commit together. Mail workers
+suppress expired, superseded or consumed links. Verification proves access to
+the inbox; it does not publish a website or establish product quality.
+
+`shared:account-mail` runs the dedicated account-email worker after schema
+verification. Delivery requires `AGENTIBE_ACCOUNT_MAIL_ENABLED=1`, canonical HTTPS
+`AGENTIBE_PUBLIC_ORIGIN`, `AGENTIBE_SHARED_MAIL_KEYRING_FILE`, and SMTP host, port,
+from-address and applicable credentials. Key-ring files hold a current key ID and
+at most eight base64-encoded 32-byte keys; private file permissions are checked on
+Unix. Credentials and links are never printed. SMTP requires verified TLS, bounded
+connections and timeouts. Email submission is at least once: deterministic SMTP
+Message-ID helps trace retries but cannot guarantee provider deduplication.
+Old encryption keys must remain available while their queued jobs remain.
+No actual email provider was contacted during verification.
+
+`/api/supplier-finance` supplies bounded order, ledger, collection, invoice and
+review pages. Website filtering happens in SQL before pagination, with exact
+scoped totals returned as minor-unit strings. Invoices are explicitly company-wide.
+This is a shared read-model/API bridge; it does not mean the complete dashboard
+presentation and every existing action have switched storage.
+
+The shared boundary rejects unported API and admin routes instead of using local
+identity or financial stores. Shared instances cannot start legacy background
+workers or inherit the legacy periodic worker timer. Protected supplier HTML
+routes check shared sessions. Readiness is explicitly limited to supported shared
+routes and does not approve the whole application for production.
+
+Verification now includes two separate Node application processes, rather than
+only two servers in one process. An authenticated buyer searches and creates an
+enquiry; a supplier reads and replies through the other process; after one process
+is killed, committed offers and messages remain accessible through the survivor.
+This does not establish database-primary failover or sustained production capacity.
+The shared test command creates and removes a separate owned schema for every
+test file, retaining intra-test concurrency and eliminating retained-fixture
+interference between files.
+
+Remaining implementation gates are still explicit: complete supplier/admin
+dashboard consumers and actions, private shared configuration/administration,
+verified typed financial/onboarding/vault/registry/referral conversion and
+reconciliation, merchant verification and commission-collection workers, and
+guarded deployment startup after those routes are complete. Full application
+load/database-failover and real supplier/provider/device acceptance must follow.
+No Ubuntu deployment, GitHub push, live supplier activation or charge was made.
+
+Final verification: 593 application regression tests, 86 PostgreSQL integration tests and 20 contract checks passed with no skips. Cross-language PHP checks ran with the bundled PHP runtime. The test runner cleaned all 18 owned test schemas. Admission uses independently claimable SKIP LOCKED slots with eligibility, expiry and the fencing token on the same row; repeated simultaneous bursts prove that slots fill without stale-snapshot conflicts. The reviewed inventory contains 70 files. This remains a local checkpoint with the production cutover gates above unfinished.

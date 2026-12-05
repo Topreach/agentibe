@@ -566,10 +566,10 @@ export class SharedAccounts {
         throw error;
       });
   }
-  create(profile, actor) {
+  create(profile, actor, {client=null}={}) {
     return this.unit(
       actor?.accountId,
-      { writeAccount: true, creating: true },
+      { writeAccount: true, creating: true, client },
       (domain) => domain.create(profile, actor),
     );
   }
@@ -790,15 +790,15 @@ export class SharedAccounts {
     const table = tables[collection];
     if (!table) throw fail("Choose an account collection.");
     if (collection === "audit") new SupplierAccounts().admin(actor);
-    const { cursor, limit } = pageInput(options);
-    const rows = (
-      await this.store.pool.query(
-        "SELECT sequence,data FROM " +
-          table +
-          " WHERE supplier_id=$1 AND ($2::bigint IS NULL OR sequence<$2) ORDER BY sequence DESC LIMIT $3",
-        [text(id), cursor, limit + 1],
-      )
-    ).rows;
+    const { cursor, limit } = pageInput(options),websiteId=options.websiteId??null;
+    if(websiteId!==null)text(websiteId);
+    if(websiteId!==null&&['audit','supplierInvoices'].includes(collection))throw fail('This collection is company-wide.');
+    const related=websiteId!==null&&collection!=='orders';
+    const rows=(await this.store.pool.query(
+      'SELECT t.sequence,t.data FROM '+table+' t '+(related?'JOIN agentibe_orders o ON o.key=t.order_key AND o.supplier_id=t.supplier_id ':'')+
+      'WHERE t.supplier_id=$1 AND ($2::bigint IS NULL OR t.sequence<$2) '+(websiteId!==null?'AND '+(collection==='orders'?'t':'o')+'.website_id=$4 ':'')+'ORDER BY t.sequence DESC LIMIT $3',
+      [text(id),cursor,limit+1,...(websiteId!==null?[websiteId]:[])],
+    )).rows;
     return {
       items: rows.slice(0, limit).map((row) => {
         const data = row.data;
@@ -847,8 +847,13 @@ export class SharedAccounts {
     }
     return { verified: differences.length === 0, differences };
   }
-  async summary(id, actor) {
+  async summary(id, actor, {websiteId=null}={}) {
     new SupplierAccounts().owner(id, actor);
+    if(websiteId!==null){
+      text(id);text(websiteId);
+      const rows=(await this.store.pool.query(`WITH scoped AS MATERIALIZED(SELECT key,currency,commission_minor FROM agentibe_orders WHERE supplier_id=$1 AND website_id=$2),payments AS(SELECT p.order_key,SUM(p.amount_minor) AS amount FROM agentibe_commission_payments p JOIN scoped o ON o.key=p.order_key WHERE p.supplier_id=$1 GROUP BY p.order_key) SELECT o.currency,COUNT(*)::text AS orders,SUM(o.commission_minor)::text AS commission,SUM(COALESCE(p.amount,0))::text AS collected,SUM(GREATEST(o.commission_minor-COALESCE(p.amount,0),0))::text AS outstanding,SUM(GREATEST(COALESCE(p.amount,0)-o.commission_minor,0))::text AS reversal_due FROM scoped o LEFT JOIN payments p ON p.order_key=o.key GROUP BY o.currency ORDER BY o.currency`,[id,websiteId])).rows;
+      return {currencies:rows.map(row=>({currency:row.currency,orders:row.orders,commissionMinor:row.commission,collectedMinor:row.collected,outstandingMinor:row.outstanding,reversalDueMinor:row.reversal_due}))};
+    }
     const rows = (
       await this.store.pool.query(
         "SELECT currency,orders::text,commission::text,collected::text,outstanding::text,reversal_due::text FROM agentibe_account_totals WHERE supplier_id=$1 ORDER BY currency",

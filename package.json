@@ -22,13 +22,15 @@
     "shared:import": "node scripts/shared-operations.mjs import",
     "shared:probe": "node scripts/shared-operations.mjs probe",
     "shared:worker": "node scripts/shared-operations.mjs probe-worker",
-    "test:shared": "node --test --test-concurrency=1 backend/integration/shared-*.test.mjs",
+    "test:shared": "node backend/integration/run-shared.mjs",
     "test:load:http": "node scripts/http-load-check.mjs",
     "test:load:shared": "node scripts/shared-load-check.mjs",
     "test:failover:shared": "node scripts/shared-failover-check.mjs",
     "test:supplier:live": "node scripts/validate-live-supplier.mjs",
     "shared:notifications": "node scripts/shared-operations.mjs notification-worker",
-    "shared:import:auth": "node scripts/shared-operations.mjs import-auth"
+    "shared:import:auth": "node scripts/shared-operations.mjs import-auth",
+    "shared:verify-schema": "node scripts/shared-operations.mjs verify-schema",
+    "shared:account-mail": "node scripts/shared-operations.mjs account-mail-worker"
   },
   "dependencies": {
     "firebase-admin": "14.5.1",

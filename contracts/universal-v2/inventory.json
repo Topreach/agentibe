@@ -175,7 +175,7 @@
     },
     {
       "path": "scripts/shared-operations.mjs",
-      "sha256": "ab35733548e78ed9430841d06fefffe2d2c8af9af9aa323409908e406f837274"
+      "sha256": "7ee28508696093f10a5732a9246041dbf58758bb9d97b0ec5dd8caac649c99cf"
     },
     {
       "path": "scripts/validate-live-supplier.mjs",
@@ -199,7 +199,7 @@
     },
     {
       "path": "backend/src/shared/auth.mjs",
-      "sha256": "be04448153d7e12466b5dfcbb69186c82cb9f65bba32dd343410875b20af2829"
+      "sha256": "b7359aba8fe7c1ada395bd18cfcca478de7bbe6032a4e2babadfb6d2eaac3c82"
     },
     {
       "path": "backend/src/shared/auth-import.mjs",
@@ -219,7 +219,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "e3a9488e6e5acfebbb0513894471a323849f3b81f910c0e203f1bffdaa827f6d"
+      "sha256": "57acdb249ca9858ef384464cfa59f6405763ea898c053d05cd3aecdf8bd0c2a1"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -235,7 +235,7 @@
     },
     {
       "path": "backend/src/shared/accounts.mjs",
-      "sha256": "345db0332919603650063363e9067fe3a32704fd84049c21f1cc49047347978c"
+      "sha256": "be08e9282154d68ce0c3935d6b8d0b39914156a66667c82ee2708ed2121e1f6f"
     },
     {
       "path": "backend/src/accounts.mjs",
@@ -255,7 +255,7 @@
     },
     {
       "path": "backend/src/shared/onboarding.mjs",
-      "sha256": "2ece2dbb2e1f5479e79ef6a45797468e924c639f5977b5177c86507492cc3b31"
+      "sha256": "fb6d5d63bf37324320cd74afbf6bee334fd533bd6aa1f4b76741e302af7df13d"
     },
     {
       "path": "backend/src/shared/credentials.mjs",
@@ -271,7 +271,7 @@
     },
     {
       "path": "backend/src/shared/commerce.mjs",
-      "sha256": "d8a9401d5701efac09341dac5e0b7ad7fc7d2cb546f2c9eaf2292d1573c92ce1"
+      "sha256": "f5c121a2235b4dfd48856645a7f60bd31690f74842d2124d12e66c9e5611c216"
     },
     {
       "path": "backend/src/shared/quotations.mjs",
@@ -287,11 +287,35 @@
     },
     {
       "path": "backend/src/shared/supplier-http.mjs",
-      "sha256": "5b14f475820b3a791bf78512da7241a2e33157878581ab078b6a4d74eea261e9"
+      "sha256": "84261dc073bc13f7a5c22baa430124593fc35ce7abbb4035e08c996ed8bbcae6"
     },
     {
       "path": "public/supplier-growth.js",
       "sha256": "3e99c419f755adf68d115074a417f0633d8e79c2d813eeea332f8ff626477f2f"
+    },
+    {
+      "path": "backend/src/shared/schema.mjs",
+      "sha256": "555b2b77ba3c8658fdd0715593146ef6a80f89aa804b0cb4a6165c80b4d80ed7"
+    },
+    {
+      "path": "backend/src/shared/admission.mjs",
+      "sha256": "43a24e6cbf6d1ae0af41250d5e090d458d3a102b6e7fb8afc65bdfa09377b286"
+    },
+    {
+      "path": "backend/src/shared/account-mail.mjs",
+      "sha256": "793dd67a469fa181bc195f6cab255af64cdf541001618f2b0213f2242c2f140e"
+    },
+    {
+      "path": "backend/src/shared/mail-configuration.mjs",
+      "sha256": "65313a4bf7facfc8cfbed902c0e36b017022749e32d4150927505cebc8466e3f"
+    },
+    {
+      "path": "backend/src/shared/services.mjs",
+      "sha256": "405cc985c1e5d06968848df08db6378f42fc5cbccd773acb2afb7572788ab115"
+    },
+    {
+      "path": "backend/integration/run-shared.mjs",
+      "sha256": "f22042da7bb384b269629abc2285eaeaf528472f65310ef654c60a9f8116bdb8"
     }
   ],
   "runtime_mutations": false,

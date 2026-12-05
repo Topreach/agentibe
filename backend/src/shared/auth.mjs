@@ -347,8 +347,9 @@ export class SharedAuth {
   }
   // Internal mail-service entry point; never return this token in a public
   // password-recovery HTTP response. Only its digest is persisted.
-  async createPasswordReset(userId) {
-    return this.store.transaction(async (client) => {
+  async createPasswordReset(userId, {client: transactionClient=null}={}) {
+    const transact=transactionClient?operation=>operation(transactionClient):this.store.transaction.bind(this.store);
+    return transact(async (client) => {
       const user = await this.user(userId, { client, lock: true });
       if (!user) throw denied();
       const token = randomBytes(32).toString("hex");

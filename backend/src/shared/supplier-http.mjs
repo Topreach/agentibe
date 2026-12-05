@@ -1,16 +1,19 @@
+import {randomBytes} from 'node:crypto';
+import {validateSupplierRegistration} from '../supplier-registration.mjs';
+import {websiteIdentity} from '../website-identity.mjs';
 import {createHash} from 'node:crypto';
 import {SharedNotifications} from './notifications.mjs';
 import {requestOrigin} from '../request-origin.mjs';
 import {cookieValue,roleCookie} from '../role-access.mjs';
 import {publicStorageError} from '../storage-errors.mjs';
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
-const routes=new Set(['/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session','/api/supplier-login','/api/supplier-logout','/api/supplier-change-password']);
+const routes=new Set(['/api/supplier-finance','/api/supplier-forgot-password','/api/supplier-reset-password','/api/supplier-email-verification','/api/supplier-signup','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session','/api/supplier-login','/api/supplier-logout','/api/supplier-change-password']);
 // Explicit opt-in bridge: no implicit SQLite/JSON fallback after a shared
 // request fails. Supplier identity always comes from the supplier session.
 export class SharedSupplierHttp {
- constructor({auth,drafts,enquiries,quotations}){
+ constructor({auth,drafts,enquiries,quotations,accountMail=null,accounts=null}){
   if(auth?.role!=='supplier'||!drafts||!enquiries||!quotations)throw Error('Complete shared supplier dependencies required.');
-  Object.assign(this,{auth,drafts,enquiries,quotations});this.notifications=new SharedNotifications(auth.store);
+  Object.assign(this,{auth,drafts,enquiries,quotations,accountMail,accounts});this.notifications=new SharedNotifications(auth.store);
  }
  async ownedDraft(user){
   const draft=await this.drafts.readOwned(user.draft_token,user.id);
@@ -26,11 +29,56 @@ export class SharedSupplierHttp {
   const url=new URL(request.url,'http://local'),path=url.pathname;if(!routes.has(path))return false;
   try{
    if(request.headers['sec-fetch-site']==='cross-site'||request.headers.origin&&request.headers.origin!==requestOrigin(request))throw fail('Same-origin request required.',403);
-   const get=['/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session'].includes(path);
+   const get=['/api/supplier-finance','/api/supplier-email-verification','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session'].includes(path);
    if(request.method!=='POST'&&!(get&&request.method==='GET'))throw fail('Use the supported supplier account method.',405);
    if(path==='/api/supplier-session'&&request.method!=='GET')throw fail('Use GET.',405);
    if(request.method==='POST'&&!request.headers['content-type']?.startsWith('application/json'))throw fail('JSON content type required.',415);
    const token=cookieValue(request,'agentibe_supplier_session'),user=await this.auth.session(token);
+   if(path==='/api/supplier-forgot-password'){
+    if(!this.accountMail)throw fail('Account email delivery is not configured.',503);
+    json(response,200,await this.accountMail.requestReset(await body(request,4096),request.socket?.remoteAddress||'local'));return true;
+   }
+   if(path==='/api/supplier-reset-password'){
+    const result=await this.auth.resetPassword(await body(request,4096),request.socket?.remoteAddress||'local');
+    json(response,200,{...result,message:'Your password was reset. Sign in with your new password.'},{'Set-Cookie':roleCookie('agentibe_supplier_session','',request,0)});return true;
+   }
+   if(path==='/api/supplier-email-verification'){
+    if(!this.accountMail)throw fail('Company email verification is not configured.',503);
+    if(request.method==='GET'){if(!user)throw fail('Supplier sign-in required.',401);json(response,200,await this.accountMail.verificationStatus(user.id));return true;}
+    const input=await body(request,4096);if(input.action==='verify'){await this.limit('verify-address:'+String(request.socket?.remoteAddress||'local'),'POST');json(response,200,await this.accountMail.verify(input));return true;}
+    if(input.action!=='request')throw fail('Choose a company-email verification action.');if(!user)throw fail('Supplier sign-in required.',401);
+    json(response,200,await this.accountMail.requestVerification(user.id,request.socket?.remoteAddress||'local'));return true;
+   }
+   if(path==='/api/supplier-draft'){
+    let draftToken=user?.draft_token||cookieValue(request,'agentibe_supplier_draft');
+    if(draftToken&&!/^[a-f0-9]{64}$/.test(draftToken))throw fail('Invalid draft session.');
+    if(!user&&draftToken&&await this.auth.claimed(draftToken))throw fail('Sign in to resume this registered supplier account.',401);
+    if(request.method==='GET'){json(response,200,{draft:user?await this.drafts.readOwned(draftToken,user.id):draftToken?await this.drafts.read(draftToken):null});return true;}
+    draftToken=draftToken||randomBytes(32).toString('hex');
+    await this.limit(user?.id||'draft-address:'+String(request.socket?.remoteAddress||'local'),'POST');
+    const input=await body(request,16384);
+    if(!input||Array.isArray(input)||typeof input!=='object')throw fail('A supplier draft object is required.');
+    if(input.websites?.some(site=>site.configurationDraft||['api_configuration','connection_prepared'].includes(site.progress)))throw fail('Use the authorised website connection setup to change API configuration.',409);
+    if(user&&!await this.drafts.readOwned(draftToken,user.id))throw fail('Supplier profile ownership changed.',409);
+    const draft=await this.drafts.save(draftToken,input,user?{ownerId:user.id}:{unclaimedOnly:true});
+    json(response,200,{draft},user?{}:{'Set-Cookie':roleCookie('agentibe_supplier_draft',draftToken,request,2592000)});return true;
+   }
+   if(path==='/api/supplier-signup'){
+    if(user)throw fail('Sign out before registering another supplier account.',409);
+    if(typeof this.auth.onRegistered!=='function')throw fail('Atomic supplier registration is not configured.',503);
+    const input=await body(request,16384),profile=validateSupplierRegistration(input);
+    let draftToken=cookieValue(request,'agentibe_supplier_draft')||randomBytes(32).toString('hex');
+    if(!/^[a-f0-9]{64}$/.test(draftToken))throw fail('Invalid draft session.');
+    if(await this.auth.claimed(draftToken))throw fail('Sign in to resume this registered supplier account.',409);
+    const previous=await this.drafts.read(draftToken),websites=(previous?.websites||[]).map(({id,url,productSystem,progress})=>({id,url,productSystem,progress}));
+    if(!previous?.websites.some(site=>site.websiteKey===websiteIdentity(profile.companyWebsite).key)){
+     if(websites.length>=3)throw fail('Resume your existing websites before adding another.');
+     websites.push({id:'website-'+randomBytes(8).toString('hex'),url:profile.companyWebsite,productSystem:'unknown',progress:'profile'});
+    }
+    await this.drafts.save(draftToken,{business:{...(previous?.business||{}),name:profile.companyName,supplierCountry:profile.country},websites,expectedRevision:previous?.revision||0},{unclaimedOnly:true});
+    const account=await this.auth.enter('signup',{email:input.email,password:input.password},draftToken,request.socket?.remoteAddress||'local',[profile.companyWebsite],input);
+    json(response,200,{user:account.user},{'Set-Cookie':[roleCookie('agentibe_supplier_session',account.token,request),roleCookie('agentibe_supplier_draft','',request,0)]});return true;
+   }
    if(path==='/api/supplier-session'){json(response,200,{user:this.auth.publicUser(user),enquiriesEndpoint:'/api/supplier-enquiries',notificationsEndpoint:'/api/supplier-notifications'});return true;}
    if(path==='/api/supplier-login'){
     const input=await body(request,4096),account=await this.auth.enter('login',input,null,request.socket?.remoteAddress||'local');
@@ -47,6 +95,18 @@ export class SharedSupplierHttp {
     if(input.newPassword!==input.confirmPassword)throw fail('New passwords must match.');
     const result=await this.auth.changePassword(user.id,input.currentPassword,input.newPassword);
     json(response,200,{result},{'Set-Cookie':roleCookie('agentibe_supplier_session','',request,0)});return true;
+   }
+   if(path==='/api/supplier-finance'){
+    if(!this.accounts)throw fail('Shared supplier finance is not configured.',503);
+    if(request.method!=='GET')throw fail('Use GET for financial records.',405);
+    if([...url.searchParams.keys()].some(key=>!['collection','cursor','limit','websiteId'].includes(key)))throw fail('Unsupported finance page option.');
+    const collection=url.searchParams.get('collection')||'orders';if(!['orders','commissionLedger','commissionPayments','supplierInvoices','reviews'].includes(collection))throw fail('Choose a supplier financial collection.');
+    const draft=await this.ownedDraft(user),websiteId=url.searchParams.get('websiteId')||null;
+    if(websiteId&&!draft.websites.some(site=>site.id===websiteId))throw fail('Website does not belong to this supplier account.',403);
+    const companyWide=collection==='supplierInvoices',scopeId=companyWide?null:websiteId;
+    const page=await this.accounts.page(user.id,collection,actor,{cursor:url.searchParams.get('cursor'),limit:url.searchParams.has('limit')?Number(url.searchParams.get('limit')):25,websiteId:scopeId});
+    const summary=await this.accounts.summary(user.id,actor,{websiteId:scopeId}),commissionPolicy=await this.accounts.commissionPolicy(user.id,scopeId);
+    json(response,200,{collection,...page,summary,commissionPolicy,scope:{websiteId:scopeId,companyWide:companyWide||!scopeId}});return true;
    }
    if(path==='/api/supplier-notifications'){
     if(request.method==='GET'){
