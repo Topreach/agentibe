@@ -46,6 +46,8 @@ approved.add('backend/src/shared/commerce.mjs');
 approved.add('backend/src/shared/quotations.mjs');
 approved.add('public/app.js');
 approved.add('public/buyer-chat.js');
+approved.add('backend/src/shared/supplier-http.mjs');
+approved.add('public/supplier-growth.js');
 const args=process.argv.slice(2);if(args.some(arg=>arg!=='--check'))throw Error('Use --check or no arguments');
 if(args.includes('--check')&&inventory.sourceEncoding!=='utf8-lf')throw Error('Refresh the source inventory with canonical UTF-8/LF hashing');inventory.sourceEncoding='utf8-lf';
 const mismatches=[];

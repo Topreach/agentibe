@@ -30,6 +30,9 @@ const inputKey = (value) => {
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const projected = (row) => ({
   id: row.id,
+  websiteId: row.website_id,
+  canReply: true,
+  quantity: row.data.requestSnapshot?.quantity ?? null,
   supplierName: row.data.supplierName || "Supplier",
   offerTitle: row.data.offerTitle || "Selected offer",
   description: row.data.description,

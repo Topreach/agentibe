@@ -288,7 +288,7 @@ function mountSupplierGrowth(target, data) {
 
 function mountSupplierEnquiryReplies(target, data) {
   for (const enquiry of data.enquiries || []) {
-    if (!enquiry.buyerAccountId) continue;
+    if (!enquiry.buyerAccountId && enquiry.canReply !== true) continue;
     const section = document.createElement("section");
     section.className = "sd-section";
     const h = document.createElement("h3");

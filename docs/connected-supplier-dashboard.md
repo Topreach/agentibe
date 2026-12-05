@@ -339,3 +339,55 @@ then run full multi-process load/failover, real supplier and device acceptance.
 No live supplier, provider charge, GitHub push or Ubuntu deployment was made.
 
 Verification: 590 application regression tests and 60 PostgreSQL integration tests passed with no skips. The shared test command serializes files because worker fixtures share database queues; concurrency within each test remains enabled, including 80 competing replies and worker termination/recovery. The cross-server buyer HTTP test also passed after adding enquiry creation, quotation delivery and acceptance. The inventory now covers 62 approved files. These checks remain component/injected-runtime acceptance, not full deployment acceptance.
+
+
+### Shared supplier HTTP bridge — 6 December 2026
+
+`SharedSupplierHttp` now bridges shared supplier authentication, owned onboarding
+drafts, enquiries, quotations and delivered in-app notifications. It is explicitly
+injected through `createPreviewServer({supplierHttpService})`; this is not yet a
+complete shared-runtime bootstrap or a change to the default deployment mode.
+
+Supported routes:
+
+| Route | Methods | Behaviour |
+| --- | --- | --- |
+| `/api/supplier-session` | GET | Public supplier session identity and inbox endpoints |
+| `/api/supplier-login` | POST | Company-account password sign-in and secure role cookie |
+| `/api/supplier-logout` | POST | Shared session revocation and cookie removal |
+| `/api/supplier-change-password` | POST | Current password plus matching new passwords; revoke all sessions |
+| `/api/supplier-enquiries` | GET | Supplier-owned cursor page, optional owned website filter, associated quotation window |
+| `/api/supplier-enquiries` | POST | Reply, save quotation draft, confirm send or confirm withdrawal |
+| `/api/supplier-notifications` | GET, POST | Bounded delivered notification pages and own-notification read acknowledgements |
+
+The supplier session determines account authority; browser-supplied account IDs
+cannot select another company. Reads of onboarding data verify the claimed owner
+in the same database query. Cross-origin requests, buyer-role sessions, unsupported
+methods and out-of-range pages are rejected. Storage failures produce retryable
+503 responses without database details or fallback to local account records.
+Protected workspace reads are limited to 120 per minute and writes to 60 per
+minute per supplier, using shared atomic counters. Authentication retains its
+separate existing login limits. HTTP 429 includes a Retry-After header.
+
+Shared enquiry projections now include website, quantity and a reply capability
+without exposing the buyer's private account ID. The existing supplier renderer
+recognizes this capability. Supplier quotation windows remain bounded to the
+latest 100 associated records and are presented chronologically so the existing
+latest-quotation controls select the newest record. Notification projections omit
+internal job and request metadata. Notification delivery still requires the
+existing shared notification worker; a queued job is not advertised as delivered.
+
+This stage has six real PostgreSQL/HTTP tests using two application instances and
+independent pools. They cover account and website isolation, retry-safe replies,
+quotation delivery/withdrawal, login/password/logout revocation, notification
+pagination and ownership, storage failure privacy and cross-instance write limits.
+No OpenAI request, real supplier connection, external message or provider charge
+was required.
+
+Remaining: registration/recovery/email-verification bridges, complete dashboard
+read models and actions, shared private administration, merchant verification and
+collection workers, verified legacy conversion and guarded startup cutover. The
+default dashboard and static-page authentication guards still use the original
+single-writer runtime until that cutover is implemented and tested together.
+
+Verification for this checkpoint: all 590 application regression tests and all 66 shared PostgreSQL integration tests passed, with no skips. The approved source inventory contains 64 files. The bridge remains explicitly injected, and the default single-writer deployment has not been switched. Changes are local only.

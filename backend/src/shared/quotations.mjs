@@ -115,6 +115,6 @@ export class SharedQuotations {
   }
   async forSupplier(supplierId,enquiryIds,actor){
     this.owner(supplierId,actor);if(!Array.isArray(enquiryIds)||enquiryIds.length>50)throw fail('Invalid quotation page.');enquiryIds.forEach(uuid);if(!enquiryIds.length)return [];
-    return (await this.store.pool.query('SELECT data FROM agentibe_quotations WHERE supplier_id=$1 AND enquiry_id=ANY($2::uuid[]) ORDER BY sequence DESC LIMIT 100',[supplierId,enquiryIds])).rows.map(row=>({...publicQuote(row.data),checkoutUrl:row.data.checkoutUrl||null}));
+    return (await this.store.pool.query('SELECT data FROM agentibe_quotations WHERE supplier_id=$1 AND enquiry_id=ANY($2::uuid[]) ORDER BY sequence DESC LIMIT 100',[supplierId,enquiryIds])).rows.reverse().map(row=>({...publicQuote(row.data),checkoutUrl:row.data.checkoutUrl||null}));
   }
 }

@@ -75,6 +75,14 @@ export class SharedOnboarding {
       ).rows[0],
     );
   }
+  async readOwned(token, supplierId) {
+    if (typeof supplierId !== 'string' || !supplierId || supplierId.length > 160)
+      throw fail('Invalid supplier identity.');
+    return this.publicDraft((await this.store.pool.query(
+      'SELECT revision,data,updated_at FROM agentibe_onboarding_drafts WHERE id=$1 AND owner_id=$2',
+      [tokenId(token), supplierId],
+    )).rows[0]);
+  }
   async save(token, input) {
     const id = tokenId(token),
       draft = validateDraft(input);
