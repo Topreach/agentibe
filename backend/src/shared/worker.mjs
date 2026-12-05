@@ -97,6 +97,8 @@ export class SharedWorker {
       queue: job.queue,
       attempt: job.attempts,
     });
+    let committed = false;
+    let commitAttempted = false;
     try {
       const cancelled = new Promise((_, reject) => {
         if (controller.signal.aborted) reject(controller.signal.reason);
@@ -116,15 +118,30 @@ export class SharedWorker {
             requestId: job.request_id,
             tenantId: job.tenant_id,
             attempt: job.attempts,
+            commit: async (operation) => {
+              if (commitAttempted || controller.signal.aborted)
+                throw Error("job_commit_unavailable");
+              commitAttempted = true;
+              committed = await this.store.completeTransaction(
+                job.id,
+                job.lease_token,
+                async (client, current) => {
+                  if (controller.signal.aborted) throw controller.signal.reason;
+                  const result = await operation(client, current);
+                  if (controller.signal.aborted) throw controller.signal.reason;
+                  return result;
+                },
+              );
+              if (!committed) throw Error("lease_lost");
+              return true;
+            },
           });
         }),
         cancelled,
       ]);
-      const acknowledged = await this.store.acknowledge(
-        job.id,
-        job.lease_token,
-        result ?? {},
-      );
+      const acknowledged =
+        committed ||
+        (await this.store.acknowledge(job.id, job.lease_token, result ?? {}));
       this.event({
         event: acknowledged ? "completed" : "lease_lost",
         id: job.id,

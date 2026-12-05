@@ -159,11 +159,11 @@
     },
     {
       "path": "backend/src/shared/postgres.mjs",
-      "sha256": "910227d39350f6d5dd60d21d5d14fc850f3214c8aee5e295931d603731e03fec"
+      "sha256": "7e83f6a92daa206613a3fb5b486e6624fddbb82ecc528291f01bb8ff946f86e9"
     },
     {
       "path": "backend/src/shared/worker.mjs",
-      "sha256": "0dd420c32e50e3e2e67c0d58dc1b25cf848fd05f8a66ba7dcab5779d1b38f169"
+      "sha256": "dc3a976b5a2ef3bfc53f45650574ba15248b6d48fa4f87708925c6193bb0e53a"
     },
     {
       "path": "backend/src/shared/import.mjs",
@@ -175,7 +175,7 @@
     },
     {
       "path": "scripts/shared-operations.mjs",
-      "sha256": "ce849dd6f3f37c988667dc99472bc39a8c588f6a1e9c816c927e9b4bc20c5d68"
+      "sha256": "cda187f1c77e4bd8f62c2db1ae1813fd5c2c1520155338797ee398416fbc5391"
     },
     {
       "path": "scripts/validate-live-supplier.mjs",
@@ -192,6 +192,10 @@
     {
       "path": "backend/src/production-readiness.mjs",
       "sha256": "372d79329a2da24407352b11a64432337a65eb253e42ceafa90e0df8f1657d4b"
+    },
+    {
+      "path": "backend/src/shared/notifications.mjs",
+      "sha256": "c6d6b4e77fcff1e3b29d1bc390abc7d622997c04e75fb64e72e68aad2a7f3597"
     }
   ],
   "runtime_mutations": false,

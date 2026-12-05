@@ -107,3 +107,30 @@ The shared commands use `AGENTIBE_SHARED_DATABASE_URL`; integration tests use an
 The next migration gate is still development: async repositories/handlers for authentication, onboarding, approved supplier routing, commerce/commission state and application messaging; production business-worker integration; typed data transformation and reconciliation; two application nodes against the same authoritative state; then authenticated buyer/supplier flows under load and injected failures. Preserve key continuity, sessions/revocation, supplier ownership, referral/rate snapshots and refund idempotency. Test managed-primary promotion/fencing and define workload, RPO/RTO and latency targets before production rollout. A probe worker and archive import must not be presented as that cutover.
 
 The transaction and queue design follows the primary references for [pooled transactions](https://node-postgres.com/features/transactions) and [PostgreSQL row locking](https://www.postgresql.org/docs/current/explicit-locking.html). PostgreSQL's [failover guidance](https://www.postgresql.org/docs/18/warm-standby-failover.html) explains why a production HA coordinator and promotion/fencing procedures are separate from a local promotion test.
+
+### Shared notification worker — 5 December 2026
+
+`SharedNotifications` now provides shared-database scheduling, tenant-scoped
+cursor pages and mark-read operations. `npm run shared:notifications` consumes
+the `supplier_notification` queue. It does not send emails or push messages.
+The supplier dashboard's existing event producers/readers are not switched to
+this repository yet; starting this worker alone does not migrate the application.
+
+Notification creation and job completion commit in one PostgreSQL transaction.
+The transaction verifies the current lease before invoking the write and again
+before completion; expiry rolls back both writes. Replacement workers cannot
+publish using the old token. Handlers use `context.commit` for database effects;
+external provider calls must not run inside that transaction and still require
+provider idempotency. Queue cleanup is bounded and only touches the queues
+handled by that worker, using `SKIP LOCKED` for expired jobs.
+
+Verified locally: all 11 PostgreSQL integration tests passed, including delivery
+deduplication, notification ownership, mark-read isolation, expired-lease rollback,
+queue isolation, process replacement and snapshot import. This is a component
+verification, not an authenticated whole-application failover result.
+
+Remaining before multi-server cutover: asynchronous account/session repositories,
+supplier registry and onboarding repositories, transactional enquiry/order/ledger
+repositories, application producer/read-path integration, offline verified data
+conversion, and authenticated multi-process load/failover acceptance. Ubuntu has
+not been changed.

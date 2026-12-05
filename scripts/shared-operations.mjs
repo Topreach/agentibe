@@ -1,4 +1,5 @@
 import { SharedPostgres } from "../backend/src/shared/postgres.mjs";
+import { SharedNotifications } from "../backend/src/shared/notifications.mjs";
 import { SharedWorker } from "../backend/src/shared/worker.mjs";
 import { importSharedSnapshot } from "../backend/src/shared/import.mjs";
 import { readFile } from "node:fs/promises";
@@ -13,9 +14,17 @@ try {
     [command] = positionals;
   if (
     positionals.length !== 1 ||
-    !["schema", "import", "probe", "probe-worker"].includes(command)
+    ![
+      "schema",
+      "import",
+      "probe",
+      "probe-worker",
+      "notification-worker",
+    ].includes(command)
   )
-    throw Error("Choose schema, import --backup DIR, probe, or probe-worker.");
+    throw Error(
+      "Choose schema, import --backup DIR, probe, probe-worker, or notification-worker.",
+    );
   const connectionString = process.env.AGENTIBE_SHARED_DATABASE_URL;
   let url;
   try {
@@ -56,7 +65,7 @@ try {
     });
     console.log(JSON.stringify({ probeJob: result.id, runtimeCutover: false }));
   }
-  if (command === "probe-worker") {
+  if (["probe-worker", "notification-worker"].includes(command)) {
     if (!(await store.health()).writable)
       throw Error("Writable primary required.");
     const stop = new AbortController();
@@ -65,18 +74,21 @@ try {
     const worker = new SharedWorker({
       store,
       concurrency: Number(process.env.AGENTIBE_WORKER_CONCURRENCY || 4),
-      handlers: {
-        system_probe: async (_payload, context) => {
-          try {
-            await store.put("worker_probe", "system", context.id, {
-              requestId: context.requestId,
-            });
-          } catch (error) {
-            if (error.status !== 409) throw error;
-          }
-          return { checked: true };
-        },
-      },
+      handlers:
+        command === "notification-worker"
+          ? { supplier_notification: new SharedNotifications(store).handler() }
+          : {
+              system_probe: async (_payload, context) => {
+                try {
+                  await store.put("worker_probe", "system", context.id, {
+                    requestId: context.requestId,
+                  });
+                } catch (error) {
+                  if (error.status !== 409) throw error;
+                }
+                return { checked: true };
+              },
+            },
       onEvent: (event) => {
         if (event.event === "database_unavailable")
           console.error("Shared worker database unavailable; retrying.");
@@ -85,8 +97,12 @@ try {
     console.log(
       JSON.stringify({
         workerStarted: true,
-        queues: ["system_probe"],
-        businessHandlersConnected: false,
+        queues:
+          command === "notification-worker"
+            ? ["supplier_notification"]
+            : ["system_probe"],
+        businessHandlersConnected: command === "notification-worker",
+        applicationEventProducersConnected: false,
       }),
     );
     await worker.run({ signal: stop.signal });

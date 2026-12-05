@@ -41,6 +41,7 @@ export const SHARED_SCHEMA = `
   attempts INTEGER NOT NULL DEFAULT 0,max_attempts INTEGER NOT NULL,ready_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
   lease_owner TEXT,lease_token UUID,lease_until TIMESTAMPTZ,result JSONB,error_code TEXT,
   UNIQUE(tenant_id,queue,request_id),CHECK(state IN ('queued','running','completed','dead')));
+ CREATE INDEX IF NOT EXISTS agentibe_shared_jobs_expired ON agentibe_shared_jobs(queue,lease_until,sequence) WHERE state='running';
  CREATE INDEX IF NOT EXISTS agentibe_shared_jobs_due ON agentibe_shared_jobs(queue,ready_at,sequence) WHERE state IN ('queued','running');
 `;
 export class SharedPostgres {
@@ -208,7 +209,8 @@ export class SharedPostgres {
     queues.forEach(identifier);
     return this.transaction(async (c) => {
       await c.query(
-        "UPDATE agentibe_shared_jobs SET state='dead',error_code='lease_exhausted',lease_owner=NULL,lease_token=NULL WHERE state='running' AND lease_until<clock_timestamp() AND attempts>=max_attempts",
+        `WITH expired AS (SELECT id FROM agentibe_shared_jobs WHERE queue=ANY($1::text[]) AND state='running' AND lease_until<clock_timestamp() AND attempts>=max_attempts ORDER BY lease_until,sequence FOR UPDATE SKIP LOCKED LIMIT $2) UPDATE agentibe_shared_jobs j SET state='dead',error_code='lease_exhausted',lease_owner=NULL,lease_token=NULL,lease_until=NULL FROM expired WHERE j.id=expired.id`,
+        [queues, limit],
       );
       const { rows } = await c.query(
         `WITH due AS (SELECT id FROM agentibe_shared_jobs WHERE queue=ANY($1::text[]) AND ready_at<=clock_timestamp() AND attempts<max_attempts AND (state='queued' OR (state='running' AND lease_until<clock_timestamp())) ORDER BY ready_at,sequence FOR UPDATE SKIP LOCKED LIMIT $2) UPDATE agentibe_shared_jobs j SET state='running',attempts=j.attempts+1,lease_owner=$3,lease_token=gen_random_uuid(),lease_until=clock_timestamp()+($4::integer*interval '1 millisecond') FROM due WHERE j.id=due.id RETURNING j.id,j.tenant_id,j.queue,j.request_id,j.payload,j.lease_token,j.attempts`,
@@ -223,6 +225,31 @@ export class SharedPostgres {
       [id, token, bounded(result, 8192)],
     );
     return rowCount === 1;
+  }
+  // The callback may only write through this transaction client. External calls
+  // belong outside this transaction and need their own provider idempotency key.
+  async completeTransaction(id, token, operation) {
+    if (typeof operation !== "function")
+      throw failure("Job operation required.", 400);
+    return this.transaction(async (client) => {
+      const locked = await client.query(
+        "SELECT id,tenant_id,queue,request_id,payload FROM agentibe_shared_jobs WHERE id=$1 AND lease_token=$2 AND state='running' AND lease_until>clock_timestamp() FOR UPDATE",
+        [id, token],
+      );
+      if (!locked.rows.length) return false;
+      const result = bounded(
+        (await operation(client, locked.rows[0])) ?? {},
+        8192,
+      );
+      const completed = await client.query(
+        "UPDATE agentibe_shared_jobs SET state='completed',result=$3::jsonb,lease_until=NULL,lease_owner=NULL,lease_token=NULL WHERE id=$1 AND lease_token=$2 AND state='running' AND lease_until>clock_timestamp()",
+        [id, token, result],
+      );
+      // Expiry during the callback rolls back its writes as well as completion.
+      if (completed.rowCount !== 1)
+        throw failure("Job lease expired during transaction.");
+      return true;
+    });
   }
   async heartbeat(id, token, leaseMs) {
     integer(leaseMs, 100, 300000);

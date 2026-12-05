@@ -16,6 +16,7 @@ approved.add('backend/src/supplier-quotations.mjs');
 approved.add('backend/src/dashboard-pages.mjs');
 approved.add('backend/src/shared/postgres.mjs');
 approved.add('backend/src/shared/worker.mjs');
+approved.add('backend/src/shared/notifications.mjs');
 approved.add('backend/src/shared/import.mjs');
 approved.add('scripts/data-backup.mjs');
 approved.add('scripts/shared-operations.mjs');
