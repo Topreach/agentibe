@@ -88,3 +88,24 @@ test("Google sign-in failures do not put database details in the redirect URL", 
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('search storage failures return 503 without leaking the PostgreSQL connection address',async()=>{
+  const buyerService={session:async()=>null,guestUsed:async()=>false,recordSearch:async()=>{}};
+  const commerceService={search:async()=>{throw Object.assign(Error('private-search-db-address'),{code:'ECONNREFUSED'});}};
+  const server=createPreviewServer({buyerService,commerceService,accountService:{}});server.listen(0,'127.0.0.1');await once(server,'listening');
+  try{
+    const origin='http://127.0.0.1:'+server.address().port;
+    const response=await fetch(origin+'/api/search',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({category:'goods',transaction:'buy',scope:'foreign',buyerCountry:'BH',supplierCountry:'NG',quantity:1,mode:'Retail',searchPhrase:'chair'})});
+    assert.equal(response.status,503);assert.ok(!(await response.text()).includes('private-search'));
+  }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+test('handoff storage failures return 503 without exposing database details',async()=>{
+  const buyerService={session:async()=>({id:'fixture-buyer'})},commerceService={handoff:async()=>{throw Object.assign(Error('private-referral-table-details'),{code:'42P01'});}};
+  const server=createPreviewServer({buyerService,commerceService,accountService:{}});server.listen(0,'127.0.0.1');await once(server,'listening');
+  try{
+    const origin='http://127.0.0.1:'+server.address().port;
+    const response=await fetch(origin+'/api/handoff',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({offerToken:'fixture',confirm:true})});
+    assert.equal(response.status,503);assert.ok(!(await response.text()).includes('private-referral'));
+  }finally{await new Promise(resolve=>server.close(resolve));}
+});

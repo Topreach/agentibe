@@ -22,7 +22,7 @@
     "shared:import": "node scripts/shared-operations.mjs import",
     "shared:probe": "node scripts/shared-operations.mjs probe",
     "shared:worker": "node scripts/shared-operations.mjs probe-worker",
-    "test:shared": "node --test backend/integration/shared-*.test.mjs",
+    "test:shared": "node --test --test-concurrency=1 backend/integration/shared-*.test.mjs",
     "test:load:http": "node scripts/http-load-check.mjs",
     "test:load:shared": "node scripts/shared-load-check.mjs",
     "test:failover:shared": "node scripts/shared-failover-check.mjs",

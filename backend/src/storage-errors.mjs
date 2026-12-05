@@ -16,3 +16,9 @@ export function isStorageFailure(error) {
     ].includes(code)
   );
 }
+
+export function publicStorageError(error) {
+  return isStorageFailure(error)
+    ? Object.assign(Error("Agentibe is temporarily unavailable. Please retry."), {status:503})
+    : error;
+}

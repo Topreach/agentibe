@@ -307,3 +307,35 @@ pools within their test process; they are not full multi-process application
 load/failover acceptance. The source inventory covers 57 reviewed files. This
 checkpoint is local only: no GitHub push, Ubuntu deployment, real credential
 conversion, live supplier activation, provider charge or physical-device update.
+
+
+### Shared registry, buyer commerce and quotations — 6 December 2026
+
+The optional PostgreSQL services now include per-website connection testing and
+operator publication, indexed supplier routing, bounded live adapter searches,
+session-owned offers and supplier-focused follow-up evidence. Publication and
+credential revisions fence stale offers and responses still in flight. Buyer
+HTTP handlers can use these services through explicit dependency injection;
+the default application storage selection has not changed.
+
+Supplier quotations support private drafts, confirmed sending and withdrawal,
+buyer-owned acceptance, immutable agreement snapshots and an encrypted checkout
+handoff. Concurrent acceptance reuses one referral. Accepting a quotation does
+not create an order or commission. The trusted verified-payment ingress checks
+the quoted subtotal before applying the existing transaction-safe commission
+rules. A supplier callback or browser pixel is not itself payment verification.
+
+Synthetic tests exercise the actual connector normalizers against controlled
+HTTP payloads, two application server instances sharing PostgreSQL, stale focus
+rejection, supplier approval changes, referral isolation, quotation retry races,
+and commission/refund records. They do not establish compatibility with every
+website or production capacity for millions of requests.
+
+Remaining release work: complete the supplier/admin asynchronous HTTP and
+dashboard integration; convert and reconcile verified legacy financial,
+onboarding, registry and credential data; connect verified merchant reporting
+and commission collection workers; enable a guarded shared-runtime startup;
+then run full multi-process load/failover, real supplier and device acceptance.
+No live supplier, provider charge, GitHub push or Ubuntu deployment was made.
+
+Verification: 590 application regression tests and 60 PostgreSQL integration tests passed with no skips. The shared test command serializes files because worker fixtures share database queues; concurrency within each test remains enabled, including 80 competing replies and worker termination/recovery. The cross-server buyer HTTP test also passed after adding enquiry creation, quotation delivery and acceptance. The inventory now covers 62 approved files. These checks remain component/injected-runtime acceptance, not full deployment acceptance.

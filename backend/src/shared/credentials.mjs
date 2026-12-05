@@ -179,11 +179,11 @@ export class SharedCredentials {
       throw fail("Credential changed. Reload before saving.", 409);
     return this.metadata(result.rows[0]);
   }
-  async meta(supplierId, websiteId, actor) {
+  async meta(supplierId, websiteId, actor, {client=this.store.pool}={}) {
     this.authorize(supplierId, actor);
     identity(websiteId);
     const row = (
-      await this.store.pool.query(
+      await client.query(
         "SELECT version,kid,updated_at FROM agentibe_supplier_credentials WHERE supplier_id=$1 AND website_id=$2",
         [supplierId, websiteId],
       )

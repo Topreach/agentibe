@@ -219,7 +219,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "807f1f076db46478641eac4d3d65eef23d6e4bda02e97403d2ca5dddb70750c7"
+      "sha256": "5a36c415addcc29c5c585a1fa7a9ec7f1fc46b4a6b110a97a621b690ac95515f"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -231,11 +231,11 @@
     },
     {
       "path": "backend/src/storage-errors.mjs",
-      "sha256": "f3d16fe5085e10743cfcb6b700338f1576c39b71bf00ed42df453915b0813961"
+      "sha256": "5aec5cbc151f510e17bdae41f76a71c1aa3f459a0994a4d1246cff109cf040c3"
     },
     {
       "path": "backend/src/shared/accounts.mjs",
-      "sha256": "e70fd24bc339180ee91ee4ea1e1fd27486c2e717855f18ca659c175d7b233502"
+      "sha256": "345db0332919603650063363e9067fe3a32704fd84049c21f1cc49047347978c"
     },
     {
       "path": "backend/src/accounts.mjs",
@@ -259,11 +259,31 @@
     },
     {
       "path": "backend/src/shared/credentials.mjs",
-      "sha256": "d397d1e00ed487724593bd10cdf93be0ef70eba28c7441223a73cbd4f4e64020"
+      "sha256": "71db8895fc8336b59cc5fa64334077b74299953b3696b6f5e1d593a2b2b3466f"
     },
     {
       "path": "backend/src/onboarding-store.mjs",
       "sha256": "44e9b68342f10b60c26b91534a3c856ce5c4f8d9063a837412ff5fb6ec534740"
+    },
+    {
+      "path": "backend/src/shared/registry.mjs",
+      "sha256": "8e98ece7f573f1abaf6db225f34c6490061be6a738e523f345d18e39ca3d212d"
+    },
+    {
+      "path": "backend/src/shared/commerce.mjs",
+      "sha256": "d8a9401d5701efac09341dac5e0b7ad7fc7d2cb546f2c9eaf2292d1573c92ce1"
+    },
+    {
+      "path": "backend/src/shared/quotations.mjs",
+      "sha256": "eada349f4a1fed831065aea8eceed24a44ece7163b54e4c18b598daec1e891dd"
+    },
+    {
+      "path": "public/app.js",
+      "sha256": "23264dc47ff04a01ca7399059a930d3fa874f751a12c923c315e6f95689eaddf"
+    },
+    {
+      "path": "public/buyer-chat.js",
+      "sha256": "eeff6930951b1141c3e5bec92e155fd85b096188ba4832e444623ee1a5486b5c"
     }
   ],
   "runtime_mutations": false,

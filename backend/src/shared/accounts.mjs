@@ -118,14 +118,15 @@ export class SharedAccounts {
       creating = false,
       withPolicy = false,
       invoice = null,
+      client: transactionClient = null,
     } = {},
     operation,
   ) {
     text(id);
     if (orderId !== null) text(orderId);
     eventKeys.forEach((key) => text(key, 4000));
-    return this.store
-      .transaction(async (client) => {
+    const transact=transactionClient?fn=>fn(transactionClient):this.store.transaction.bind(this.store);
+    return transact(async (client) => {
         const ownedWrite = async (sql, values) => {
           const result = await client.query(sql, values);
           if (result.rowCount !== 1)
@@ -157,6 +158,7 @@ export class SharedAccounts {
           await client.query("SELECT clock_timestamp() AS now")
         ).rows[0].now.toISOString();
         const domain = new SupplierAccounts({ clock: () => now });
+      domain.automaticCollectionPolicy=this.automaticCollectionPolicy;
         if (row) domain.data.accounts[id] = row.data;
         const beforeAccount = row ? encoded(row.data) : null;
         if (orderId !== null) {
@@ -708,6 +710,20 @@ export class SharedAccounts {
     return this.unit(id, { withPolicy: true }, (domain) =>
       domain.requireCommissionAcceptance(id, actor, websiteId),
     );
+  }
+  connectionAccess(id,connectionId,{client=null}={}){return this.unit(id,{withPolicy:true,client},domain=>domain.connectionAccess(id,connectionId));}
+  acceptedAgreement(id,connectionId,websiteId,{client=null}={}){return this.unit(id,{withPolicy:true,client},domain=>{
+    const access=domain.connectionAccess(id,connectionId),policy=domain.commissionPolicy(id,websiteId);
+    if(access.status!=='active'||!access.connectionAccepted||!policy.ready||!policy.agreementAccepted)throw Object.assign(Error('Supplier agreement or billing approval changed.'),{status:409});
+    return {agreement:structuredClone(domain.agreementForWebsite(id,websiteId)),fingerprint:domain.agreementFingerprint(id,websiteId)};
+  });}
+  agreementForWebsite(id,websiteId=null){return this.unit(id,{},domain=>domain.agreementForWebsite(id,websiteId));}
+  findOrder(id,orderId,selector={}){return this.unit(id,{orderId},domain=>domain.findOrder(id,orderId,selector));}
+  async publicSupplierReviews(id){
+    await this.account(id);
+    const rows=(await this.store.pool.query("SELECT data FROM agentibe_purchase_reviews WHERE supplier_id=$1 AND status='published' ORDER BY sequence DESC LIMIT 25",[text(id)])).rows.map(row=>row.data);
+    const stats=(await this.store.pool.query("SELECT count(*)::text AS count,avg(rating) AS average FROM agentibe_purchase_reviews WHERE supplier_id=$1 AND status='published'",[id])).rows[0];
+    return {supplierAccountId:id,publishedReviewCount:Number(stats.count),averageRating:stats.average===null?null:Number(stats.average),reviews:[...rows].reverse().map(row=>({rating:row.rating,text:row.text,verifiedPurchase:row.verifiedPurchase===true,at:row.at})),scope:'published_reviews_page',returned:rows.length};
   }
   async agreementFingerprint(id, websiteId = null) {
     const domain = new SupplierAccounts();

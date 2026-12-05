@@ -1,0 +1,46 @@
+import {randomBytes,randomUUID} from 'node:crypto';
+import {SharedAuth} from '../src/shared/auth.mjs';
+import {SharedAccounts} from '../src/shared/accounts.mjs';
+import {SharedOnboarding} from '../src/shared/onboarding.mjs';
+import {SharedCredentials} from '../src/shared/credentials.mjs';
+import {SharedRegistry} from '../src/shared/registry.mjs';
+import {apiUseAuthorization} from '../src/api-authorization.mjs';
+import {registrationTerms} from '../src/supplier-registration.mjs';
+export const admin={role:'admin',id:'fixture-operator'};
+export const request={category:'goods',transaction:'buy',scope:'foreign',buyerCountry:'BH',supplierCountry:'NG',quantity:1,mode:'Retail',searchPhrase:'office chair'};
+export async function registryFixture(store,{verified=true,connectionId=null,tracking=false,httpOverride=null}={}){
+  const accounts=new SharedAccounts({store}),drafts=new SharedOnboarding({store});await accounts.migrate();await drafts.migrate();
+  const ring={current:'fixture-'+randomUUID().slice(0,8),keys:{} };ring.keys[ring.current]=randomBytes(32);
+  const credentials=new SharedCredentials({store,keyRing:ring});await credentials.migrate();
+  const auth=new SharedAuth({store,role:'supplier',onRegistered:(user,context)=>drafts.claim(user,context)});
+  const token=randomBytes(32).toString('hex'),url='https://'+randomUUID()+'.example.com',email='owner@'+new URL(url).hostname,password='registry-fixture-password-long-enough',siteId='website-one';
+  await drafts.save(token,{business:{name:'Fixture supplier',supplierCountry:'NG',supplierArea:'Lagos'},websites:[{id:siteId,url,productSystem:'universal',progress:'profile'}],expectedRevision:0});
+  const profile={email,password,confirmPassword:password,companyName:'Fixture supplier',companyWebsite:url,representativeName:'Fixture Representative',position:'Owner',businessType:'ecommerce',offerings:'Office chairs',country:'NG',termsAccepted:true,termsVersion:registrationTerms.version};
+  const signed=await auth.enter('signup',{email,password},token,'registry-'+randomUUID(),[url],profile),id=signed.user.id,owner={role:'supplier',id,accountId:id},integration={role:'integration',id:'fixture-integration',accountId:id};
+  const config={id:connectionId||'connection-'+randomUUID(),ownerAccountId:id,name:'Fixture supplier',supplierCountry:'NG',supplierArea:'Lagos',type:'agentify-search',baseUrl:url,searchPath:'/search',categories:['goods'],productGroupIds:['office_chairs'],tokenEnv:'FIXTURE_SUPPLIER_TOKEN',enabled:false};
+  await accounts.create({businessName:'Fixture supplier',website:url,country:'NG',area:'Lagos'},owner);
+  await accounts.setAgreement(id,{id:'fixture-v1',currency:'USD',rateBps:500,eligibleBasis:'Qualifying subtotal excluding shipping and tax',evidenceRef:'fixture-rate'},admin);
+  const fingerprint=await accounts.agreementFingerprint(id);await accounts.acceptCommissionAgreement(id,{agreementFingerprint:fingerprint},owner);
+  const terms=await accounts.configureSupplierBilling(id,{id:'fixture-billing',evidenceRef:'fixture-billing-terms',cycle:'monthly',netDays:15,reviewDays:7,creditLimits:[{currency:'USD',amountMinor:1000000}]},admin);
+  await accounts.acceptSupplierBilling(id,{termsFingerprint:terms.termsFingerprint,agreementFingerprint:fingerprint},owner);
+  await accounts.attachConnection(id,config.id,owner);
+  await accounts.approve(id,{authorityRef:'fixture-reviewed-company',connectionId:config.id,acceptanceRef:'fixture-reviewed-api'},admin);
+  if(verified)await store.pool.query('UPDATE agentibe_users SET email_verified=true WHERE id=$1',[id]);
+  const secret='fixture-search-token-'+randomUUID(),credential=await credentials.save(id,siteId,secret,owner);
+  await drafts.record(token,url,'apiAuthorization',{...apiUseAuthorization,actorId:id,acceptedAt:new Date().toISOString()});
+  await drafts.record(token,url,'setup',{productSystem:'custom',connectionDraft:config});
+  const calls=[];let mode='success',amount=100;
+  const http=async(target,options)=>{
+    const authorised=new Headers(options.headers).get('authorization')==='Bearer '+secret;
+    calls.push({url:String(target),authorised});
+    if(!authorised)throw Object.assign(Error('Fixture credential mismatch.'),{code:'unauthorized'});
+    if(httpOverride)return httpOverride(target,options,{url,config});
+    if(mode==='failed')throw Object.assign(Error('fixture supplier failure'),{code:'supplier_error'});
+    return {headers:{},data:{listings:mode==='empty'?[]:[{id:'chair',category:'goods',transaction:'buy',title:'Office chair',identity:{productId:'sku-chair',variantId:'variant-black'},supplier:{id:'ignored',country:'NG',area:'Lagos'},price:{amount,currency:'USD',basis:'per_unit',additionalCosts:'unknown'},source:{url:url+'/chair',retrievedAt:new Date().toISOString()},attributes:{stock:{value:true,status:'supplier_claim',sourceUrl:url+'/chair'}},media:[]}],unsupportedFilters:['delivery_quote']}};
+  };
+  const registry=new SharedRegistry({store,accounts,auth,drafts,credentials,http,deadlineMs:500,healthRetryMs:1000,verifyAttribution:tracking?async()=>true:null});await registry.migrate();
+  const expireTest=()=>store.pool.query("UPDATE agentibe_connection_test_leases SET expires_at=clock_timestamp()-interval '1 second' WHERE supplier_id=$1 AND website_id=$2",[id,siteId]);
+  const test=async()=>registry.runTest(id,siteId,{query:'office chair',confirmReadOnly:true},owner);
+  const publish=async(options={})=>registry.publish(id,siteId,{evidenceRef:'fixture-operator-review',...options},admin);
+  return {store,accounts,drafts,auth,credentials,registry,keyRing:ring,id,siteId,token,url,owner,integration,config,credential,secret,calls,test,publish,expireTest,setMode:value=>{mode=value;},setAmount:value=>{amount=value;}};
+}
