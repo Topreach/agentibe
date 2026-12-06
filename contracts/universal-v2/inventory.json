@@ -407,15 +407,15 @@
     },
     {
       "path": "public/showcase.html",
-      "sha256": "d968aa68c11bb6b0395db53354e75470eae96e91fda7566cf5ecf416631c3f05"
+      "sha256": "8d15e221631e79aaaed5561d2d471b96878f8b7bbbffbc8889b0dcaaa29bbddb"
     },
     {
       "path": "public/showcase.js",
-      "sha256": "181602c7dab0b62eca4c0649bd562b90947d088e824ba558adc0467d1dd41f15"
+      "sha256": "342621fbd3cbc83ba57ba4ab77d807857e389ea02e27d7d8ad5ca3d9d7e1a68d"
     },
     {
       "path": "public/showcase.css",
-      "sha256": "067ff8eb6ebb07619955698b083a1bd16c1f2e6e15b6cf7f202fde151961f83a"
+      "sha256": "f0a538fe08e19cf9277777fbf4a6a3cc2aa8006ca461bf9370f7ffaf63d5f4cd"
     },
     {
       "path": "public/app.html",

@@ -1108,3 +1108,25 @@ Organization metadata guidance:
 https://developers.google.com/search/docs/appearance/structured-data/organization
 Google states llms.txt is not used to improve Google Search visibility:
 https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
+
+### 2026-12-07 — Homepage spacing and sample-entry polish
+
+The homepage footer now separates contact links explicitly and excludes its support
+email from Cloudflare rewriting. Workflow role labels have literal whitespace in
+both static HTML and generated markup. Role-card actions use quieter text links;
+the duplicate action inside the illustrative purchase plan was removed while the
+grouped demo continuation and hero/closing actions remain.
+
+An always-visible Try a sample in Buyer Bot link saves a fixed, editable office-chair
+brief and navigates to /buy. It bypasses the optional demonstration form, sends no
+search or enquiry, and puts no request text in the URL. It uses the existing
+15-minute same-tab draft mechanism. A brief supplier paragraph links to the API
+guide and distinguishes authorised platform APIs from compatible custom connectors;
+it makes no untested feed or universal zero-code connection claim. Legal draft
+labels remain because operator registration and policy completion are pending.
+
+Seventeen focused tests passed. A 390px browser check verified footer and workflow
+spacing, no horizontal overflow, and the visible sample link with empty/invalid demo
+fields. Navigation handed off the correct local-sourcing draft, with zero automatic
+POST requests or JavaScript errors. The destination was intercepted to inspect the
+handoff; existing Buyer Bot draft consumption was not reimplemented in this stage.
