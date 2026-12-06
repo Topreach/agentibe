@@ -694,3 +694,96 @@ load/failover/provider/device acceptance also remain release requirements.
 Default application startup remains the single-writer runtime. No GitHub push,
 Ubuntu update, real administrator creation, email, charge or supplier activation
 was performed. This remains a local checkpoint, not a configuration-only release.
+
+
+### 6 December 2026 — shared configuration, managed SMTP and Buyer Google sign-in
+
+The shared admin bridge now handles `/api/admin/configuration`. Platform profile,
+Buyer Google settings, SMTP, outbound permission and email-template storage use
+PostgreSQL shared documents. The adapter reuses the existing configuration
+validation domain without constructing its SQLite store. Secrets are separately
+AES-256-GCM encrypted with configuration-section/key-ID binding and never returned
+in settings responses. Configuration writes, dependent permission changes and
+private audit records commit together; revision checks reject stale edits.
+Writes require a current owner session and recent password/MFA proof. Auditor
+reads are redacted and their forms are read-only. A 428 response requests the
+existing client reauthentication flow instead of leaving the form unusable.
+
+SMTP verification uses a shared concurrency lease, bounded public-DNS resolution,
+a pinned public destination, TLS hostname/certificate verification and request
+deadlines. No message is sent during verification. A changed revision or lost
+lease cannot commit a stale success. Editing SMTP removes verification and
+revokes the stored outgoing permission. The managed account-mail sender rechecks
+permission and revisions before contacting SMTP; the web runtime’s explicit
+`mailEnabled` gate also remains mandatory. A saved setting cannot bypass it.
+The sender uses deterministic job Message-IDs, disables file/URL access and
+records SMTP submission rather than claiming inbox delivery. SMTP is an external
+side effect: an unknown outcome can be retried and is not an exactly-once promise.
+
+The supplier password-reset and company-email-verification outbox now accepts the
+managed sender, checking permission before creating tokens and again at delivery.
+Explicitly injected senders retain their existing `mailEnabled` behavior. The
+account-mail worker can select managed settings with
+`AGENTIBE_SHARED_MANAGED_MAIL=1`; this mode requires the same private
+`AGENTIBE_SHARED_ADMIN_KEYRING_FILE` as the web factory’s `adminKeyRing`, the
+existing `AGENTIBE_SHARED_MAIL_KEYRING_FILE` matching `mailKeyRing`, and the
+canonical `AGENTIBE_PUBLIC_ORIGIN`. Keep the same managed mode and keys across
+nodes. Managed-setting failures do not fall back to environment credentials.
+The old environment-selected worker remains an explicit alternative for existing
+deployments, not a second automatic source of authority.
+
+Buyer Google sign-in now reads shared settings and stores encrypted, expiring
+OAuth state/nonce/PKCE context in PostgreSQL. A callback on a different node can
+complete the transaction. Row locking consumes a state once before provider
+exchange; duplicate callbacks cannot exchange the code twice. Existing RSA
+ID-token signature, issuer, audience, expiry, verified-email and nonce validation
+is reused. Config revisions are checked before and after the exchange; settings
+rotation, disablement and expired or mismatched state reject the login. Google
+still cannot authenticate suppliers or admins. Public configuration failures use
+a generic retryable response rather than private vault/provider details.
+Existing Google settings are not silently read from legacy SQLite or `.env` by
+this shared consumer. The Google provider’s authorised callback and the server’s
+canonical HTTPS origin must match the saved callback during configuration.
+
+An explicit `adminWorkspaceEnabled: true` factory option enables a limited
+configuration/security admin shell using the existing layout. Its `/admin` page
+uses shared admin sessions instead of the legacy admin guard. The overview has
+database-derived counts and names the unavailable operational tools. Navigation
+exposes only overview, configuration and personal security; configuration exposes
+only connected sections. Unsupported links/intake controls are removed or disabled.
+Incoming email intake is rejected by the backend, not falsely enabled. Templates
+are marked as a saved/previewable library; support/commission-template sending is
+not wired by this change. The full supplier/buyer directories, inbox, financial
+and approval tools are not being represented as complete. The shell remains off
+by default, and normal application startup is still the single-writer runtime.
+
+The shared sign-in path now uses one trusted client-address helper. Only a local
+canonical-host proxy can supply a single validated `X-Real-IP`. Buyer, supplier
+and Google sign-in attempts no longer necessarily share one loopback-proxy rate
+bucket. Direct remote clients, other hosts and invalid/multiple address headers
+cannot override their socket address. The configured reverse proxy must overwrite
+these headers and apply its trusted edge/client-IP policy; the helper does not
+trust arbitrary forwarding headers from the internet.
+
+Browser verification used a fresh owned PostgreSQL schema, a local simulated HTTPS
+reverse proxy and an isolated headless Edge profile. It visited overview,
+configuration, Google, SMTP, templates and security, saved profile/SMTP/permission
+forms, performed a mocked SMTP verification and previewed a template. There were
+no JavaScript errors or failed HTTP responses. Desktop and 390px mobile layouts
+were inspected; the mobile document did not overflow its viewport. All provider
+traffic was mocked: the browser run verified one simulated SMTP connection and
+sent zero messages. No real Google account, SMTP account or external provider was
+contacted. The test schemas were owner-checked and removed.
+
+Remaining release work includes the full shared admin operational read models and
+actions, signed incoming/support email, remaining installer/research/billing
+consumers, merchant verification and commission-collection workers, reviewed
+historical migration/reconciliation and guarded startup. Expired-state retention,
+full load/database-failover and real supplier/provider/device acceptance also
+remain operational gates. No GitHub push, Ubuntu update, supplier activation,
+real email, real Google sign-in or charge was performed. This is not yet a
+configuration-only production release.
+
+Final checkpoint verification: 600 application tests and 144 PostgreSQL integration tests passed, with no skips in either suite. The PostgreSQL runner removed 25 owned isolated schemas. The source inventory matched 83 approved files. No database DDL or schema fingerprint changed in this phase.
+
+Protocol references checked on 6 December 2026: [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect) for state, nonce and token validation; [Nodemailer SMTP](https://nodemailer.com/smtp) for TLS hostname verification and the distinction between connection verification and message delivery.

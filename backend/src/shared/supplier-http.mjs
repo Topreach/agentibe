@@ -3,7 +3,7 @@ import {validateSupplierRegistration} from '../supplier-registration.mjs';
 import {websiteIdentity} from '../website-identity.mjs';
 import {createHash} from 'node:crypto';
 import {SharedNotifications} from './notifications.mjs';
-import {requestOrigin,secureRequest} from '../request-origin.mjs';
+import {requestOrigin,secureRequest,requestClientAddress} from '../request-origin.mjs';
 import {cookieValue,roleCookie} from '../role-access.mjs';
 import {publicStorageError} from '../storage-errors.mjs';
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
@@ -11,9 +11,9 @@ const routes=new Set(['/api/supplier-setup','/api/supplier-dashboard','/api/supp
 // Explicit opt-in bridge: no implicit SQLite/JSON fallback after a shared
 // request fails. Supplier identity always comes from the supplier session.
 export class SharedSupplierHttp {
- constructor({auth,drafts,enquiries,quotations,accountMail=null,accounts=null,workspace=null}){
+ constructor({auth,drafts,enquiries,quotations,accountMail=null,accounts=null,workspace=null,clientAddress=requestClientAddress}){
   if(auth?.role!=='supplier'||!drafts||!enquiries||!quotations)throw Error('Complete shared supplier dependencies required.');
-  Object.assign(this,{auth,drafts,enquiries,quotations,accountMail,accounts,workspace});this.notifications=new SharedNotifications(auth.store);
+  Object.assign(this,{auth,drafts,enquiries,quotations,accountMail,accounts,workspace,clientAddress});this.notifications=new SharedNotifications(auth.store);
  }
  async ownedDraft(user){
   const draft=await this.drafts.readOwned(user.draft_token,user.id);
@@ -36,18 +36,18 @@ export class SharedSupplierHttp {
    const token=cookieValue(request,'agentibe_supplier_session'),user=await this.auth.session(token);
    if(path==='/api/supplier-forgot-password'){
     if(!this.accountMail)throw fail('Account email delivery is not configured.',503);
-    json(response,200,await this.accountMail.requestReset(await body(request,4096),request.socket?.remoteAddress||'local'));return true;
+    json(response,200,await this.accountMail.requestReset(await body(request,4096),this.clientAddress(request)));return true;
    }
    if(path==='/api/supplier-reset-password'){
-    const result=await this.auth.resetPassword(await body(request,4096),request.socket?.remoteAddress||'local');
+    const result=await this.auth.resetPassword(await body(request,4096),this.clientAddress(request));
     json(response,200,{...result,message:'Your password was reset. Sign in with your new password.'},{'Set-Cookie':roleCookie('agentibe_supplier_session','',request,0)});return true;
    }
    if(path==='/api/supplier-email-verification'){
     if(!this.accountMail)throw fail('Company email verification is not configured.',503);
     if(request.method==='GET'){if(!user)throw fail('Supplier sign-in required.',401);json(response,200,await this.accountMail.verificationStatus(user.id));return true;}
-    const input=await body(request,4096);if(input.action==='verify'){await this.limit('verify-address:'+String(request.socket?.remoteAddress||'local'),'POST');json(response,200,await this.accountMail.verify(input));return true;}
+    const input=await body(request,4096);if(input.action==='verify'){await this.limit('verify-address:'+String(this.clientAddress(request)),'POST');json(response,200,await this.accountMail.verify(input));return true;}
     if(input.action!=='request')throw fail('Choose a company-email verification action.');if(!user)throw fail('Supplier sign-in required.',401);
-    json(response,200,await this.accountMail.requestVerification(user.id,request.socket?.remoteAddress||'local'));return true;
+    json(response,200,await this.accountMail.requestVerification(user.id,this.clientAddress(request)));return true;
    }
    if(path==='/api/supplier-draft'){
     let draftToken=user?.draft_token||cookieValue(request,'agentibe_supplier_draft');
@@ -55,7 +55,7 @@ export class SharedSupplierHttp {
     if(!user&&draftToken&&await this.auth.claimed(draftToken))throw fail('Sign in to resume this registered supplier account.',401);
     if(request.method==='GET'){json(response,200,{draft:user?await this.drafts.readOwned(draftToken,user.id):draftToken?await this.drafts.read(draftToken):null});return true;}
     draftToken=draftToken||randomBytes(32).toString('hex');
-    await this.limit(user?.id||'draft-address:'+String(request.socket?.remoteAddress||'local'),'POST');
+    await this.limit(user?.id||'draft-address:'+String(this.clientAddress(request)),'POST');
     const input=await body(request,16384);
     if(!input||Array.isArray(input)||typeof input!=='object')throw fail('A supplier draft object is required.');
     if(!Array.isArray(input.websites)||input.websites.some(site=>!site||typeof site!=='object'))throw fail('Choose valid website drafts.');
@@ -77,12 +77,12 @@ export class SharedSupplierHttp {
      websites.push({id:'website-'+randomBytes(8).toString('hex'),url:profile.companyWebsite,productSystem:'unknown',progress:'profile'});
     }
     await this.drafts.save(draftToken,{business:{...(previous?.business||{}),name:profile.companyName,supplierCountry:profile.country},websites,expectedRevision:previous?.revision||0},{unclaimedOnly:true});
-    const account=await this.auth.enter('signup',{email:input.email,password:input.password},draftToken,request.socket?.remoteAddress||'local',[profile.companyWebsite],input);
+    const account=await this.auth.enter('signup',{email:input.email,password:input.password},draftToken,this.clientAddress(request),[profile.companyWebsite],input);
     json(response,200,{user:account.user},{'Set-Cookie':[roleCookie('agentibe_supplier_session',account.token,request),roleCookie('agentibe_supplier_draft','',request,0)]});return true;
    }
    if(path==='/api/supplier-session'){json(response,200,{user:this.auth.publicUser(user),enquiriesEndpoint:'/api/supplier-enquiries',notificationsEndpoint:'/api/supplier-notifications'});return true;}
    if(path==='/api/supplier-login'){
-    const input=await body(request,4096),account=await this.auth.enter('login',input,null,request.socket?.remoteAddress||'local');
+    const input=await body(request,4096),account=await this.auth.enter('login',input,null,this.clientAddress(request));
     json(response,200,{user:account.user},{'Set-Cookie':roleCookie('agentibe_supplier_session',account.token,request)});return true;
    }
    if(path==='/api/supplier-logout'){

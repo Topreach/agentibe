@@ -1,3 +1,5 @@
+import {SharedConfiguration} from '../backend/src/shared/configuration.mjs';
+import {SharedAdminAuth} from '../backend/src/shared/admin-auth.mjs';
 import {SharedPush} from '../backend/src/shared/push.mjs';
 import {SharedAccountMail} from '../backend/src/shared/account-mail.mjs';
 import {readSharedKeyRing,createSharedSmtpSender} from '../backend/src/shared/mail-configuration.mjs';
@@ -66,7 +68,7 @@ try {
   if(command==='verify-schema')console.log(JSON.stringify(await requireSharedSchema(store)));
   if(command==='account-mail-worker'){
     await requireSharedSchema(store);
-    mailSender=createSharedSmtpSender();if(!mailSender)throw Error('Account email delivery is disabled.');
+    if(process.env.AGENTIBE_SHARED_MANAGED_MAIL==='1'){const configuration=new SharedConfiguration({store,auth:new SharedAdminAuth({store,keyRing:await readSharedKeyRing(process.env.AGENTIBE_SHARED_ADMIN_KEYRING_FILE)})});mailSender=configuration.sender();await mailSender.configured();}else mailSender=createSharedSmtpSender();if(!mailSender)throw Error('Account email delivery is disabled.');
     const mail=new SharedAccountMail({auth:new SharedAuth({store,role:'supplier'}),keyRing:await readSharedKeyRing(process.env.AGENTIBE_SHARED_MAIL_KEYRING_FILE),publicOrigin:process.env.AGENTIBE_PUBLIC_ORIGIN,sender:mailSender,enabled:true});
     const stop=new AbortController();for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>stop.abort());
     const worker=new SharedWorker({store,handlers:{supplier_account_mail:mail.handler()},concurrency:2,onEvent:event=>{if(event.event==='database_unavailable')console.error('Account mail worker database unavailable; retrying.');}});

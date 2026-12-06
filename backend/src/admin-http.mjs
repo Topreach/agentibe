@@ -1,5 +1,5 @@
-import {isIP} from 'node:net';
-export function adminClientAddress(request,{publicOrigin=process.env.AGENTIBE_PUBLIC_ORIGIN}={}){const remote=request.socket?.remoteAddress||'local';try{const configured=new URL(publicOrigin),local=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(remote),host=String(request.headers.host||''),forwarded=String(request.headers['x-forwarded-host']||''),candidate=String(request.headers['x-real-ip']||'');if(local&&(host===configured.host||forwarded===configured.host)&&isIP(candidate))return candidate;}catch{}return remote;}
+import {requestClientAddress as adminClientAddress} from './request-origin.mjs';
+export {adminClientAddress};
 import {authorizeAdminRequest,scopedAdminSnapshot} from './admin-permissions.mjs';
 import {productionReadiness} from './production-readiness.mjs';
 import {requestOrigin,secureRequest} from './request-origin.mjs';

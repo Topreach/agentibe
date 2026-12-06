@@ -41,7 +41,7 @@ export async function requireSharedSchema(store){
   const row=(await store.pool.query('SELECT version,fingerprint FROM agentibe_schema_migrations ORDER BY version DESC LIMIT 1')).rows[0];
   if(row?.version!==SHARED_SCHEMA_VERSION||row.fingerprint!==SHARED_SCHEMA_FINGERPRINT)throw fail();
   // A retained receipt cannot hide an accidentally dropped critical table.
-  const names=['agentibe_users','agentibe_sessions','agentibe_supplier_accounts','agentibe_orders','agentibe_onboarding_drafts','agentibe_supplier_credentials','agentibe_supplier_connections','agentibe_supplier_routing','agentibe_search_offers','agentibe_shared_referrals','agentibe_enquiries','agentibe_quotations','agentibe_mobile_authorizations','agentibe_shared_jobs','agentibe_capacity_leases','agentibe_supplier_email_tokens'];
+  const names=['agentibe_shared_documents','agentibe_auth_limits','agentibe_users','agentibe_sessions','agentibe_supplier_accounts','agentibe_orders','agentibe_onboarding_drafts','agentibe_supplier_credentials','agentibe_supplier_connections','agentibe_supplier_routing','agentibe_search_offers','agentibe_shared_referrals','agentibe_enquiries','agentibe_quotations','agentibe_mobile_authorizations','agentibe_shared_jobs','agentibe_capacity_leases','agentibe_supplier_email_tokens'];
   const missing=(await store.pool.query('SELECT name FROM unnest($1::text[]) AS name WHERE to_regclass(name) IS NULL',[names])).rows;
   if(missing.length)throw fail();
   await requireSnapshotTypes(store.pool);

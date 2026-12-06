@@ -10,6 +10,7 @@ async function mountAdminLogin() {
       ? '<p class="warning">An authorised server operator must create the first administrator using the private provisioning command. Public registration is unavailable.</p>'
       : "") +
     '<form data-admin-login><label>Admin email<input name="email" type="email" required autocomplete="username" maxlength="254"></label><label>Password<span class="password-row"><input name="password" type="password" autocomplete="current-password" maxlength="128" required><button type="button" data-show-admin-password aria-pressed="false">Show</button></span></label><button class="primary" type="submit">Continue securely</button><p role="status"></p></form><a href="/admin/forgot-password">Forgot your password?</a></section>';
+  if(session.capabilities?.emailRecovery===false){const link=root.querySelector('a[href="/admin/forgot-password"]');if(link){const note=document.createElement('p');note.className='field-help';note.textContent='Password email recovery is not available in this workspace. Keep your authenticator and saved recovery codes secure.';link.replaceWith(note);}}
   const f = root.querySelector("form");
   root.querySelector("[data-show-admin-password]").onclick = (e) => {
     const show = f.elements.password.type === "password";

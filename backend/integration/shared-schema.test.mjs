@@ -57,3 +57,7 @@ test('a retained receipt cannot hide a JSONB conversion that changes financial s
   await assert.rejects(requireSharedSchema(f.other),e=>e.code==='shared_schema_required');await assert.rejects(migrateSharedSchema(f.other),e=>e.code==='shared_schema_required');
  }finally{await f.close();}
 });
+
+test('retained migration receipt cannot hide a missing shared configuration/auth document store',async()=>{
+ const f=await lab();try{await migrateSharedSchema(f.store);await f.store.pool.query('DROP TABLE agentibe_shared_documents');await assert.rejects(requireSharedSchema(f.store),e=>e.code==='shared_schema_required');}finally{await f.close();}
+});

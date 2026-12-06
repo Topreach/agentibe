@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID,randomBytes} from 'node:crypto';
+import {once} from 'node:events';
+import {SharedPostgres} from '../src/shared/postgres.mjs';
+import {migrateSharedSchema} from '../src/shared/schema.mjs';
+import {createSharedServices} from '../src/shared/services.mjs';
+import {SharedWorker} from '../src/shared/worker.mjs';
+import {createPreviewServer} from '../../scripts/dev-server.mjs';
+import {registryFixture} from './registry-fixture.mjs';
+if(!process.env.AGENTIBE_TEST_PG_URL)throw Error('Isolated PostgreSQL required.');
+const store=new SharedPostgres({connectionString:process.env.AGENTIBE_TEST_PG_URL});await migrateSharedSchema(store);test.after(()=>store.close());
+const keyRing={current:'config-fixture',keys:{'config-fixture':randomBytes(32)}},password='configuration-admin-password-long-enough',smtpPassword='synthetic-smtp-password-'+randomUUID(),origin='https://agentibe.example';
+const general={action:'save_general',expectedRevision:0,brandName:'Agentibe',supportEmail:'support@example.com',publicUrl:origin,defaultLanguage:'en',timeZone:'Asia/Bahrain'};
+const smtp={action:'save_smtp',expectedRevision:0,host:'mail.example.com',port:587,username:'mail-account',fromName:'Agentibe',fromEmail:'support@example.com',replyTo:'',password:smtpPassword};
+async function fixture(role='owner'){
+ const sent=[],connections=[];let verifies=0;const configurationOptions={resolve:async()=>[{address:'93.184.216.34',family:4}],transportFactory:input=>{connections.push(input);return {verify:async()=>{verifies++;},sendMail:async message=>{sent.push(message);return {accepted:[message.to]};},close(){}};}};
+ const services=await createSharedServices({store,keyRing,publicOrigin:origin,pushEnv:{},mailEnabled:true,configurationOptions}),auth=services.administrators,email=randomUUID()+'@example.com',user=await auth.create(email,password,role),login=await auth.login({email,password},randomUUID()),setup=await auth.enrollment(login.challengeToken),signed=await auth.complete(login.challengeToken,auth.totp(user,setup.secret).generate({timestamp:await auth.now()}),'enroll');
+ return {services,auth,user,token:signed.token,codes:signed.recoveryCodes,configuration:services.configuration,sent,connections,verifies:()=>verifies};
+}
+async function prepareMail(f){let snapshot=await f.configuration.snapshot(f.token);await f.configuration.apply(f.token,{...smtp,expectedRevision:snapshot.smtp.revision});await f.configuration.apply(f.token,{action:'verify_smtp'});snapshot=await f.configuration.snapshot(f.token);await f.configuration.apply(f.token,{action:'save_mail',expectedRevision:snapshot.mail.revision,outboundEnabled:true,inboundEnabled:false,receivingEmail:''});}
+test('configuration reuses validated fields, encrypts secrets and rejects stale revisions',async()=>{
+ const f=await fixture(),current=await f.configuration.snapshot(f.token);await f.configuration.apply(f.token,{...general,expectedRevision:current.general.revision});
+ let snapshot=await f.configuration.snapshot(f.token);await f.configuration.apply(f.token,{...smtp,expectedRevision:snapshot.smtp.revision});snapshot=await f.configuration.snapshot(f.token);assert.equal(snapshot.smtp.passwordStored,true);assert.ok(!JSON.stringify(snapshot).includes(smtpPassword));
+ const rows=(await store.pool.query("SELECT data FROM agentibe_shared_documents WHERE domain='admin_config' AND tenant_id='platform'")).rows;assert.ok(!JSON.stringify(rows).includes(smtpPassword));
+ await assert.rejects(f.configuration.apply(f.token,{...smtp,expectedRevision:snapshot.smtp.revision-1}),e=>e.status===409);
+ await assert.rejects(f.configuration.apply(f.token,{...smtp,expectedRevision:snapshot.smtp.revision,host:'127.0.0.1'}),/public SMTP/);
+ await assert.rejects(f.configuration.apply(f.token,{...general,expectedRevision:snapshot.general.revision,timeZone:'Not/A_Timezone'}),/time zone/);
+});
+test('configuration reads are role scoped and mutations require owner role and recent MFA',async()=>{
+ const owner=await fixture(),support=await fixture('support'),auditor=await fixture('auditor');await assert.rejects(support.configuration.snapshot(support.token),e=>e.status===403);assert.equal((await auditor.configuration.snapshot(auditor.token)).storage,'postgres');await assert.rejects(auditor.configuration.apply(auditor.token,general),e=>e.status===403);
+ const session=await owner.auth.session(owner.token);await store.pool.query("UPDATE agentibe_shared_documents SET data=jsonb_set(data,'{verifiedAt}','0'::jsonb) WHERE domain='admin_session' AND tenant_id='admin' AND id=$1",[session.session.id]);await assert.rejects(owner.configuration.apply(owner.token,general),e=>e.status===428);
+});
+test('SMTP verification pins public DNS and enables real account-mail sender only after explicit permission',async()=>{
+ const f=await fixture();await assert.rejects(f.configuration.sender().configured(),e=>e.status===503);await assert.rejects(f.configuration.sender().send({to:'first,second@example.com',subject:'Account',text:'Synthetic message'},{idempotencyKey:randomUUID()}),e=>e.status===400);await prepareMail(f);assert.equal(f.verifies(),1);assert.equal(f.connections[0].host,'93.184.216.34');assert.equal(f.connections[0].tls.servername,'mail.example.com');assert.equal(f.connections[0].tls.rejectUnauthorized,true);assert.equal(f.connections[0].requireTLS,true);
+ await f.configuration.sender().send({to:'buyer@example.com',subject:'Account verification',text:'Synthetic test message'},{idempotencyKey:randomUUID()});assert.equal(f.sent.length,1);assert.equal(f.sent[0].disableFileAccess,true);assert.equal(f.sent[0].disableUrlAccess,true);
+ const snapshot=await f.configuration.snapshot(f.token);await f.configuration.apply(f.token,{...smtp,expectedRevision:snapshot.smtp.revision,password:''});assert.equal((await f.configuration.snapshot(f.token)).mail.outboundEnabled,false);await assert.rejects(f.configuration.sender().configured(),e=>e.status===503);
+});
+test('private DNS and settings changes during verification cannot mark SMTP ready',async()=>{
+ const f=await fixture();let snapshot=await f.configuration.snapshot(f.token);await f.configuration.apply(f.token,{...smtp,expectedRevision:snapshot.smtp.revision});f.configuration.resolve=async()=>[{address:'127.0.0.1',family:4}];const result=await f.configuration.apply(f.token,{action:'verify_smtp'});assert.equal(result.status,'failed');assert.equal(f.connections.length,0);
+ f.configuration.resolve=async()=>[{address:'93.184.216.34',family:4}];f.configuration.transportFactory=()=>({verify:async()=>{snapshot=await f.configuration.snapshot(f.token);await f.configuration.apply(f.token,{...smtp,expectedRevision:snapshot.smtp.revision,password:'changed-synthetic-password'});},close(){}});
+ await assert.rejects(f.configuration.apply(f.token,{action:'verify_smtp'}),e=>e.status===409);assert.equal((await f.configuration.snapshot(f.token)).smtp.verification,undefined);
+});
+test('template validation and sample previews never send mail and remain separate from unported inbound email',async()=>{
+ const f=await fixture(),snapshot=await f.configuration.snapshot(f.token),template=snapshot.templates[0];await f.configuration.apply(f.token,{action:'save_template',id:template.id,expectedRevision:template.revision,subject:'Hello {{brand_name}}',body:'Hello {{company_name}}'});
+ const preview=await f.configuration.apply(f.token,{action:'preview_template',id:template.id,subject:'Hello {{brand_name}}',body:'Hello {{company_name}}'});assert.equal(preview.sent,false);assert.equal(preview.sample,true);assert.equal(f.sent.length,0);
+ await assert.rejects(f.configuration.apply(f.token,{action:'save_template',id:template.id,expectedRevision:template.revision+1,subject:'{{unknown_variable}}',body:'Message'}),/Unsupported template variable/);
+ await assert.rejects(f.configuration.apply(f.token,{action:'save_mail',expectedRevision:snapshot.mail.revision,outboundEnabled:false,inboundEnabled:true,receivingEmail:'support@example.com',webhookSecret:'x'.repeat(40)}),e=>e.status===503);
+});
+test('factory-managed account recovery checks permission before tokens and delivers using shared configuration',async()=>{
+ const f=await fixture(),supplier=await registryFixture(store,{verified:false}),user=await supplier.auth.user(supplier.id),mail=f.services.accountMail;
+ let snapshot=await f.configuration.snapshot(f.token);if(snapshot.mail.outboundEnabled)await f.configuration.apply(f.token,{action:'save_mail',expectedRevision:snapshot.mail.revision,outboundEnabled:false,inboundEnabled:false,receivingEmail:''});
+ await assert.rejects(mail.requestReset({email:user.email},randomUUID()),e=>e.status===503);await prepareMail(f);await mail.requestReset({email:user.email},randomUUID());const worker=new SharedWorker({store,handlers:{supplier_account_mail:mail.handler()}});await worker.once();assert.equal(f.sent.length,1);assert.ok(f.sent[0].text.includes(origin+'/supplier/reset-password#token='));
+});
+test('configuration HTTP is protected by the admin session and returns only redacted settings',async()=>{
+ const f=await fixture(),server=createPreviewServer(f.services.handlerOptions);server.listen(0,'127.0.0.1');await once(server,'listening');const base='http://127.0.0.1:'+server.address().port,headers={'X-Forwarded-Host':'agentibe.example',Cookie:'agentibe_admin_session='+f.token};
+ try{assert.equal((await fetch(base+'/api/admin/configuration',{headers:{'X-Forwarded-Host':'agentibe.example'}})).status,401);const response=await fetch(base+'/api/admin/configuration',{headers});assert.equal(response.status,200);assert.ok(!(await response.text()).includes(smtpPassword));}finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+test('configuration and its audit commit together, including encrypted large credentials',async()=>{
+ const f=await fixture(),before=await f.configuration.snapshot(f.token),original=f.auth.audit;f.auth.audit=async()=>{throw Error('injected configuration audit failure');};
+ await assert.rejects(f.configuration.apply(f.token,{...general,brandName:'Should roll back',expectedRevision:before.general.revision}),/injected/);f.auth.audit=original;assert.deepEqual((await f.configuration.snapshot(f.token)).general,before.general);
+ const value='Z'.repeat(4096);await f.configuration.apply(f.token,{...smtp,password:value,expectedRevision:before.smtp.revision});assert.equal((await f.configuration.read('smtp')).secret.password,value);assert.ok(!JSON.stringify(await f.configuration.snapshot(f.token)).includes(value));
+});
+test('disabled or changed SMTP permission stops a queued send before contacting the provider',async()=>{
+ const f=await fixture();await prepareMail(f);const savedFactory=f.configuration.transportFactory;f.configuration.transportFactory=options=>{const transport=savedFactory(options),oldSend=transport.sendMail;return {...transport,sendMail:async message=>oldSend(message)};};
+ // A settings change during DNS resolution must be caught by the final recheck.
+ f.configuration.resolve=async()=>{const settings=await f.configuration.snapshot(f.token);await f.configuration.apply(f.token,{action:'save_mail',expectedRevision:settings.mail.revision,outboundEnabled:false,inboundEnabled:false,receivingEmail:''});return [{address:'93.184.216.34',family:4}];};
+ await assert.rejects(f.configuration.sender().send({to:'buyer@example.com',subject:'Private account',text:'Synthetic content'},{idempotencyKey:randomUUID()}),e=>[409,503].includes(e.status));assert.equal(f.sent.length,0);
+});
+test('HTTP configuration tells the client when a fresh password/MFA proof is required',async()=>{
+ const f=await fixture(),session=await f.auth.session(f.token);await store.pool.query("UPDATE agentibe_shared_documents SET data=jsonb_set(data,'{verifiedAt}','0'::jsonb) WHERE domain='admin_session' AND tenant_id='admin' AND id=$1",[session.session.id]);
+ const server=createPreviewServer(f.services.handlerOptions);server.listen(0,'127.0.0.1');await once(server,'listening');const base='http://127.0.0.1:'+server.address().port;
+ try{const response=await fetch(base+'/api/admin/configuration',{method:'POST',headers:{'X-Forwarded-Host':'agentibe.example',Cookie:'agentibe_admin_session='+f.token,Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(general)});assert.equal(response.status,428);assert.equal((await response.json()).reauthRequired,true);}finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+test('opt-in configuration workspace serves existing admin pages using shared sessions and exposes only supported sections',async()=>{
+ const f=await fixture(),services=await createSharedServices({store,keyRing,publicOrigin:origin,pushEnv:{},adminWorkspaceEnabled:true}),server=createPreviewServer(services.handlerOptions);server.listen(0,'127.0.0.1');await once(server,'listening');const base='http://127.0.0.1:'+server.address().port,headers={'X-Forwarded-Host':'agentibe.example',Cookie:'agentibe_admin_session='+f.token};
+ try{assert.equal((await fetch(base+'/admin/login',{headers,redirect:'manual'})).status,200);assert.equal((await fetch(base+'/admin',{headers:{'X-Forwarded-Host':'agentibe.example'},redirect:'manual'})).status,303);assert.equal((await fetch(base+'/admin',{headers,redirect:'manual'})).status,200);
+ const session=await (await fetch(base+'/api/admin/session',{headers})).json();assert.deepEqual(session.user.availableSections,['overview','configuration','security']);const overview=await (await fetch(base+'/api/admin/dashboard',{headers})).json();assert.equal(overview.storage,'postgres');assert.ok(overview.unavailableAreas.length>0);assert.equal(overview.scope,'configuration_security_workspace');const settings=await (await fetch(base+'/api/admin/configuration',{headers})).json();assert.ok(!settings.availableSections.includes('billing'));
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+test('server mail permission cannot be bypassed by saved admin settings',async()=>{
+ const f=await fixture();await prepareMail(f);const gated=await createSharedServices({store,keyRing,publicOrigin:origin,pushEnv:{},mailEnabled:false});assert.equal((await gated.configuration.snapshot(f.token)).emailDispatchEnabled,false);await assert.rejects(gated.configuration.sender().configured(),e=>e.status===503);await assert.rejects(gated.accountMail.requestReset({email:'synthetic@example.com'},randomUUID()),e=>e.status===503);
+});

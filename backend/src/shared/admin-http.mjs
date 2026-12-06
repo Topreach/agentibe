@@ -3,11 +3,11 @@ import {requestOrigin} from '../request-origin.mjs';
 import {publicStorageError} from '../storage-errors.mjs';
 import {adminClientAddress} from '../admin-http.mjs';
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
-const paths=new Set(['/api/admin/session','/api/admin/login','/api/admin/logout','/api/admin/auth/challenge','/api/admin/auth/cancel','/api/admin/auth/enroll','/api/admin/auth/verify','/api/admin/security','/api/admin/reauth','/api/admin/activity','/api/admin/operators']);
+const paths=new Set(['/api/admin/dashboard','/api/admin/configuration','/api/admin/session','/api/admin/login','/api/admin/logout','/api/admin/auth/challenge','/api/admin/auth/cancel','/api/admin/auth/enroll','/api/admin/auth/verify','/api/admin/security','/api/admin/reauth','/api/admin/activity','/api/admin/operators']);
 export class SharedAdminHttp {
- constructor({auth,publicOrigin}){Object.assign(this,{auth,publicOrigin});}
+ constructor({auth,publicOrigin,configuration=null,workspace=null}){Object.assign(this,{auth,publicOrigin,configuration,workspace});}
  async handle(request,response,{json,body}){
-  const url=new URL(request.url,'http://local'),path=url.pathname;if(!paths.has(path))return false;
+  const url=new URL(request.url,'http://local'),path=url.pathname;if(!paths.has(path)||path==='/api/admin/dashboard'&&!this.workspace)return false;
   try{
    if(!['GET','POST'].includes(request.method))throw fail('Use GET or POST.',405);
    if(request.headers['sec-fetch-site']==='cross-site'||request.headers.origin&&request.headers.origin!==requestOrigin(request,{publicOrigin:this.publicOrigin}))throw fail('Same-origin request required.',403);
@@ -16,7 +16,7 @@ export class SharedAdminHttp {
    const token=cookieValue(request,'agentibe_admin_session'),challenge=cookieValue(request,'agentibe_admin_challenge'),auth=this.auth,address=adminClientAddress(request,{publicOrigin:this.publicOrigin});
    const secureCookie=(name,value,max)=>{const cookie=roleCookie(name,value,request,max);return cookie.includes('; Secure')?cookie:cookie+'; Secure';};
    const sessionCookie=value=>secureCookie('agentibe_admin_session',value,value?28800:0),challengeCookie=value=>secureCookie('agentibe_admin_challenge',value,value?300:0);
-   if(path==='/api/admin/session'&&request.method==='GET'){json(response,200,{user:auth.publicUser(await auth.session(token)),configured:await auth.configured()});return true;}
+   if(path==='/api/admin/session'&&request.method==='GET'){json(response,200,{user:auth.publicUser(await auth.session(token)),configured:await auth.configured(),capabilities:{emailRecovery:false}});return true;}
    if(path==='/api/admin/login'&&request.method==='POST'){const result=await auth.login(await body(request,4096),address);json(response,200,{next:result.next},{'Set-Cookie':[challengeCookie(result.challengeToken),sessionCookie('')]});return true;}
    if(path==='/api/admin/auth/cancel'&&request.method==='POST'){await body(request,1024);await auth.cancel(challenge);json(response,200,{ok:true},{'Set-Cookie':challengeCookie('')});return true;}
    if(path==='/api/admin/auth/challenge'&&request.method==='GET'){json(response,200,await auth.enrollment(challenge));return true;}
@@ -25,6 +25,8 @@ export class SharedAdminHttp {
    }
    if(path==='/api/admin/logout'&&request.method==='POST'){await body(request,1024);await auth.logout(token);await auth.cancel(challenge);json(response,200,{ok:true},{'Set-Cookie':[sessionCookie(''),challengeCookie('')]});return true;}
    const user=await auth.session(token);if(!user)throw fail('Private admin sign-in required.',401);
+   if(path==='/api/admin/dashboard'&&request.method==='GET'){json(response,200,await this.workspace(token));return true;}
+   if(path==='/api/admin/configuration'){if(!this.configuration)throw fail('Shared configuration is unavailable.',503);if(request.method==='GET'){json(response,200,await this.configuration.snapshot(token));return true;}const result=await this.configuration.apply(token,await body(request,65536));json(response,200,{result,configuration:await this.configuration.snapshot(token)});return true;}
    if(path==='/api/admin/security'&&request.method==='GET'){json(response,200,await auth.security(token));return true;}
    if(path==='/api/admin/operators'){
     if(request.method==='GET'){json(response,200,await auth.operators(token,{cursor:url.searchParams.get('cursor'),limit:25}));return true;}
@@ -41,7 +43,7 @@ export class SharedAdminHttp {
     throw fail('This security action has not completed shared-runtime integration.',503);
    }
    throw fail('Use the supported administrator account method.',405);
-  }catch(cause){const error=publicStorageError(cause);json(response,[400,401,403,404,405,409,413,415,428,429,503].includes(error.status)?error.status:400,{error:error.message},error.status===429?{'Retry-After':'900'}:{});}
+  }catch(cause){const error=publicStorageError(cause);json(response,[400,401,403,404,405,409,413,415,428,429,503].includes(error.status)?error.status:400,{error:error.message,...(error.status===428?{reauthRequired:true}:{})},error.status===429?{'Retry-After':'900'}:{});}
   return true;
  }
 }

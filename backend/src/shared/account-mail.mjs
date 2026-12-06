@@ -16,7 +16,7 @@ export class SharedAccountMail {
   if(!this.keys.has(this.kid))throw Error('Current mail encryption key is unavailable.');
  }
  async migrate(){return this.store.transaction(async client=>{await client.query("SELECT pg_advisory_xact_lock(hashtext('agentibe-account-mail-schema'))");await client.query(ACCOUNT_MAIL_SCHEMA);});}
- configured(){if(!this.enabled||typeof this.sender?.send!=='function')throw fail('Account email delivery is not configured. Please try again after email setup.',503);}
+ async configured(){if(!this.enabled||typeof this.sender?.send!=='function')throw fail('Account email delivery is not configured. Please try again after email setup.',503);if(this.sender.configured)await this.sender.configured();}
  seal(userId,requestId,input){
   const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',this.keys.get(this.kid),iv);cipher.setAAD(Buffer.from(JSON.stringify(['agentibe-account-mail/1',userId,requestId,this.kid])));
   const bytes=Buffer.concat([cipher.update(JSON.stringify(input),'utf8'),cipher.final()]);return {kid:this.kid,iv:iv.toString('hex'),tag:cipher.getAuthTag().toString('hex'),cipher:bytes.toString('hex')};
@@ -32,7 +32,7 @@ export class SharedAccountMail {
   return this.store.enqueue(user.id,'supplier_account_mail',requestId,{envelope},{client});
  }
  async requestReset(input,address='local'){
-  this.configured();const email=typeof input?.email==='string'?input.email.trim().toLowerCase():'';
+  await this.configured();const email=typeof input?.email==='string'?input.email.trim().toLowerCase():'';
   if(email.length>254||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail('Enter your registered company email.');
   await this.auth.limit('recovery:'+address,'recovery:'+email);
   const user=(await this.store.pool.query("SELECT * FROM agentibe_users WHERE role='supplier' AND email=$1",[email])).rows[0];if(!user)return {...generic};
@@ -40,7 +40,7 @@ export class SharedAccountMail {
   return {...generic};
  }
  async requestVerification(userId,address='local'){
-  this.configured();const initial=await this.auth.user(userId);if(!initial)throw fail('Supplier account not found.',404);
+  await this.configured();const initial=await this.auth.user(userId);if(!initial)throw fail('Supplier account not found.',404);
   await this.auth.limit('verify-email:'+address,'verify-email:'+initial.email);
   return this.store.transaction(async client=>{
    const user=await this.auth.user(userId,{client,lock:true});if(user.email_verified)return {verified:true,message:'Your company inbox is already verified.'};
@@ -69,7 +69,7 @@ export class SharedAccountMail {
   return !!(await this.store.pool.query("SELECT 1 FROM agentibe_password_resets t JOIN agentibe_users u ON u.id=t.user_id WHERE t.token_hash=$1 AND t.user_id=$2 AND u.email=$3 AND u.role='supplier' AND u.salt=t.issued_salt AND t.used_at IS NULL AND t.expires_at>clock_timestamp()",params)).rowCount;
  }
  handler(){return async(payload,context)=>{
-  this.configured();const input=this.open(context.tenantId,context.requestId,payload.envelope);let status='suppressed';
+  await this.configured();const input=this.open(context.tenantId,context.requestId,payload.envelope);let status='suppressed';
   if(await this.validMail(context.tenantId,input)){
    if(context.signal.aborted)throw Error('mail_cancelled');
    const path=input.kind==='password_reset'?'/supplier/reset-password':'/supplier/verify-email',url=this.origin+path+'#token='+input.token;
