@@ -1082,3 +1082,29 @@ Ten focused tests passed. A 390px browser check verified the contact link, saved
 email confirmation, successful submission and withdrawal without JavaScript errors.
 The modal was exercised directly; this check did not repeat the full demo journey.
 Cloudflare edge rendering still requires checking after deployment.
+
+### 2026-12-07 — Public discovery and structured metadata
+
+Added GET/HEAD sitemap.xml and robots.txt responses using the same configured
+public origin as canonical metadata. The sitemap contains only the explicit core
+public-page allowlist: homepage, Buyer Bot, Seller Bot, apps, API guide and contact.
+Draft legal pages and private account/admin pages remain noindex and are excluded.
+They are not robots-blocked, so crawlers can still read their noindex instructions.
+No generated lastmod date, registration details, ratings or search action is invented.
+
+The server-rendered homepage includes Organization (public Agentibe project brand,
+URL, contact email and existing description) and WebSite JSON-LD. No legalName or
+registered address is asserted. FAQ rich-result markup and llms.txt were not added
+as ranking tactics. Existing homepage/role metadata, HTTPS assets and HTML headings
+were retained. Sixteen focused HTTP, metadata, interest and cache tests passed.
+The source inventory matches 108 approved files. Search Console submission, live
+Google URL Inspection and post-deployment edge verification remain operator steps.
+
+Research: Google's site operator is not an exhaustive index count:
+https://developers.google.com/search/docs/monitor-debug/search-operators/all-search-site
+Sitemap guidance does not guarantee indexing:
+https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap
+Organization metadata guidance:
+https://developers.google.com/search/docs/appearance/structured-data/organization
+Google states llms.txt is not used to improve Google Search visibility:
+https://developers.google.com/search/docs/fundamentals/ai-optimization-guide

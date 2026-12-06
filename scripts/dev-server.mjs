@@ -20,7 +20,7 @@ import {SupplierPasswordRecovery} from '../backend/src/supplier-password-recover
 import {createSupplierGrowthWorker} from '../backend/src/supplier-growth.mjs';
 import {buyerEnquiries,buyerEnquiriesPage,buyerEnquiryAction} from '../backend/src/supplier-enquiries.mjs';
 import {requestOrigin,secureRequest} from '../backend/src/request-origin.mjs';
-import {applyPageMetadata,metadataOrigin} from '../backend/src/page-metadata.mjs';
+import {applyPageMetadata,metadataOrigin,discoveryDocument} from '../backend/src/page-metadata.mjs';
 import {CommissionCollection} from '../backend/src/commission-collection.mjs';
 import {AdminEmail} from '../backend/src/admin-email.mjs';
 import {loadStaticAsset,sendStaticAsset} from '../backend/src/static-delivery.mjs';
@@ -100,6 +100,12 @@ const json=(res,status,data,extra={})=>{res.writeHead(status,{...headers,'Conten
 async function body(req,maxBytes=16384){let size=0,parts=[];for await(const chunk of req){size+=Buffer.byteLength(chunk);if(size>maxBytes)throw Error(maxBytes===16384?'Request exceeds 16 KB':maxBytes===65536?'Request exceeds 64 KB':'Image request exceeds 8.5 MB');parts.push(chunk);}try{return JSON.parse(Buffer.concat(parts.map(p=>Buffer.from(p))).toString());}catch{throw Error('Valid JSON required');}}
 export async function handlePreview(request,response,{assessWebsite=assessSupplierWebsite,identifyPublicWebsite=identifyWebsite,dashboardService,accountService,extractBrief=extractBuyerBrief,buyerService,googleService,converseBuyer=converseWithBuyer,commerceService,merchantService,offerAnswer=answerOffer,offerImage=readOfferImage,passwordRecoveryService,mobileAccessService,enquiryService,quotationService,supplierHttpService,sharedRuntimeBoundary,adminAuthService,roleClientAddress,interestService}={}){
  const path=request.url?.split('?')[0];
+ if(path==='/sitemap.xml'||path==='/robots.txt'){
+  if(!['GET','HEAD'].includes(request.method)){response.writeHead(405,{'Allow':'GET, HEAD','Cache-Control':'no-store'});response.end();return;}
+  const document=discoveryDocument(path,metadataOrigin(request)),bytes=Buffer.from(document.body);
+  response.writeHead(200,{'Content-Type':document.type+'; charset=utf-8','Content-Length':bytes.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});response.end(request.method==='HEAD'?undefined:bytes);return;
+ }
+
  if(supplierHttpService&&await supplierHttpService.handle(request,response,{json,body}))return;
  if(sharedRuntimeBoundary&&await sharedRuntimeBoundary(request,response,{json,body}))return;
  if(await handleInterest(request,response,{service:async()=>interestService||interestStore(),json}))return;

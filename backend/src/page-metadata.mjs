@@ -36,5 +36,18 @@ export function applyPageMetadata(html,path,origin){
  let tags='<meta name="description" content="'+escape(m.description)+'">';
  if(m.private)tags+='<meta name="robots" content="noindex, nofollow">';
  else tags+='<link rel="canonical" href="'+escape(url)+'"><meta property="og:type" content="website"><meta property="og:site_name" content="Agentibe"><meta property="og:title" content="'+escape(m.title)+'"><meta property="og:description" content="'+escape(m.description)+'"><meta property="og:url" content="'+escape(url)+'"><meta property="og:image" content="'+escape(image)+'"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Agentibe — Your AI global market hub"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+escape(m.title)+'"><meta name="twitter:description" content="'+escape(m.description)+'"><meta name="twitter:image" content="'+escape(image)+'"><meta name="twitter:image:alt" content="Agentibe — Your AI global market hub">';
+ if(!m.private&&(m.canonical||path)==='/')tags+=homepageStructuredData(origin);
  return result.replace('</head>',tags+'</head>');
+}
+
+export const discoveryPaths=['/','/buy','/supply','/supplier/api-guide','/apps','/contact'];
+export function discoveryDocument(path,origin){
+ if(path==='/sitemap.xml')return {type:'application/xml',body:'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+discoveryPaths.filter(p=>!pageMetadata(p).private).map(p=>'<url><loc>'+escape(new URL(p,origin).href)+'</loc></url>').join('')+'</urlset>'};
+ if(path==='/robots.txt')return {type:'text/plain',body:'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: '+new URL('/sitemap.xml',origin).href+'\n'};
+ return null;
+}
+function homepageStructuredData(origin){
+ const home=new URL('/',origin).href;
+ const graph={'@context':'https://schema.org','@graph':[{'@type':'Organization','@id':home+'#organization',name:'Agentibe',url:home,email:'support@agentibe.com',description:pageMetadata('/').description},{'@type':'WebSite','@id':home+'#website',name:'Agentibe',url:home,publisher:{'@id':home+'#organization'}}]};
+ return '<script type="application/ld+json">'+JSON.stringify(graph).replace(/</g,'\\u003c')+'</script>';
 }

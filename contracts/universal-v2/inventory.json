@@ -219,7 +219,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "922ae694803f9a36b4f5a56e81149c682ff9f0650daf9b7274b037e24a6a3253"
+      "sha256": "98ec5d4ebd8462309eb899ce71a827ee2046939221a85ae5cc6202719f78a7cb"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -463,7 +463,7 @@
     },
     {
       "path": "backend/src/page-metadata.mjs",
-      "sha256": "ce2c1e33e6c4f7e7a979d06d7139c3a797d36ad299e908173ee2d71598e507d9"
+      "sha256": "014b1dd94e86b80007029bd30122b7334a1b780f0b4bc3d294718c59ecec0acb"
     },
     {
       "path": "backend/src/static-delivery.mjs",
