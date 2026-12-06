@@ -1,3 +1,4 @@
+import {SharedWebsiteSetup} from './website-setup.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {SharedNotifications} from './notifications.mjs';
 import {connectionRevision} from '../connection-revision.mjs';
@@ -14,7 +15,7 @@ const records={deliveryUpdates:['supplier_delivery','Fulfilment updates',true],r
 const finances={orders:'Orders',reviews:'Reviews',commissionLedger:'Commission entries',commissionPayments:'Commission collections',supplierInvoices:'Commission invoices'};
 const pageInput=(cursor,limit=25)=>{if(!Number.isInteger(limit)||limit<1||limit>100||cursor!==null&&(!/^[1-9]\d{0,18}$/.test(cursor)||BigInt(cursor)>9223372036854775807n))throw fail('Invalid dashboard page.');return {cursor,limit};};
 export class SharedDashboard {
- constructor({store,accounts,drafts,auth,enquiries,quotations,registry,credentials}){Object.assign(this,{store,accounts,drafts,auth,enquiries,quotations,registry,credentials});this.notices=new SharedNotifications(store);this.buyerNotices=new SharedNotifications(store,{role:'buyer'});}
+ constructor({store,accounts,drafts,auth,enquiries,quotations,registry,credentials}){Object.assign(this,{store,accounts,drafts,auth,enquiries,quotations,registry,credentials});this.websiteSetup=new SharedWebsiteSetup({store,drafts,accounts});this.notices=new SharedNotifications(store);this.buyerNotices=new SharedNotifications(store,{role:'buyer'});}
  actor(user){if(!user?.id||user.role!=='supplier')throw fail('Supplier sign-in required.',401);return {id:user.id,accountId:user.id,role:'supplier'};}
  async draft(user){const draft=await this.drafts.readOwned(user.draft_token,user.id);if(!draft)throw fail('Supplier profile ownership is unavailable.',409);return draft;}
  async doc(client,domain,tenant,id,lock=false){return (await client.query('SELECT id,revision,data FROM agentibe_shared_documents WHERE domain=$1 AND tenant_id=$2 AND id=$3'+(lock?' FOR UPDATE':''),[domain,tenant,id])).rows[0]||null;}
@@ -88,6 +89,8 @@ export class SharedDashboard {
   if(input.action==='enquiry_reply')return this.enquiries.supplierReply(user.id,input,actor);
   if(input.action==='quote_send')return this.quotations.send(user.id,input,actor);
   if(input.action==='quote_withdraw')return this.quotations.withdraw(user.id,input,actor);
+  if(input.action==='identify_website')return this.websiteSetup.identifyPublic(user,input);
+  if(['declare_offerings','confirm_platform'].includes(input.action))return this.websiteSetup.declare(user,input);
   if(input.action==='quote_draft')return this.command(user,input,client=>this.quotations.saveDraft(user.id,input,actor,{client}));
   if(input.action==='notification_read'){const row=await this.notices.markRead(user.id,input.id);return {id:row.id,read:true};}
   if(input.action==='commission_accept'){if(input.confirmCommission!==true)throw fail('Confirm the displayed commission terms.');return this.accounts.acceptCommissionAgreement(user.id,{agreementFingerprint:input.agreementFingerprint,websiteId:site?.id||null},actor);}

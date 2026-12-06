@@ -515,3 +515,56 @@ reconciliation, verified merchant-event and collection workers, full load/databa
 failover testing and real supplier/provider/device acceptance remain required.
 This checkpoint was local: no GitHub push, server deployment, live activation,
 payment collection, real email delivery or physical-phone update was performed.
+
+
+### 6 December 2026 — shared website declaration and API setup
+
+The shared supplier HTTP bridge now handles `/api/supplier-setup`; dashboard
+actions also handle public technology identification, offering declarations and
+researched platform confirmation. Setup uses authenticated website ownership,
+the registered business country/name, current read-only API consent and current
+website commission acceptance. Client-supplied account IDs cannot choose the
+owner. Categories and offering groups must match confirmed declarations or
+source-backed research claims. A separate API origin still requires review.
+Ordinary draft saves cannot bypass the platform-confirmation route.
+
+Configuration, draft revision, commission/category synchronization and routing
+invalidation commit in one PostgreSQL transaction. Failure rolls them all back.
+Repeating an unchanged setup does not invalidate it. A changed website requires
+a fresh matching test and review; another website’s published configuration,
+credential and routing remain intact. No setup handler installs remote code,
+creates a supplier API or publishes live search access automatically.
+
+Public technology identification runs outside the draft transaction with four
+global leased slots, a per-website cooldown and a bounded request deadline. Its
+result must pass the lease fence before being saved. Detection stays provisional:
+it neither changes a confirmed platform nor resets an existing API configuration.
+It does not provide business/scam verification or replace AI assessment.
+The browser credential-revocation action now sends the website credential version
+so stale sessions cannot revoke a newly rotated credential accidentally.
+
+Verification: 594 application tests passed. The final isolated PostgreSQL run
+passed all 102 integration tests with zero skips and cleaned all 20 owned schemas.
+Ten new tests cover setup ownership, permission/category/origin checks, rollback,
+commission consent, service mapping, source-derived groups, identification limits
+and fencing, authenticated HTTP and two-website isolation. The local headless Edge
+dashboard smoke check again visited nine tabs, submitted support, saved settings
+and exercised the mobile menu without JavaScript errors. Unported billing/push
+controls still returned explicit 503 responses. The source inventory covers 74
+files; no shared schema change was required.
+
+An earlier integration run had one intermittent account-mail fixture failure
+('jobs did not drain'). Its isolated rerun and the final full run passed; the
+failure has not been reproduced or attributed to a production defect. The fixture
+now includes non-sensitive job state, attempts and error codes in a failure, so
+a recurrence can be diagnosed rather than hidden. This is not proof that the
+original intermittent failure is resolved.
+
+Release remains blocked on the shared private-admin/configuration consumers,
+AI assessment/research and remaining installer routes, automatic billing and push
+controls, verified merchant/collection workers and reviewed migration/reconciliation.
+Guarded production startup, full authenticated load/database failover and real
+supplier/provider/device acceptance remain required. Default startup continues
+to use the existing single-writer runtime. This is a local development checkpoint,
+not a configuration-only release: no GitHub push, Ubuntu change, real email,
+live supplier activation or charge was made.

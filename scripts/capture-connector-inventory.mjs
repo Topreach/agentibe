@@ -57,6 +57,7 @@ approved.add('backend/integration/run-shared.mjs');
 approved.add('backend/src/shared/dashboard.mjs');
 approved.add('public/supplier-connection-wizard.js');
 approved.add('public/supplier-dashboard.js');
+approved.add('backend/src/shared/website-setup.mjs');
 const args=process.argv.slice(2);if(args.some(arg=>arg!=='--check'))throw Error('Use --check or no arguments');
 if(args.includes('--check')&&inventory.sourceEncoding!=='utf8-lf')throw Error('Refresh the source inventory with canonical UTF-8/LF hashing');inventory.sourceEncoding='utf8-lf';
 const mismatches=[];

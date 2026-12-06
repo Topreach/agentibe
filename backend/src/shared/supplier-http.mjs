@@ -7,7 +7,7 @@ import {requestOrigin,secureRequest} from '../request-origin.mjs';
 import {cookieValue,roleCookie} from '../role-access.mjs';
 import {publicStorageError} from '../storage-errors.mjs';
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
-const routes=new Set(['/api/supplier-dashboard','/api/supplier-finance','/api/supplier-forgot-password','/api/supplier-reset-password','/api/supplier-email-verification','/api/supplier-signup','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session','/api/supplier-login','/api/supplier-logout','/api/supplier-change-password']);
+const routes=new Set(['/api/supplier-setup','/api/supplier-dashboard','/api/supplier-finance','/api/supplier-forgot-password','/api/supplier-reset-password','/api/supplier-email-verification','/api/supplier-signup','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session','/api/supplier-login','/api/supplier-logout','/api/supplier-change-password']);
 // Explicit opt-in bridge: no implicit SQLite/JSON fallback after a shared
 // request fails. Supplier identity always comes from the supplier session.
 export class SharedSupplierHttp {
@@ -58,8 +58,9 @@ export class SharedSupplierHttp {
     await this.limit(user?.id||'draft-address:'+String(request.socket?.remoteAddress||'local'),'POST');
     const input=await body(request,16384);
     if(!input||Array.isArray(input)||typeof input!=='object')throw fail('A supplier draft object is required.');
+    if(!Array.isArray(input.websites)||input.websites.some(site=>!site||typeof site!=='object'))throw fail('Choose valid website drafts.');
     if(input.websites?.some(site=>site.configurationDraft||['api_configuration','connection_prepared'].includes(site.progress)))throw fail('Use the authorised website connection setup to change API configuration.',409);
-    if(user&&!await this.drafts.readOwned(draftToken,user.id))throw fail('Supplier profile ownership changed.',409);
+    if(user){const current=await this.drafts.readOwned(draftToken,user.id);if(!current)throw fail('Supplier profile ownership changed.',409);if(input.websites?.some(site=>{const old=current.websites.find(value=>value.id===site.id);return old&&site.productSystem!==old.productSystem||!old&&site.productSystem&&site.productSystem!=='unknown';}))throw fail('Use this website’s offering declaration to confirm its platform.',409);}
     const draft=await this.drafts.save(draftToken,input,user?{ownerId:user.id}:{unclaimedOnly:true});
     json(response,200,{draft},user?{}:{'Set-Cookie':roleCookie('agentibe_supplier_draft',draftToken,request,2592000)});return true;
    }
@@ -90,6 +91,7 @@ export class SharedSupplierHttp {
    if(!user)throw fail('Supplier sign-in required.',401);
    await this.limit(user.id,request.method);
    const actor={id:user.id,accountId:user.id,role:'supplier'};
+   if(path==='/api/supplier-setup'){if(!this.workspace)throw fail('Shared website setup is unavailable.',503);json(response,200,await this.workspace.websiteSetup.prepare(user,await body(request,16384)));return true;}
    if(path==='/api/supplier-change-password'){
     const input=await body(request,4096);
     if(input.newPassword!==input.confirmPassword)throw fail('New passwords must match.');
@@ -147,7 +149,7 @@ export class SharedSupplierHttp {
    else if(input.action==='quote_withdraw')result=await this.quotations.withdraw(user.id,input,actor);
    else throw fail('Choose a supported enquiry or quotation action.');
    json(response,200,{result});
-  }catch(cause){const error=publicStorageError(cause);json(response,[400,401,403,404,405,409,413,415,429,503].includes(error.status)?error.status:400,{error:error.message},error.status===429?{'Retry-After':'60'}:{});}
+  }catch(cause){const error=publicStorageError(cause);json(response,[400,401,403,404,405,409,413,415,429,503,504].includes(error.status)?error.status:400,{error:error.message},error.status===429?{'Retry-After':'60'}:{});}
   return true;
  }
 }

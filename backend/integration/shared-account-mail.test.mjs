@@ -20,7 +20,7 @@ async function fixture({enabled=true}={}){
  const post=(i,path,input,cookie)=>{const origin='http://127.0.0.1:'+servers[i].address().port;return fetch(origin+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(input)});};
  const user=await f.auth.user(f.id),session=await f.auth.issue(user),cookie='agentibe_supplier_session='+session.token;
  const worker=new SharedWorker({store:b,handlers:{supplier_account_mail:mailB.handler()},concurrency:4});
- async function deliver(){for(let i=0;i<20;i++){const jobs=(await b.pool.query("SELECT count(*)::integer AS n FROM agentibe_shared_jobs WHERE tenant_id=$1 AND queue='supplier_account_mail' AND state='queued'",[f.id])).rows[0].n;if(!jobs)return;await worker.once();}throw Error('Fixture mail jobs did not drain.');}
+ async function deliver(){for(let i=0;i<20;i++){const jobs=(await b.pool.query("SELECT count(*)::integer AS n FROM agentibe_shared_jobs WHERE tenant_id=$1 AND queue='supplier_account_mail' AND state='queued'",[f.id])).rows[0].n;if(!jobs)return;await worker.once();}const states=(await b.pool.query("SELECT state,error_code,attempts FROM agentibe_shared_jobs WHERE tenant_id=$1 AND queue='supplier_account_mail' ORDER BY sequence",[f.id])).rows;throw Error('Fixture mail jobs did not drain: '+JSON.stringify(states));}
  return {...f,user,post,cookie,mailA,mailB,messages,deliver,close:()=>Promise.all(servers.map(server=>new Promise(resolve=>server.close(resolve))))};
 }
 const link=message=>new URL(message.message.text.split(' ')[5]||'https://invalid.example');

@@ -287,7 +287,7 @@
     },
     {
       "path": "backend/src/shared/supplier-http.mjs",
-      "sha256": "052da05c98f685718875b2f2808a9c41cd7d7198f16e997a6a5506be7feff292"
+      "sha256": "cc8bf79f32072e9ede4d0549175b0823378be6c9ad256b0708daee8c2afcf552"
     },
     {
       "path": "public/supplier-growth.js",
@@ -319,15 +319,19 @@
     },
     {
       "path": "backend/src/shared/dashboard.mjs",
-      "sha256": "d979844933b03734d16d845307e347cff20f263f87e12bfb47c2355da569164d"
+      "sha256": "aac271f9382fb1828e67dfa3b438a5c92c081d87bdbce1a20d3be563f65abb2a"
     },
     {
       "path": "public/supplier-connection-wizard.js",
-      "sha256": "95e804931d14cd1f39f4b42772063d564e19afaef9133f198f02f54f6b7eeaaa"
+      "sha256": "0029885cf02dea2533e397b53504872fbe1bd89d85137433fd0504c4575276a2"
     },
     {
       "path": "public/supplier-dashboard.js",
       "sha256": "a557620eb45c5f5f8f3c712764294c451064c20f6aa96c102db82ec2a1d7c7b1"
+    },
+    {
+      "path": "backend/src/shared/website-setup.mjs",
+      "sha256": "dd8a34699cc39e8bc3ce734521b71645c81f7518b114067de0c83bbea3292532"
     }
   ],
   "runtime_mutations": false,
