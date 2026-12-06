@@ -215,11 +215,11 @@
     },
     {
       "path": "backend/src/admin-http.mjs",
-      "sha256": "1099f5540f19e17d9fb94a0772db1571110549be4f9c30068e0482cb4fbd6173"
+      "sha256": "8caab2e87b3d2faa2c5258afde6bcb45623405a6727863258d8de129bffe2e51"
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "d6a231f007e559d6002b3c0a3ea6ec223efbc65fa2a33cf6194efae10683a86a"
+      "sha256": "5a264a2ff1060c0e2858141ea0741f5c3ebe50dab56c7bf8a83ac4b75276060e"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -235,11 +235,11 @@
     },
     {
       "path": "backend/src/shared/accounts.mjs",
-      "sha256": "be08e9282154d68ce0c3935d6b8d0b39914156a66667c82ee2708ed2121e1f6f"
+      "sha256": "af3de565266212e28d2636e6a733f1eb62886e423b55e115733c0847ff411591"
     },
     {
       "path": "backend/src/accounts.mjs",
-      "sha256": "920e66fdc0d74800d74f060c248c8e88ee6fc6b6ea2af1e09ca00c18c071c250"
+      "sha256": "d2743924e2735e0c8821d93a1f6f858e64f99c8efb9c37c41dfd9c4d88c9a005"
     },
     {
       "path": "backend/src/commission-rates.mjs",
@@ -311,7 +311,7 @@
     },
     {
       "path": "backend/src/shared/services.mjs",
-      "sha256": "a12d4b1588ffb5be2dd0bb85f70d5096e444109641c3cf9031db764ef1a4459b"
+      "sha256": "dff491c5a067cd51e4310cc2d7b0bbefe6f9b4b66a7de54e12d6b9c5fbd5aeae"
     },
     {
       "path": "backend/integration/run-shared.mjs",
@@ -339,7 +339,7 @@
     },
     {
       "path": "backend/src/shared/admin-auth.mjs",
-      "sha256": "33b98eea0990d362d514a1ee4d6e6b61674661c82b38d01ede64c650c7514e07"
+      "sha256": "c13448ef27d10541e2a5a1b9692de8232ad1991a9f62ecd7721730a5f49716e8"
     },
     {
       "path": "backend/src/shared/admin-http.mjs",
@@ -363,7 +363,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "83b3dac759b28ab2d6c4f0bfab8263745ebccf454163295f569e25df0e59bf59"
+      "sha256": "587b998f0e9a3b42cd33a07244ed6c7fba5fdcb98071f043d7134f895227abc2"
     },
     {
       "path": "public/admin-auth-ui.js",
@@ -375,11 +375,31 @@
     },
     {
       "path": "backend/src/shared/support-http.mjs",
-      "sha256": "a17c76d7597d42c04d7aa166d73368d916e9e873ab49f33ab83616906e40de24"
+      "sha256": "d08e5996d7d597dbebe2dd4aad878b279ad267162823de0d9bab34a9dcb0bc38"
     },
     {
       "path": "backend/src/shared/retention.mjs",
       "sha256": "4b0cf4ab6026e6f6a438506e44884abb49452324007c2bfe927d90c1f07cbe9e"
+    },
+    {
+      "path": "backend/src/commission-management.mjs",
+      "sha256": "dfe7f419a46efffbedb10e398020e3d589afe7f30f1caa47154581e393e1cb7c"
+    },
+    {
+      "path": "backend/src/admin-commission-rates.mjs",
+      "sha256": "e1c3273974ebace84597c3426b62a9600ee675e774d2acc8d382fae6551b8d75"
+    },
+    {
+      "path": "backend/src/shared/commission-rates.mjs",
+      "sha256": "4e93c7ae9dd89ec7f25cde93593e68670331131c45681991a842e07a36469e85"
+    },
+    {
+      "path": "backend/src/admin-permissions.mjs",
+      "sha256": "be6c73fb64f5010e7a7f8e3f8e150c412fca5ee6731384815d3ad21dc8dc4ebc"
+    },
+    {
+      "path": "public/operations.css",
+      "sha256": "5a92a9aaac7f3039381cc2a68d12825e16967a4b731630f0cb441446e7883389"
     }
   ],
   "runtime_mutations": false,

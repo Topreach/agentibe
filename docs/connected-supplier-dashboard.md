@@ -902,3 +902,69 @@ validation remain required. This checkpoint is not configuration-only and is not
 production-release approval. No GitHub push or Ubuntu changes were performed.
 
 Checkpoint verification: 600 application tests and 161 PostgreSQL integration tests passed, with zero failures or skips. The complete PostgreSQL runner cleaned 27 owned isolated schemas. A final focused 13-test support run also passed, including malformed/oversized JSON and a 3,000-character multilingual message. The reviewed source inventory contains 86 files. No live supplier, payment provider, email service or device acceptance was performed.
+
+### 6 December 2026 — administrator-controlled supplier commission rates
+
+The private admin dashboard now has a **Commission rates** workspace in both
+the normal single-writer application and the opt-in PostgreSQL workspace.
+Owners and finance operators can search by exact company email, inspect the
+supplier's current agreement and publish revised percentages. Auditors have
+read-only access; support and operations roles cannot edit rates.
+
+For an existing category schedule, the editor changes one website/offering rule
+at a time. It supports a standard percentage and a separate wholesale percentage
+for goods. Services, vehicles, property and land have no wholesale field. An
+offering marked for rate review can receive an explicitly approved rate through
+the same control. For an existing flat agreement, the editor changes its flat
+percentage while retaining the agreement currency and eligible basis. The editor
+does not silently convert flat agreements into category schedules or vice versa.
+Suppliers without a prepared agreement complete website/commission setup first.
+
+Percentages are entered as decimal strings and converted exactly to integer
+basis points. Supported values are 0.01% through 100.00%, with up to two decimal
+places. Exponents, negative/zero rates, floating-point JSON values, excess decimal
+precision and rates above 100% are rejected. These are configurable supplier
+terms, not claims of a universal or externally mandated commission rate.
+
+Each write requires an explicit confirmation, a reason/policy reference and
+recent password/MFA proof. The current agreement fingerprint prevents stale or
+concurrent edits from overwriting newer terms. Category edits also verify that
+the prepared supplier offerings still match the current schedule. PostgreSQL
+writes use the same draft-before-account lock order as supplier setup, and commit
+the agreement, account audit, administrative audit, idempotency record and generic
+supplier-notification enqueue together. An audit failure rolls the change back.
+Exact retries return the existing PostgreSQL command result; changed retry bodies
+conflict. The single-writer implementation uses its existing serialized account
+queue and durable account audit, rejecting stale retries rather than applying a
+second revision.
+
+The dashboard displays the latest 20 agreement versions and rate decisions,
+including the operator identifier, date and reason. Older account audit and
+agreement records are retained under the existing storage model. A category
+revision updates the existing server-owned override so later supplier setup
+refreshes preserve the configured rate. It does not rewrite other websites'
+unchanged accepted agreements.
+
+Affected suppliers must accept revised terms before new referrals can use them.
+Applicable billing/provider authorisation remains a separate requirement. Existing
+sales, accepted historical referral snapshots and refund calculations retain
+their original rates. This control neither takes buyer payments nor collects,
+withdraws or automatically enables supplier commission charges.
+
+The endpoint is `GET/POST /api/admin/commission-rates`. Read selectors use exactly
+one of `supplierEmail` or `supplierId`. Write actions are `set_rule` and `set_flat`,
+with the displayed `expectedFingerprint`, decimal `ratePercent`, optional goods
+`wholesalePercent`, `reason` and `confirm: true`. Shared writes additionally use
+the existing request-ID command journal. Authentication comes from the private
+admin session; client-supplied actor roles cannot grant access. Google sign-in is
+unchanged and remains buyer-only.
+
+Validation: 607 application tests and 166 isolated PostgreSQL integration tests
+passed with zero failures/skips. The database runner removed 28 owned schemas.
+Tests cover exact rate parsing, flat/category revisions, per-website acceptance,
+concurrent edits, historical sale/refund/referral preservation, role restrictions,
+MFA and atomic audit rollback. Synthetic browser acceptance exercised company
+lookup, standard/wholesale editing, decision history and desktop/mobile layout.
+No real supplier, payment provider or email service was contacted. Live collection
+remains disabled unless separately configured and authorised. This phase changes
+no database DDL or schema fingerprint and is not full production-release approval.

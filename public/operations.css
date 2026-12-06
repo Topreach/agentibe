@@ -19,3 +19,5 @@
 @media(max-width:700px){.admin-security-summary{grid-template-columns:1fr}.admin-security-summary article{padding:16px}.admin-mfa-login [data-recovery-codes]{font-size:11px;padding:16px}}
 
 .admin-stepup{width:min(520px,calc(100vw - 32px));padding:28px;border:1px solid #d8e3cf;border-radius:18px}.admin-stepup p{font-size:14px;line-height:1.7;color:#5d7658}.admin-stepup-actions{display:flex;gap:10px;justify-content:flex-end}.admin-stepup input{max-width:100%}
+
+.commission-rates-panel .table-wrap table{min-width:600px}.commission-rates-panel td:first-child{min-width:220px}.commission-table-hint{display:none}@media(max-width:700px){.commission-table-hint{display:block}}

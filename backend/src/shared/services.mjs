@@ -1,3 +1,4 @@
+import {SharedCommissionRates} from './commission-rates.mjs';
 import {SharedSupport} from './support.mjs';
 import {SharedSupportHttp} from './support-http.mjs';
 import {cookieValue} from '../role-access.mjs';
@@ -38,8 +39,8 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const supplierHttp=new SharedSupplierHttp({auth:suppliers,drafts,enquiries,quotations,accountMail,accounts,workspace,clientAddress:request=>requestClientAddress(request,{publicOrigin})}),mobile=new SharedMobileAccess({store,buyers,suppliers});
  const google=googleService||new SharedGoogleLogin({store,configuration,auth:administrators,buyers,...(googleFetch?{fetchImpl:googleFetch}:{})});
  const push=new SharedPush({store,buyers,suppliers,keyRing:pushKeyRing,env:pushEnv,...(pushSend?{send:pushSend}:{})});
- const support=new SharedSupport({store,adminAuth:administrators,buyers,accounts}),supportHttp=new SharedSupportHttp({support,buyers,publicOrigin,adminEnabled:adminWorkspaceEnabled});
- if(adminWorkspaceEnabled)administrators.availableSections=['overview','suppliers','buyers','support','complaints','queries','audit','configuration','security'];
+ const support=new SharedSupport({store,adminAuth:administrators,buyers,accounts}),commissionRates=new SharedCommissionRates({store,accounts,auth:administrators,support}),supportHttp=new SharedSupportHttp({support,buyers,publicOrigin,commissionRates,adminEnabled:adminWorkspaceEnabled});
+ if(adminWorkspaceEnabled)administrators.availableSections=['overview','suppliers','buyers','support','complaints','queries','audit','rates','configuration','security'];
  const adminWorkspace=adminWorkspaceEnabled?async token=>{
   const user=await administrators.session(token);if(!user)throw Object.assign(Error('Private admin sign-in required.'),{status:401});if(!administrators.publicUser(user).permissions.includes('overview'))throw Object.assign(Error('Overview permission required.'),{status:403});
   const [users,cases]=await Promise.all([store.pool.query("SELECT role,count(*)::text AS n FROM agentibe_users GROUP BY role"),store.pool.query("SELECT count(*) FILTER(WHERE data->>'status' NOT IN('closed','resolved','cancelled'))::text AS open,count(*) FILTER(WHERE data->>'type'='complaint' AND data->>'status' NOT IN('closed','resolved','cancelled'))::text AS complaints FROM agentibe_shared_documents WHERE domain IN('supplier_support','buyer_support')")]);
@@ -63,5 +64,5 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   if(path.startsWith('/api/')&&!supportedApis.has(path)&&!(google.sharedState===true&&path.startsWith('/api/auth/google/'))){json(response,503,{error:'This endpoint has not completed shared-runtime integration. No legacy storage fallback was used.',code:'shared_route_unavailable'});return true;}
   return false;
  };
- return {support,supportHttp,adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,supplierHttp,workspace,handlerOptions:{roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
+ return {commissionRates,support,supportHttp,adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,supplierHttp,workspace,handlerOptions:{roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
 }

@@ -28,6 +28,7 @@ export function authorizeAdminRequest(user, path, method, input = {}) {
       "/api/admin/configuration": "configuration",
       "/api/admin/readiness": "configuration",
       "/api/admin/collection": "finance",
+      "/api/admin/commission-rates": "finance",
       "/api/admin/email": "email",
       "/api/admin/merchant-attribution": "attribution",
     }[path];
@@ -48,7 +49,7 @@ export function authorizeAdminRequest(user, path, method, input = {}) {
     if (input.action !== "preview_template" && role !== "owner") deny();
     return;
   }
-  if (path === "/api/admin/collection") return require("finance");
+  if (["/api/admin/collection","/api/admin/commission-rates"].includes(path)) return require("finance");
   if (path === "/api/admin/email") {
     require("email");
     if (

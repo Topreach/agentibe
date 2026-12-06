@@ -573,6 +573,7 @@ export class SharedAccounts {
       (domain) => domain.create(profile, actor),
     );
   }
+  reviseCommissionRates(id,input,draft,actor){return this.unit(id,{writeAccount:true},domain=>domain.reviseCommissionRates(id,input,draft,actor));}
   setAgreement(id, input, actor) {
     return this.unit(id, { writeAccount: true }, (domain) =>
       domain.setAgreement(id, input, actor),
