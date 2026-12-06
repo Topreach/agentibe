@@ -1063,3 +1063,22 @@ privacy-information checklist (https://ico.org.uk/for-organisations/uk-gdpr-guid
 and Android's SDK setup documentation
 (https://developer.android.com/about/versions/17/setup-sdk). These inform technical
 and draft disclosure decisions; they do not establish worldwide legal compliance.
+
+### 2026-12-07 — Contact rendering and saved-request clarity
+
+Separated the legal-page logo from a labelled contact address. Public contact links
+use Cloudflare's documented email_off HTML exclusion so they do not depend on an
+injected email decoder. The original source address was already correct; live
+Cloudflare rewriting was not independently reproduced. Reference:
+https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/
+
+Successful interest submissions now show Saved, the submitted contact email, and
+an explicit statement that no confirmation email is sent automatically. The address
+is assigned through textContent. Withdrawal and duplicate-retry behavior remain.
+The privacy draft explains this visible confirmation. No future notification is
+promised and no outbound mail integration was added.
+
+Ten focused tests passed. A 390px browser check verified the contact link, saved
+email confirmation, successful submission and withdrawal without JavaScript errors.
+The modal was exercised directly; this check did not repeat the full demo journey.
+Cloudflare edge rendering still requires checking after deployment.

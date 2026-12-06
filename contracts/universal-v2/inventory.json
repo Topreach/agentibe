@@ -439,27 +439,27 @@
     },
     {
       "path": "public/interest-forms.js",
-      "sha256": "bcfa9b0e4e7216b285674cd8a9aea3739d142a0fe04c41301231e4c7b34ec7e2"
+      "sha256": "bf104b2a10f39f1217cd1cb523a1bd04f617b8c23fcf49c3874bebb1a731a4d1"
     },
     {
       "path": "public/privacy.html",
-      "sha256": "8d2dae0f70acd38ec179f8da7f2dbf59173c283f2a230b925289dff156d7ddd9"
+      "sha256": "7ce341cfd8fefcf84748232a57b57c215e91430061d90b3664b2106ddf66b8c4"
     },
     {
       "path": "public/terms.html",
-      "sha256": "9ce4a219a9c08cfb1d0dd747f2f403f07f25c6e0d18fc00b9994052b8e5a2ff2"
+      "sha256": "fa788f22b2378af5740afb14ac5161456572118840f1ca264c99102080cfd443"
     },
     {
       "path": "public/supplier-commission-terms.html",
-      "sha256": "ad912ac79409232103f13de9738c438adb0550a14d084424a98654360e77f923"
+      "sha256": "07ea4cdf4610c92c59b8c662b65fb5d41c2a7e66c9b0d2d587544d591157eec8"
     },
     {
       "path": "public/contact.html",
-      "sha256": "9a9a80b7df3ab501d5fefb2a8b5408cb2edd05a3d71073a8afbce7b4b48a9f6f"
+      "sha256": "4655ceed7685ceffe505d5090dcb46ec3aa74eef3d34e0ab8eed1e700a68120d"
     },
     {
       "path": "public/trust-pages.css",
-      "sha256": "e5ee49a5558bad85a1537219a9d973c8362cc09cc8e7ae1deeca68fa9c545338"
+      "sha256": "1c500b092f146bba9795da16f7e715050b9bc7c5fe5c54448f3fde6aa1f92d60"
     },
     {
       "path": "backend/src/page-metadata.mjs",
