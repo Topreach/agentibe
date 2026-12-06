@@ -7,10 +7,10 @@ async function supportBody(request){
  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw Object.assign(Error('Send valid JSON.'),{status:400});}
 }
 export class SharedSupportHttp {
- constructor({support,buyers,publicOrigin,commissionRates=null,adminEnabled=false}){Object.assign(this,{support,buyers,publicOrigin,commissionRates,adminEnabled});}
+ constructor({support,buyers,publicOrigin,commissionRates=null,interests=null,adminEnabled=false}){Object.assign(this,{support,buyers,publicOrigin,commissionRates,interests,adminEnabled});}
  async handle(request,response,{json,body}){
   const url=new URL(request.url,'http://local'),path=url.pathname,admin=path.startsWith('/api/admin/');
-  if(path!=='/api/buyer-support'&&!(this.adminEnabled&&['/api/admin/inbox','/api/admin/action','/api/admin/directory','/api/admin/commission-rates'].includes(path)))return false;
+  if(path!=='/api/buyer-support'&&!(this.adminEnabled&&['/api/admin/inbox','/api/admin/action','/api/admin/directory','/api/admin/commission-rates','/api/admin/interests'].includes(path)))return false;
   try{
    const origin=requestOrigin(request,{publicOrigin:this.publicOrigin}),deny=(message,status)=>{throw Object.assign(Error(message),{status});};
    if(!['GET','POST'].includes(request.method))deny('Use GET or POST.',405);
@@ -21,7 +21,8 @@ export class SharedSupportHttp {
    const options={cursor:url.searchParams.get('cursor')};
    if(admin){
     const token=cookieValue(request,'agentibe_admin_session');
-    if(path==='/api/admin/commission-rates'){if(!this.commissionRates)deny('Commission rate management is unavailable.',503);if(request.method==='GET')json(response,200,await this.commissionRates.snapshot(token,Object.fromEntries(url.searchParams)));else json(response,200,{result:await this.commissionRates.apply(token,await supportBody(request))});}
+    if(path==='/api/admin/interests'){if(!this.interests)deny('Interest inbox unavailable.',503);if(request.method==='GET')json(response,200,await this.interests.adminPage(token,options));else json(response,200,{result:await this.interests.adminAction(token,await supportBody(request))});}
+    else if(path==='/api/admin/commission-rates'){if(!this.commissionRates)deny('Commission rate management is unavailable.',503);if(request.method==='GET')json(response,200,await this.commissionRates.snapshot(token,Object.fromEntries(url.searchParams)));else json(response,200,{result:await this.commissionRates.apply(token,await supportBody(request))});}
     else if(path==='/api/admin/directory'&&request.method==='GET')json(response,200,await this.support.directory(token,url.searchParams.get('role'),{...options,q:url.searchParams.get('q')||''}));
     else if(path==='/api/admin/inbox'&&request.method==='GET')json(response,200,await this.support.adminPage(token,url.searchParams.get('area'),options));
     else if(path==='/api/admin/action'&&request.method==='POST')json(response,200,{result:await this.support.adminAction(token,await supportBody(request))});

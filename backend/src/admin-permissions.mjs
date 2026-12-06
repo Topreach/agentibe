@@ -25,6 +25,7 @@ export function authorizeAdminRequest(user, path, method, input = {}) {
   if (method === "GET") {
     const area = {
       "/api/admin/suppliers": "suppliers",
+      "/api/admin/interests": "support",
       "/api/admin/configuration": "configuration",
       "/api/admin/readiness": "configuration",
       "/api/admin/collection": "finance",
@@ -44,6 +45,7 @@ export function authorizeAdminRequest(user, path, method, input = {}) {
     return;
   }
   if (method !== "POST" || role === "auditor") deny();
+  if (path === "/api/admin/interests") return require("support");
   if (path === "/api/admin/configuration") {
     require("configuration");
     if (input.action !== "preview_template" && role !== "owner") deny();

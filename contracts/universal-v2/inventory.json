@@ -215,11 +215,11 @@
     },
     {
       "path": "backend/src/admin-http.mjs",
-      "sha256": "8caab2e87b3d2faa2c5258afde6bcb45623405a6727863258d8de129bffe2e51"
+      "sha256": "708e7633176c3f7d266eaa00c77eb7c0f44d0a0b15eea15185000dc4c33a76cb"
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "cc84a3ef504a10336adca2e7845b73ffff7d88ed1d902bd3c2fb9f6a6f50023c"
+      "sha256": "922ae694803f9a36b4f5a56e81149c682ff9f0650daf9b7274b037e24a6a3253"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -311,7 +311,7 @@
     },
     {
       "path": "backend/src/shared/services.mjs",
-      "sha256": "dff491c5a067cd51e4310cc2d7b0bbefe6f9b4b66a7de54e12d6b9c5fbd5aeae"
+      "sha256": "d913fccfed11af93d8eba4622a04caaccfce20cf0a96ec25d278002ec93c86a7"
     },
     {
       "path": "backend/integration/run-shared.mjs",
@@ -339,7 +339,7 @@
     },
     {
       "path": "backend/src/shared/admin-auth.mjs",
-      "sha256": "c13448ef27d10541e2a5a1b9692de8232ad1991a9f62ecd7721730a5f49716e8"
+      "sha256": "50ba02bacafc27792e2c6a0b553eb05c103ab016a0a4b4172c0e263b1812c048"
     },
     {
       "path": "backend/src/shared/admin-http.mjs",
@@ -363,7 +363,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "587b998f0e9a3b42cd33a07244ed6c7fba5fdcb98071f043d7134f895227abc2"
+      "sha256": "ec6738e1749010084081961a0ba45cb426af3df58f89aebdab280a84f45822d6"
     },
     {
       "path": "public/admin-auth-ui.js",
@@ -375,7 +375,7 @@
     },
     {
       "path": "backend/src/shared/support-http.mjs",
-      "sha256": "d08e5996d7d597dbebe2dd4aad878b279ad267162823de0d9bab34a9dcb0bc38"
+      "sha256": "a5c7780c8090a42542a9aec33c98005d9e5825ab5b6e0725785827b7da170de8"
     },
     {
       "path": "backend/src/shared/retention.mjs",
@@ -395,7 +395,7 @@
     },
     {
       "path": "backend/src/admin-permissions.mjs",
-      "sha256": "be6c73fb64f5010e7a7f8e3f8e150c412fca5ee6731384815d3ad21dc8dc4ebc"
+      "sha256": "3fa1925889cd869e205621981e98def6f30c85ee34c71df089019d503a74c09c"
     },
     {
       "path": "public/operations.css",
@@ -407,15 +407,15 @@
     },
     {
       "path": "public/showcase.html",
-      "sha256": "01a2b52e388a65af4b6d207137fd694fcf973f0828e687aca1d1f029e9334107"
+      "sha256": "d968aa68c11bb6b0395db53354e75470eae96e91fda7566cf5ecf416631c3f05"
     },
     {
       "path": "public/showcase.js",
-      "sha256": "20fbdf9c78bd7bafb1277fd5fa58a03d48b3e3cfdc8aadf7a5548386171e67e7"
+      "sha256": "181602c7dab0b62eca4c0649bd562b90947d088e824ba558adc0467d1dd41f15"
     },
     {
       "path": "public/showcase.css",
-      "sha256": "12781411e99b00f41b8b5df412573a8e2a98209699686ed456368256290cb0d2"
+      "sha256": "067ff8eb6ebb07619955698b083a1bd16c1f2e6e15b6cf7f202fde151961f83a"
     },
     {
       "path": "public/app.html",
@@ -424,6 +424,50 @@
     {
       "path": "public/role-workspace.js",
       "sha256": "008dad2cec2358d66bb0b7e270592bdcebd916f0a960b5ab37f7b9ed4079f8ad"
+    },
+    {
+      "path": "backend/src/interests.mjs",
+      "sha256": "118a07e40135a630c7ee4e18ed0149c6f9202a603c014d4a937f966cda3ca720"
+    },
+    {
+      "path": "backend/src/interest-http.mjs",
+      "sha256": "1692fd22425d253e1c9dccb3911d500ce00efb45ab72a48c8b89ebcf32ab8622"
+    },
+    {
+      "path": "backend/src/shared/interests.mjs",
+      "sha256": "fe3da1fd07df64424c9ee0bac112f3c948e87df7162790f1bdc08aa438591d28"
+    },
+    {
+      "path": "public/interest-forms.js",
+      "sha256": "bcfa9b0e4e7216b285674cd8a9aea3739d142a0fe04c41301231e4c7b34ec7e2"
+    },
+    {
+      "path": "public/privacy.html",
+      "sha256": "8d2dae0f70acd38ec179f8da7f2dbf59173c283f2a230b925289dff156d7ddd9"
+    },
+    {
+      "path": "public/terms.html",
+      "sha256": "9ce4a219a9c08cfb1d0dd747f2f403f07f25c6e0d18fc00b9994052b8e5a2ff2"
+    },
+    {
+      "path": "public/supplier-commission-terms.html",
+      "sha256": "ad912ac79409232103f13de9738c438adb0550a14d084424a98654360e77f923"
+    },
+    {
+      "path": "public/contact.html",
+      "sha256": "9a9a80b7df3ab501d5fefb2a8b5408cb2edd05a3d71073a8afbce7b4b48a9f6f"
+    },
+    {
+      "path": "public/trust-pages.css",
+      "sha256": "e5ee49a5558bad85a1537219a9d973c8362cc09cc8e7ae1deeca68fa9c545338"
+    },
+    {
+      "path": "backend/src/page-metadata.mjs",
+      "sha256": "ce2c1e33e6c4f7e7a979d06d7139c3a797d36ad299e908173ee2d71598e507d9"
+    },
+    {
+      "path": "backend/src/static-delivery.mjs",
+      "sha256": "b9150071fdf6fba302793d4d708d80267d60c5853f1d3ff04ac7bf3aa0095ce4"
     }
   ],
   "runtime_mutations": false,

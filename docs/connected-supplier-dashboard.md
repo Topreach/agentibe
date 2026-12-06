@@ -1009,3 +1009,57 @@ JavaScript errors. Desktop/mobile screenshots were inspected. No external email,
 OpenAI call, live supplier request or deployment was performed.
 
 Checkpoint verification: 611 application tests passed with zero failures or skips. The reviewed source inventory matches 97 files. No database schema, commission logic or provider configuration changed in this homepage phase. The Ubuntu deployment and GitHub remote were not updated.
+
+## 2026-12-07 — Interest capture, contact and draft legal disclosures
+
+This stage supersedes the previous checkpoint's absence of a separate waitlist.
+The homepage now captures buyer briefs, platform/role waitlist requests and founding
+supplier applications with explicit, purpose-specific consent. Submission is not
+registration, supplier approval, a confirmed match or an email delivery promise.
+Visitors receive a withdrawal control after submission; withdrawal removes contact
+and request content while retaining technical deduplication/security records.
+
+The private admin Interest & waitlists section provides bounded pagination,
+contact/request details and revision-checked contacted/closed decisions. Support,
+operations and owner roles can manage requests; auditors can read them. Finance
+access alone does not grant access. SQLite and shared PostgreSQL implementations
+include duplicate prevention, shared rate limits where applicable, and audit records.
+Automatic brief emails and supplier-match alerts are not connected to these requests;
+operators must follow up manually through an appropriately configured channel.
+
+The user approved support@agentibe.com and confirmed that the company is not yet
+registered. Public legal drafts use the clearly labelled placeholder Agentibe Project.
+No registered address or jurisdiction was invented. Privacy, terms and supplier
+commission drafts require final operator details and legal review before launch.
+Publishing the address does not verify mailbox delivery or configure SMTP.
+
+Aspirational million/billion audience counters were removed. Primary buying and
+business connection actions are consistent. Platform release waitlists retain honest
+release status. Country selection uses names; browser-region currency hints remain
+editable. Location permission is requested only after an explicit visitor action.
+
+Existing responsive WebP assets were already modest in size and were retained.
+Public images have bounded browser/shared cache headers; HTML, APIs and private
+responses retain no-store boundaries. Public canonical metadata uses HTTPS outside
+loopback. These changes do not configure Cloudflare rules or replace production
+origin configuration.
+
+Verification: 618 application tests and 171 isolated shared PostgreSQL tests passed
+with zero failures or skips; 29 owned test schemas were cleaned. Five local mobile
+packaging/transport tests passed. Browser checks covered waitlist submission and
+withdrawal, founding supplier capture, buyer brief capture, named countries, draft
+legal pages, private admin review and a 390px layout. No JavaScript errors, automatic
+geolocation calls or outgoing emails were observed. Desktop/mobile screenshots
+were inspected. These are not signed app builds or real-device release acceptance.
+
+Current GitHub action versions and Android SDK package names were checked against
+official sources; no confirmed workflow defect justified changing them. Hosted CI
+run logs were not available. No GitHub push, Ubuntu deployment, external supplier
+request, email-provider delivery test or Cloudflare configuration change occurred.
+
+Research references: Cloudflare's cache behavior documentation
+(https://developers.cloudflare.com/cache/concepts/default-cache-behavior/), the ICO's
+privacy-information checklist (https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/the-right-to-be-informed/what-privacy-information-should-we-provide/),
+and Android's SDK setup documentation
+(https://developer.android.com/about/versions/17/setup-sdk). These inform technical
+and draft disclosure decisions; they do not establish worldwide legal compliance.

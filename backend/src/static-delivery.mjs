@@ -22,7 +22,7 @@ export async function sendStaticAsset(request,response,record,headers,{publicAss
  if(compressible)own.Vary='Accept-Encoding';
  let bytes=record.data;
  if(zipped){record.gzip||=compress(record.data,{level:6}).catch(error=>{record.gzip=null;throw error;});bytes=await record.gzip;own['Content-Encoding']='gzip';}
- if(publicAsset){own['Cache-Control']='public, max-age=0, must-revalidate';own.ETag=zipped?record.etag.slice(0,-1)+'-gzip"':record.etag;
+ if(publicAsset){own['Cache-Control']=/^image\//.test(own['Content-Type']||'')?'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400':'public, max-age=0, must-revalidate';own.ETag=zipped?record.etag.slice(0,-1)+'-gzip"':record.etag;
   const tags=String(request.headers?.['if-none-match']||'').split(',').map(t=>t.trim().replace(/^W\//,''));
   if(tags.includes('*')||tags.includes(own.ETag)){response.writeHead(304,own);response.end();return;}
  }

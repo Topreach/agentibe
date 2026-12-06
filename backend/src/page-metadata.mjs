@@ -3,6 +3,7 @@ export function pageMetadata(path){
  const buyer={title:'Agentibe Buyer Bot',description:'Describe the goods or services you need. Agentibe searches connected suppliers, compares offers and helps you review your purchase options.'};
  const supplier={title:'Agentibe Seller Bot',description:'Connect your business website to Agentibe. Help relevant buyers discover your goods and services, with supplier commission after verified attributed sales.'};
  const pages={
+ '/privacy':{title:'Privacy Policy draft | Agentibe',description:'Draft privacy information and operator details pending registration.',private:true},'/terms':{title:'Terms of Service draft | Agentibe',description:'Draft Agentibe service terms for review.',private:true},'/supplier-commission-terms':{title:'Supplier Commission Terms draft | Agentibe',description:'How supplier-paid commission and accepted rates work.',private:true},'/contact':{title:'Contact Agentibe',description:'Contact Agentibe support at support@agentibe.com.'},
  '/':{title:'Agentibe — Your AI Global Market Hub',description:'An AI-powered commerce network connecting buyers and suppliers worldwide. Discover goods and services, compare sourced offers and connect with relevant buyers.'},
  '/index.html':{...supplier,canonical:'/'},'/buy':buyer,'/supply':supplier,
  '/mobile/authorize':{title:'Connect your Agentibe app',description:'Approve sign-in for your own Agentibe Buyer Bot or Seller Bot device.',private:true},
@@ -26,7 +27,7 @@ export function pageMetadata(path){
  return pages[path]||{...buyer,private:true};
 }
 export function metadataOrigin(request,configured=process.env.AGENTIBE_PUBLIC_ORIGIN){
- if(configured){const u=new URL(configured);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('AGENTIBE_PUBLIC_ORIGIN must be a website origin.');return u.origin;}
+ if(configured){const u=new URL(configured);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('AGENTIBE_PUBLIC_ORIGIN must be a website origin.');const local=['localhost','127.0.0.1','[::1]'].includes(u.hostname);if(!local&&u.protocol==='http:')u.protocol='https:';return u.origin;}
  const host=String(request.headers?.host||'127.0.0.1:4173');if(!/^[a-zA-Z0-9.:[\]-]+$/.test(host))throw Error('Invalid website host.');const local=/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host);return new URL((request.socket?.encrypted||!local?'https://':'http://')+host).origin;
 }
 export function applyPageMetadata(html,path,origin){
