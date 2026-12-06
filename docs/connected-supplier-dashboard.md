@@ -968,3 +968,44 @@ lookup, standard/wholesale editing, decision history and desktop/mobile layout.
 No real supplier, payment provider or email service was contacted. Live collection
 remains disabled unless separately configured and authorised. This phase changes
 no database DDL or schema fingerprint and is not full production-release approval.
+
+### 7 December 2026 — homepage-to-account conversion journey
+
+The homepage demonstration now ends with role-specific next steps. Buyers can
+open Buyer Bot with their edited brief or create a buyer account; suppliers can
+start the existing company/website connection journey or sign in. The closing
+homepage section also links directly to buyer account creation and supplier
+sign-in. These routes use working account services as the registration/lead
+capture path. No separate marketing waitlist, launch-email subscription or
+automatic availability notification is claimed by these controls.
+
+The demonstration remains explicitly illustrative. It does not fetch offers,
+contact a supplier, assess a company or make a purchase. Continuing copies only
+the visitor's requirement, quantity/scope, budget target, sourcing choice and
+optional technology preferences into an editable buyer draft. Fictional offers,
+supplier identities and sample prices are not treated as real results.
+
+The handoff uses same-tab session storage, expires after 15 minutes and is consumed
+once. It is retained across buyer registration/sign-in, then populates Buyer Bot
+for review. The local/foreign choice and selected supplier country are preserved.
+No request text is put in the navigation URL or automatically submitted to the
+search, AI, enquiry or handoff APIs. Invalid, future-dated, expired and oversized
+handoffs are discarded. Storage errors leave ordinary navigation usable. The
+signup link explicitly opens the existing buyer signup form, including its
+password-confirmation controls, rather than opening the sign-in form first.
+
+The account FAQ now describes guest access, continued searches, saved search
+history and private support without claiming that implemented account services
+are still being integrated. Google remains conditional on configuration. The
+verification explanation describes scope/date and avoids a guarantee of quality
+or fulfilment. This copy does not certify the deployed Ubuntu configuration,
+supplier coverage or actual transaction conversion rates.
+
+Local browser acceptance used an in-memory buyer database, synthetic email and
+an isolated Edge profile. It exercised a service demo, actual buyer account
+creation, the draft arriving in Buyer Bot, supplier-mode links and a 390px layout.
+The browser observed zero automatic search/brief/chat/handoff requests and no
+JavaScript errors. Desktop/mobile screenshots were inspected. No external email,
+OpenAI call, live supplier request or deployment was performed.
+
+Checkpoint verification: 611 application tests passed with zero failures or skips. The reviewed source inventory matches 97 files. No database schema, commission logic or provider configuration changed in this homepage phase. The Ubuntu deployment and GitHub remote were not updated.

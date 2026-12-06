@@ -219,7 +219,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "5a264a2ff1060c0e2858141ea0741f5c3ebe50dab56c7bf8a83ac4b75276060e"
+      "sha256": "cc84a3ef504a10336adca2e7845b73ffff7d88ed1d902bd3c2fb9f6a6f50023c"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -400,6 +400,30 @@
     {
       "path": "public/operations.css",
       "sha256": "5a92a9aaac7f3039381cc2a68d12825e16967a4b731630f0cb441446e7883389"
+    },
+    {
+      "path": "public/homepage-brief.js",
+      "sha256": "508b4697edd179e557bc90fda8f553f7d8dcffa380a3fc70cadf1674ff87a474"
+    },
+    {
+      "path": "public/showcase.html",
+      "sha256": "01a2b52e388a65af4b6d207137fd694fcf973f0828e687aca1d1f029e9334107"
+    },
+    {
+      "path": "public/showcase.js",
+      "sha256": "20fbdf9c78bd7bafb1277fd5fa58a03d48b3e3cfdc8aadf7a5548386171e67e7"
+    },
+    {
+      "path": "public/showcase.css",
+      "sha256": "12781411e99b00f41b8b5df412573a8e2a98209699686ed456368256290cb0d2"
+    },
+    {
+      "path": "public/app.html",
+      "sha256": "3565a180ddbb6b78ff0268f96fd25692c622c8de1abf20e8f10d819a619a7a93"
+    },
+    {
+      "path": "public/role-workspace.js",
+      "sha256": "008dad2cec2358d66bb0b7e270592bdcebd916f0a960b5ab37f7b9ed4079f8ad"
     }
   ],
   "runtime_mutations": false,
