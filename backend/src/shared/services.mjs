@@ -1,3 +1,5 @@
+import {SharedSupport} from './support.mjs';
+import {SharedSupportHttp} from './support-http.mjs';
 import {cookieValue} from '../role-access.mjs';
 import {requestOrigin,requestClientAddress} from '../request-origin.mjs';
 import {SharedConfiguration} from './configuration.mjs';
@@ -36,14 +38,16 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const supplierHttp=new SharedSupplierHttp({auth:suppliers,drafts,enquiries,quotations,accountMail,accounts,workspace,clientAddress:request=>requestClientAddress(request,{publicOrigin})}),mobile=new SharedMobileAccess({store,buyers,suppliers});
  const google=googleService||new SharedGoogleLogin({store,configuration,auth:administrators,buyers,...(googleFetch?{fetchImpl:googleFetch}:{})});
  const push=new SharedPush({store,buyers,suppliers,keyRing:pushKeyRing,env:pushEnv,...(pushSend?{send:pushSend}:{})});
- if(adminWorkspaceEnabled)administrators.availableSections=['overview','configuration','security'];
+ const support=new SharedSupport({store,adminAuth:administrators,buyers,accounts}),supportHttp=new SharedSupportHttp({support,buyers,publicOrigin,adminEnabled:adminWorkspaceEnabled});
+ if(adminWorkspaceEnabled)administrators.availableSections=['overview','suppliers','buyers','support','complaints','queries','audit','configuration','security'];
  const adminWorkspace=adminWorkspaceEnabled?async token=>{
   const user=await administrators.session(token);if(!user)throw Object.assign(Error('Private admin sign-in required.'),{status:401});if(!administrators.publicUser(user).permissions.includes('overview'))throw Object.assign(Error('Overview permission required.'),{status:403});
   const [users,cases]=await Promise.all([store.pool.query("SELECT role,count(*)::text AS n FROM agentibe_users GROUP BY role"),store.pool.query("SELECT count(*) FILTER(WHERE data->>'status' NOT IN('closed','resolved','cancelled'))::text AS open,count(*) FILTER(WHERE data->>'type'='complaint' AND data->>'status' NOT IN('closed','resolved','cancelled'))::text AS complaints FROM agentibe_shared_documents WHERE domain IN('supplier_support','buyer_support')")]);
-  return {storage:'postgres',counts:{suppliers:users.rows.find(r=>r.role==='supplier')?.n||'0',buyers:users.rows.find(r=>r.role==='buyer')?.n||'0',openSupport:cases.rows[0].open,complaints:cases.rows[0].complaints},suppliers:[],buyers:[],support:[],supplierQueries:[],pilotReviews:[],reviews:[],reviewReplies:[],audit:[],finance:{totals:[],orders:[],payments:[],invoices:[]},paymentsEnabled:false,scope:'configuration_security_workspace',unavailableAreas:['Supplier and buyer directories','Support and complaint handling','API approvals','Commission and sale confirmation','Incoming email operations']};
+  return {storage:'postgres',counts:{suppliers:users.rows.find(r=>r.role==='supplier')?.n||'0',buyers:users.rows.find(r=>r.role==='buyer')?.n||'0',openSupport:cases.rows[0].open,complaints:cases.rows[0].complaints},suppliers:[],buyers:[],support:[],supplierQueries:[],pilotReviews:[],reviews:[],reviewReplies:[],audit:[],finance:{totals:[],orders:[],payments:[],invoices:[]},paymentsEnabled:false,supportInbox:true,sharedDirectories:true,scope:'shared_operations_workspace',unavailableAreas:['API approvals','Commission and sale confirmation','Incoming email operations']};
  }:null;
  const adminHttp=new SharedAdminHttp({auth:administrators,publicOrigin,configuration,workspace:adminWorkspace});
  const boundary=async(request,response,{json,body})=>{
+  if(await supportHttp.handle(request,response,{json,body}))return true;
   if(await adminHttp.handle(request,response,{json,body}))return true;
   if(await push.handle(request,response,{json,body}))return true;
   const path=new URL(request.url,'http://local').pathname;
@@ -59,5 +63,5 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   if(path.startsWith('/api/')&&!supportedApis.has(path)&&!(google.sharedState===true&&path.startsWith('/api/auth/google/'))){json(response,503,{error:'This endpoint has not completed shared-runtime integration. No legacy storage fallback was used.',code:'shared_route_unavailable'});return true;}
   return false;
  };
- return {adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,supplierHttp,workspace,handlerOptions:{roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
+ return {support,supportHttp,adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,supplierHttp,workspace,handlerOptions:{roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
 }

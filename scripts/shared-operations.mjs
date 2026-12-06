@@ -1,3 +1,4 @@
+import {SharedRetention} from '../backend/src/shared/retention.mjs';
 import {SharedConfiguration} from '../backend/src/shared/configuration.mjs';
 import {SharedAdminAuth} from '../backend/src/shared/admin-auth.mjs';
 import {SharedPush} from '../backend/src/shared/push.mjs';
@@ -23,7 +24,7 @@ let store,mailSender;
 try {
   const { positionals, values } = parseArgs({
       allowPositionals: true,
-      options: { backup: { type: "string" } },
+      options: { backup: { type: "string" }, apply: {type:"boolean",default:false}, "batch-size": {type:"string"} },
     }),
     [command] = positionals;
   if (
@@ -36,12 +37,14 @@ try {
       "notification-worker",
       "account-mail-worker",
       "verify-schema",
+      "cleanup",
       "import-auth",
     ].includes(command)
   )
     throw Error(
-      "Choose schema, verify-schema, import --backup DIR, probe, probe-worker, notification-worker, account-mail-worker, or import-auth --backup DIR.",
+      "Choose schema, verify-schema, cleanup [--apply] [--batch-size 250], import --backup DIR, probe, probe-worker, notification-worker, account-mail-worker, or import-auth --backup DIR.",
     );
+  if(command!=="cleanup"&&(values.apply||values["batch-size"]!==undefined))throw Error("Retention flags require the cleanup command.");
   const connectionString = process.env.AGENTIBE_SHARED_DATABASE_URL;
   let url;
   try {
@@ -61,6 +64,7 @@ try {
             : {}),
         };
   store = new SharedPostgres({ connectionString, ssl });
+  if(command==="cleanup")console.log(JSON.stringify(await new SharedRetention({store}).run({apply:values.apply,batchSize:values["batch-size"]===undefined?250:Number(values["batch-size"])})));
   if (command === "schema") {
     console.log(JSON.stringify(await migrateSharedSchema(store)));
   }

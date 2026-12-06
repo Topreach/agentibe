@@ -175,7 +175,7 @@
     },
     {
       "path": "scripts/shared-operations.mjs",
-      "sha256": "e34a2962efd45bb29beb6f23f1093f993c150847ad92e060c851158d38f3d055"
+      "sha256": "02e83cafff71147c5261fab9e9d44fc808b9b8dcdb2981ef914a8479e4f01149"
     },
     {
       "path": "scripts/validate-live-supplier.mjs",
@@ -311,7 +311,7 @@
     },
     {
       "path": "backend/src/shared/services.mjs",
-      "sha256": "5814b8ceabc700df1095924555587fe449afb75e0920b8f69ea183769662738b"
+      "sha256": "a12d4b1588ffb5be2dd0bb85f70d5096e444109641c3cf9031db764ef1a4459b"
     },
     {
       "path": "backend/integration/run-shared.mjs",
@@ -351,7 +351,7 @@
     },
     {
       "path": "backend/src/shared/configuration.mjs",
-      "sha256": "036d55e3e71819eeff4d8dfbd919fa6edda5ebebb97a41357c9b9b78c85fef4a"
+      "sha256": "cebc431c60b0e9abc1fa0e8471028e3215305387766840236d751933533bff19"
     },
     {
       "path": "backend/src/shared/google-login.mjs",
@@ -363,11 +363,23 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "7595d1ccf276d8a9c751caaedb21c9f281a9d5b3bba9da52952c6d8d16417efd"
+      "sha256": "83b3dac759b28ab2d6c4f0bfab8263745ebccf454163295f569e25df0e59bf59"
     },
     {
       "path": "public/admin-auth-ui.js",
       "sha256": "68fed7345e8ae7fa06e5dae5f8f94c7383d0baa4d5707503a85d91d11de92d80"
+    },
+    {
+      "path": "backend/src/shared/support.mjs",
+      "sha256": "ac15944dfe1eff038766f4910f9b84716dca3b0ca0d8496d200d9e4f14e08011"
+    },
+    {
+      "path": "backend/src/shared/support-http.mjs",
+      "sha256": "a17c76d7597d42c04d7aa166d73368d916e9e873ab49f33ab83616906e40de24"
+    },
+    {
+      "path": "backend/src/shared/retention.mjs",
+      "sha256": "4b0cf4ab6026e6f6a438506e44884abb49452324007c2bfe927d90c1f07cbe9e"
     }
   ],
   "runtime_mutations": false,

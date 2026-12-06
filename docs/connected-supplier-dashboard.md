@@ -787,3 +787,118 @@ configuration-only production release.
 Final checkpoint verification: 600 application tests and 144 PostgreSQL integration tests passed, with no skips in either suite. The PostgreSQL runner removed 25 owned isolated schemas. The source inventory matched 83 approved files. No database DDL or schema fingerprint changed in this phase.
 
 Protocol references checked on 6 December 2026: [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect) for state, nonce and token validation; [Nodemailer SMTP](https://nodemailer.com/smtp) for TLS hostname verification and the distinction between connection verification and message delivery.
+
+### 6 December 2026 — shared support, complaints and temporary-state cleanup
+
+The opt-in shared workspace now connects its support screens to PostgreSQL,
+instead of returning empty operational lists. `SharedSupport` and
+`SharedSupportHttp` handle these routes without falling back to SQLite/JSON:
+
+| Route | Connected behavior |
+| --- | --- |
+| `GET /api/buyer-support` | Private buyer conversations, cursor page and bounded recent purchase choices |
+| `POST /api/buyer-support` | Open a question/complaint or reply to an owned open conversation |
+| `GET /api/admin/inbox?area=support` | Buyer questions and supplier support tickets |
+| `GET /api/admin/inbox?area=complaints` | Buyer supplier reports, including reports before purchase |
+| `GET /api/admin/inbox?area=queries` | Supplier correction requests and supplier responses |
+| `GET /api/admin/inbox?area=audit` | Permission-protected administrative audit pages |
+| `GET /api/admin/directory?role=supplier` or `role=buyer` | Permission-protected account metadata, email cursors and exact-email search |
+| `POST /api/admin/action` | In-app reply, supplier correction request, recorded query resolution and supplier restriction |
+
+Admin pages contain 25 records with server-side next/previous cursors, rather
+than fetching the whole support history. Conversation identity includes the
+channel, tenant and case ID. Writes require request IDs; retries return the
+original result, while reuse for a different action conflicts. Expected revisions
+reject stale replies. Case, audit, command journal and notification enqueue commit
+together. Identity locking prevents an operator-role change from racing a write.
+Auditors may read but cannot reply. Finance operators cannot read support content.
+Each actor may commit at most 120 new support updates per 15-minute database-time
+window; idempotent retries do not consume another update. Requests and messages
+are bounded, and a case is limited to 50 follow-up messages.
+
+Buyers can select a recent purchased supplier or enter its connected HTTPS
+website before purchase. Exact website ownership is resolved through the indexed
+registered-website table; this does not crawl a website or retrieve a global
+supplier directory. Unknown websites are rejected. Optional order links must
+belong to that buyer and the selected supplier. A report without a verified linked
+purchase is explicitly not marked purchase-linked. The purchase chooser contains
+only bounded recent records, and older conversations remain cursor-accessible.
+
+An admin can reply to a supplier ticket or buyer conversation, close a case,
+request a supplier correction, inspect the existing supplier dashboard response
+and record a reasoned resolution. Only the written correction request is shared
+with the supplier: the buyer's private conversation is not forwarded. The
+resolution choices are no breach, warning or correction required. API-approval
+decisions remain separate. A complaint alone is not proof of misconduct or a charge.
+
+The supplier/buyer directories use the existing `(role,email)` unique index for
+25-account cursor pages and exact email lookup. They select account metadata and
+an explicit registration-field allowlist: password hashes, salts, draft tokens,
+private chat and credentials are excluded. Supplier records show participation
+status and current account revision. Buyer records show joined date and email
+verification without invented usage counts.
+
+Authorised owner/operations users may separately suspend or remove supplier
+participation after recent password/MFA proof, an explicit confirmation, a reason
+and an optimistic account revision check. Account status, disabled catalogue
+connections/routing, notification enqueue and audit records commit together.
+Concurrent retries are idempotent; an audit failure rolls the entire restriction
+back. Existing orders, commissions, support records and supplier login remain
+available. Reinstatement is not exposed as a shortcut: it requires a separately
+reviewed approval workflow. No administrative action here charges or withdraws money.
+
+Notifications contain a generic private-workspace prompt, not the conversation
+text. They are enqueued for the existing shared notification workers. Replies
+are available immediately in-app; neither this action nor the browser check sends
+email. Signed incoming email, support-email delivery and full commission/admin
+operations remain separate release work. The shared admin shell still requires
+`adminWorkspaceEnabled: true`; the ordinary startup remains the existing
+single-writer runtime. Its connected navigation now includes supplier/buyer directories, support,
+complaints, queries and audit alongside configuration/security. Unsupported admin operations
+continue to fail closed.
+
+`SharedRetention` adds an explicit cleanup command:
+
+```sh
+node scripts/shared-operations.mjs cleanup --batch-size 250
+node scripts/shared-operations.mjs cleanup --apply --batch-size 250
+```
+
+Use the configured shared PostgreSQL environment and reviewed migrated schema.
+The first command is a dry run. Applying removes at most the configured number
+per allowlisted target (1–1000). Expired sessions, reset/email tokens, mobile
+authorizations, OAuth state and admin challenges/sessions retain a one-day grace
+period after expiry. Expired rate-limit buckets and orphan admin-session-owner
+links are also eligible. Active and malformed-timestamp state is retained.
+Concurrent cleanup skips locked working rows. Counts are bounded per target,
+not a global backlog count; repeat bounded runs through an operator-configured
+scheduler when needed. This change installs no production scheduler.
+
+Cleanup never deletes suppliers, orders, commission entries, support history,
+audit history, idempotency journals, merchant evidence or job histories. Those
+need separately reviewed retention policies. No schema DDL or schema fingerprint
+changed in this phase. Authentication-state cleanup therefore does not establish
+a complete data-retention policy or prove million-request throughput.
+
+Browser acceptance used synthetic buyer/supplier/admin accounts in an owned
+isolated schema and a fresh Edge profile. It exercised website-based complaint
+creation, admin reply, supplier correction request and buyer reply visibility.
+The browser also checked supplier email lookup, supplier suspension and the buyer
+directory. Desktop and 390px mobile screenshots were inspected; the mobile document fit the
+viewport. There were no JavaScript errors or failed HTTP requests, and no emails
+or real provider requests were sent. Integration tests additionally cover two
+database pools, tenant isolation, purchase ownership, duplicate requests,
+concurrent reply conflicts, atomic audit rollback, shared rate limiting,
+metadata-only directories, recent MFA for restrictions and atomic routing shutdown.
+Cleanup tests cover dry runs, bounded competing workers, locked-state isolation
+and preservation of real typed order records and business documents.
+
+The remaining engineering scope is still material: API publishing actions,
+commission/merchant workers,
+signed incoming email, remaining installer/research consumers, reviewed historical
+migration/reconciliation and guarded startup/cutover. Full authenticated load and
+database-failover acceptance plus real supplier/provider/device/store-release
+validation remain required. This checkpoint is not configuration-only and is not
+production-release approval. No GitHub push or Ubuntu changes were performed.
+
+Checkpoint verification: 600 application tests and 161 PostgreSQL integration tests passed, with zero failures or skips. The complete PostgreSQL runner cleaned 27 owned isolated schemas. A final focused 13-test support run also passed, including malformed/oversized JSON and a 3,000-character multilingual message. The reviewed source inventory contains 86 files. No live supplier, payment provider, email service or device acceptance was performed.
