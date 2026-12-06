@@ -3,17 +3,17 @@ import {validateSupplierRegistration} from '../supplier-registration.mjs';
 import {websiteIdentity} from '../website-identity.mjs';
 import {createHash} from 'node:crypto';
 import {SharedNotifications} from './notifications.mjs';
-import {requestOrigin} from '../request-origin.mjs';
+import {requestOrigin,secureRequest} from '../request-origin.mjs';
 import {cookieValue,roleCookie} from '../role-access.mjs';
 import {publicStorageError} from '../storage-errors.mjs';
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
-const routes=new Set(['/api/supplier-finance','/api/supplier-forgot-password','/api/supplier-reset-password','/api/supplier-email-verification','/api/supplier-signup','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session','/api/supplier-login','/api/supplier-logout','/api/supplier-change-password']);
+const routes=new Set(['/api/supplier-dashboard','/api/supplier-finance','/api/supplier-forgot-password','/api/supplier-reset-password','/api/supplier-email-verification','/api/supplier-signup','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session','/api/supplier-login','/api/supplier-logout','/api/supplier-change-password']);
 // Explicit opt-in bridge: no implicit SQLite/JSON fallback after a shared
 // request fails. Supplier identity always comes from the supplier session.
 export class SharedSupplierHttp {
- constructor({auth,drafts,enquiries,quotations,accountMail=null,accounts=null}){
+ constructor({auth,drafts,enquiries,quotations,accountMail=null,accounts=null,workspace=null}){
   if(auth?.role!=='supplier'||!drafts||!enquiries||!quotations)throw Error('Complete shared supplier dependencies required.');
-  Object.assign(this,{auth,drafts,enquiries,quotations,accountMail,accounts});this.notifications=new SharedNotifications(auth.store);
+  Object.assign(this,{auth,drafts,enquiries,quotations,accountMail,accounts,workspace});this.notifications=new SharedNotifications(auth.store);
  }
  async ownedDraft(user){
   const draft=await this.drafts.readOwned(user.draft_token,user.id);
@@ -29,7 +29,7 @@ export class SharedSupplierHttp {
   const url=new URL(request.url,'http://local'),path=url.pathname;if(!routes.has(path))return false;
   try{
    if(request.headers['sec-fetch-site']==='cross-site'||request.headers.origin&&request.headers.origin!==requestOrigin(request))throw fail('Same-origin request required.',403);
-   const get=['/api/supplier-finance','/api/supplier-email-verification','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session'].includes(path);
+   const get=['/api/supplier-dashboard','/api/supplier-finance','/api/supplier-email-verification','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session'].includes(path);
    if(request.method!=='POST'&&!(get&&request.method==='GET'))throw fail('Use the supported supplier account method.',405);
    if(path==='/api/supplier-session'&&request.method!=='GET')throw fail('Use GET.',405);
    if(request.method==='POST'&&!request.headers['content-type']?.startsWith('application/json'))throw fail('JSON content type required.',415);
@@ -96,6 +96,18 @@ export class SharedSupplierHttp {
     const result=await this.auth.changePassword(user.id,input.currentPassword,input.newPassword);
     json(response,200,{result},{'Set-Cookie':roleCookie('agentibe_supplier_session','',request,0)});return true;
    }
+   if(path==='/api/supplier-dashboard'){
+    if(!this.workspace)throw fail('Shared supplier dashboard is not configured.',503);
+    if(request.method==='GET'){json(response,200,await this.workspace.view(user,url.searchParams,token));return true;}
+    const input=await body(request,16384);if(!input||Array.isArray(input)||typeof input!=='object')throw fail('A dashboard action object is required.');
+    if(input.action==='password_change'){
+     if(input.newPassword!==input.confirmPassword)throw fail('New passwords must match.');
+     const result=await this.auth.changePassword(user.id,input.currentPassword,input.newPassword);
+     json(response,200,{result},{'Set-Cookie':roleCookie('agentibe_supplier_session','',request,0)});return true;
+    }
+    if(['credential_save','credential_revoke'].includes(input.action)&&!secureRequest(request)&&!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request.socket?.remoteAddress))throw fail('Use HTTPS to manage API credentials.',403);
+    json(response,200,{result:await this.workspace.act(user,input)});return true;
+   }
    if(path==='/api/supplier-finance'){
     if(!this.accounts)throw fail('Shared supplier finance is not configured.',503);
     if(request.method!=='GET')throw fail('Use GET for financial records.',405);
@@ -127,7 +139,7 @@ export class SharedSupplierHttp {
     const quotations=await this.quotations.forSupplier(user.id,page.enquiries.map(row=>row.id),actor);
     json(response,200,{...page,quotations,scope:{websiteId,supplierOwned:true}});return true;
    }
-   const input=await body(request,16384);let result;
+   const input=await body(request,16384);if(this.workspace){json(response,200,{result:await this.workspace.act(user,input)});return true;}let result;
    // Account/website identifiers supplied by the browser are never authority.
    if(input.action==='enquiry_reply')result=await this.enquiries.supplierReply(user.id,input,actor);
    else if(input.action==='quote_draft')result=await this.quotations.saveDraft(user.id,input,actor);

@@ -259,7 +259,7 @@
     },
     {
       "path": "backend/src/shared/credentials.mjs",
-      "sha256": "71db8895fc8336b59cc5fa64334077b74299953b3696b6f5e1d593a2b2b3466f"
+      "sha256": "133067508b2c7539b24e16c4e4e8e2c124e43798f70364f93e6b50d392193184"
     },
     {
       "path": "backend/src/onboarding-store.mjs",
@@ -275,11 +275,11 @@
     },
     {
       "path": "backend/src/shared/quotations.mjs",
-      "sha256": "3952670b3bfe450e8049562f943c0b1925e16a548afb9f15a4c4e63ab32c59fe"
+      "sha256": "0d6f86c3f6e6d65b143860d9df576ed57d1617ebdd164666002b063e68d54440"
     },
     {
       "path": "public/app.js",
-      "sha256": "23264dc47ff04a01ca7399059a930d3fa874f751a12c923c315e6f95689eaddf"
+      "sha256": "adb80b3551d8af57a08b27685db66ffee9cbe9f194c7b9dad691ffa01d9cef3a"
     },
     {
       "path": "public/buyer-chat.js",
@@ -287,11 +287,11 @@
     },
     {
       "path": "backend/src/shared/supplier-http.mjs",
-      "sha256": "84261dc073bc13f7a5c22baa430124593fc35ce7abbb4035e08c996ed8bbcae6"
+      "sha256": "052da05c98f685718875b2f2808a9c41cd7d7198f16e997a6a5506be7feff292"
     },
     {
       "path": "public/supplier-growth.js",
-      "sha256": "3e99c419f755adf68d115074a417f0633d8e79c2d813eeea332f8ff626477f2f"
+      "sha256": "028e607b089b6f5d5e357b9bddacb93382a631418cde4830d3660962f76fdad7"
     },
     {
       "path": "backend/src/shared/schema.mjs",
@@ -311,11 +311,23 @@
     },
     {
       "path": "backend/src/shared/services.mjs",
-      "sha256": "405cc985c1e5d06968848df08db6378f42fc5cbccd773acb2afb7572788ab115"
+      "sha256": "44d9285109f039bdad1b1587b7ce42e9a33a86cdfc79b13cd8c6af7ddc7dcf54"
     },
     {
       "path": "backend/integration/run-shared.mjs",
       "sha256": "f22042da7bb384b269629abc2285eaeaf528472f65310ef654c60a9f8116bdb8"
+    },
+    {
+      "path": "backend/src/shared/dashboard.mjs",
+      "sha256": "d979844933b03734d16d845307e347cff20f263f87e12bfb47c2355da569164d"
+    },
+    {
+      "path": "public/supplier-connection-wizard.js",
+      "sha256": "95e804931d14cd1f39f4b42772063d564e19afaef9133f198f02f54f6b7eeaaa"
+    },
+    {
+      "path": "public/supplier-dashboard.js",
+      "sha256": "a557620eb45c5f5f8f3c712764294c451064c20f6aa96c102db82ec2a1d7c7b1"
     }
   ],
   "runtime_mutations": false,

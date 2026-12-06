@@ -32,6 +32,8 @@ test('two separate Node application processes share buyer/supplier state and sur
   const lost=once(first.process,'exit');first.process.kill('SIGKILL');await lost;
   const restored=await post(second.origin,'/api/offer-details',{offerToken:offer.offerToken},cookie);assert.equal(restored.status,200);assert.equal((await restored.json()).identity.supplierId,f.id);
   const history=await fetch(second.origin+'/api/buyer-enquiries',{headers:{Cookie:cookie}});assert.equal(history.status,200);assert.equal((await history.json()).enquiries[0].messages.at(-1).message,'The chair is available.');
+  const dashboard=await fetch(second.origin+'/api/supplier-dashboard',{headers:{Cookie:supplierCookie}});assert.equal(dashboard.status,200);const workspace=await dashboard.json();assert.equal(workspace.storage,'postgres');assert.equal(workspace.enquiries[0].id,id);
+  assert.equal((await fetch(second.origin+'/api/supplier-registration-terms')).status,200);
   const unsupported=await fetch(second.origin+'/api/admin/dashboard');assert.equal(unsupported.status,503);assert.equal((await unsupported.json()).code,'shared_route_unavailable');
   assert.equal((await fetch(second.origin+'/admin')).status,503);
   const denied=await fetch(second.origin+'/supplier/dashboard',{redirect:'manual'});assert.equal(denied.status,303);

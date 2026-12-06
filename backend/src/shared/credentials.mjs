@@ -132,7 +132,7 @@ export class SharedCredentials {
     websiteId,
     secret,
     actor,
-    { expectedVersion = null } = {},
+    { expectedVersion = null, client = this.store.pool } = {},
   ) {
     this.authorize(supplierId, actor);
     identity(websiteId);
@@ -150,7 +150,7 @@ export class SharedCredentials {
       sealed = this.encrypt(secret, row);
     const result =
       expectedVersion === null
-        ? await this.store.pool.query(
+        ? await client.query(
             "INSERT INTO agentibe_supplier_credentials(supplier_id,website_id,version,kid,iv,tag,cipher) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING RETURNING version,kid,updated_at",
             [
               supplierId,
@@ -162,7 +162,7 @@ export class SharedCredentials {
               sealed.cipher,
             ],
           )
-        : await this.store.pool.query(
+        : await client.query(
             "UPDATE agentibe_supplier_credentials SET version=$3,kid=$4,iv=$5,tag=$6,cipher=$7,updated_at=clock_timestamp(),rewrapped_at=NULL WHERE supplier_id=$1 AND website_id=$2 AND version=$8 RETURNING version,kid,updated_at",
             [
               supplierId,
@@ -207,18 +207,18 @@ export class SharedCredentials {
       );
     return row?.kid ? this.decrypt(row) : null;
   }
-  async revoke(supplierId, websiteId, actor, { expectedVersion = null } = {}) {
+  async revoke(supplierId, websiteId, actor, { expectedVersion = null, client = this.store.pool } = {}) {
     this.authorize(supplierId, actor);
     identity(websiteId);
     versionOf(expectedVersion);
     const version = randomUUID();
     const result =
       expectedVersion === null
-        ? await this.store.pool.query(
+        ? await client.query(
             "INSERT INTO agentibe_supplier_credentials(supplier_id,website_id,version,kid,iv,tag,cipher) VALUES($1,$2,$3,NULL,''::bytea,''::bytea,''::bytea) ON CONFLICT DO NOTHING RETURNING version,kid,updated_at",
             [supplierId, websiteId, version],
           )
-        : await this.store.pool.query(
+        : await client.query(
             "UPDATE agentibe_supplier_credentials SET version=$3,kid=NULL,iv=''::bytea,tag=''::bytea,cipher=''::bytea,updated_at=clock_timestamp(),rewrapped_at=NULL WHERE supplier_id=$1 AND website_id=$2 AND version=$4 RETURNING version,kid,updated_at",
             [supplierId, websiteId, version, expectedVersion],
           );

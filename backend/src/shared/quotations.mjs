@@ -36,10 +36,11 @@ export class SharedQuotations {
     try{const sealed=quote.handoff,key=this.keys.get(sealed.kid);if(!key)throw Error();const decipher=createDecipheriv('aes-256-gcm',key,Buffer.from(sealed.iv,'hex'));decipher.setAAD(Buffer.from(JSON.stringify(['agentibe-quote-handoff/1',supplierId,buyerId,quote.id,quote.version,sealed.kid])));decipher.setAuthTag(Buffer.from(sealed.tag,'hex'));return Buffer.concat([decipher.update(Buffer.from(sealed.cipher,'hex')),decipher.final()]).toString('utf8');}
     catch{throw fail('Quotation checkout is unavailable. Check the configured encryption key ring.',503);}
   }
-  async saveDraft(supplierId,input,actor){
+  async saveDraft(supplierId,input,actor,{client:transactionClient=null}={}){
     this.owner(supplierId,actor);uuid(input.enquiryId);
     if(!Number.isSafeInteger(input.amountMinor)||input.amountMinor<0||! /^[A-Z]{3}$/.test(input.currency||'')||typeof input.terms!=='string'||!input.terms.trim()||input.terms.length>3000||typeof input.validUntil!=='string'||!Number.isFinite(Date.parse(input.validUntil)))throw fail('Enter a subtotal, currency, scope and quotation expiry.');
-    return this.store.transaction(async client=>{
+    const transact=transactionClient?operation=>operation(transactionClient):this.store.transaction.bind(this.store);
+    return transact(async client=>{
       const enquiry=(await client.query('SELECT * FROM agentibe_enquiries WHERE id=$1 AND supplier_id=$2',[input.enquiryId,supplierId])).rows[0];
       if(!enquiry?.data?.connectionId||!enquiry.data.offerSnapshot)throw fail('Quotation requires a linked buyer enquiry.',404);
       const now=(await client.query('SELECT clock_timestamp() AS now')).rows[0].now;

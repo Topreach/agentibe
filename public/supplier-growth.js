@@ -228,12 +228,14 @@ function mountSupplierGrowth(target, data) {
       socialProfiles[input.name] = input.value;
     try {
       const enabled = form.elements.monthlyAdvice.checked;
-      await api("/api/supplier-dashboard", {
+      const result=await api("/api/supplier-dashboard", dashboardCommandInput(form,{
         action: "growth_preferences",
         socialProfiles,
         monthlyAdvice: enabled,
         confirmAI: enabled,
-      });
+        expectedRevision:data.growth.preferences?.revision??'0',
+      }));
+      if(result.result?.revision)data.growth.preferences.revision=result.result.revision;
       if (!root.isConnected) return;
       savedAdvice = enabled;
       adviceState();

@@ -468,3 +468,50 @@ load/database-failover and real supplier/provider/device acceptance must follow.
 No Ubuntu deployment, GitHub push, live supplier activation or charge was made.
 
 Final verification: 593 application regression tests, 86 PostgreSQL integration tests and 20 contract checks passed with no skips. Cross-language PHP checks ran with the bundled PHP runtime. The test runner cleaned all 18 owned test schemas. Admission uses independently claimable SKIP LOCKED slots with eligibility, expiry and the fencing token on the same row; repeated simultaneous bursts prove that slots fill without stale-snapshot conflicts. The reviewed inventory contains 70 files. This remains a local checkpoint with the production cutover gates above unfinished.
+
+
+### 6 December 2026 — shared supplier dashboard core HTTP/UI bridge
+
+The opt-in shared composition now supplies `/api/supplier-dashboard` from
+PostgreSQL through `SharedDashboard`. Existing dashboard consumers receive bounded
+pages, exact account-wide/scoped aggregates, website connection/test/publication
+state, sessions, notifications, enquiries and quotations. Website filters run
+before pagination; company support, invoices and preferences remain company-wide.
+The public registration-terms route is explicitly allowed; unported private API
+routes still fail closed without a legacy storage fallback.
+
+Support cases/replies, supplier responses to admin queries, notification reads,
+preferences, quotation drafts/sending/withdrawal, supplier-reported fulfilment,
+moderated review responses, commission/billing consent, API-use permission,
+credential rotation/revocation, catalogue tests and review requests have shared
+handlers. Retry identifiers prevent duplicate ordinary writes across nodes;
+edited requests cannot reuse an earlier identifier. Preferences and credential
+changes reject stale versions. Credential changes and their notification job
+commit together; quotation drafts and retry receipts also commit together.
+Passwords and credential plaintext never enter the retry journal. Revocation is
+available even after website configuration becomes invalid.
+
+Supplier-reported completion does not verify order completion or unlock reviews.
+A review response remains pending moderation. A passed catalogue test and a
+request for review do not activate live buyer search. Commission acceptance does
+not collect money. No schema change was required for this checkpoint.
+
+Verification: all 593 existing application tests passed, plus the new browser
+command retry test passed separately (594 total application cases). All 92
+isolated PostgreSQL integration tests passed, with all 19 owned schemas cleaned;
+the updated separate-process dashboard/recovery and registration tests also
+passed after the final route change. All 20 cross-language contract checks passed,
+with no skipped tests. A local headless Edge check logged in and visited all nine
+supplier tabs, submitted a support request, saved preferences and navigated the
+mobile menu without JavaScript errors. Billing and push controls returned the
+expected explicit 503 responses, so this is not whole-dashboard acceptance.
+The approved source inventory now covers 73 files.
+
+Remaining shared-runtime ports include new website assessment/setup and installer
+actions, advanced business-research workers, automatic billing and push controls,
+and private admin consumers/configuration/actions. The production entrypoint still
+uses the existing single-writer runtime by default. Historical data migration and
+reconciliation, verified merchant-event and collection workers, full load/database
+failover testing and real supplier/provider/device acceptance remain required.
+This checkpoint was local: no GitHub push, server deployment, live activation,
+payment collection, real email delivery or physical-phone update was performed.
