@@ -1,3 +1,5 @@
+import {SharedAdminAuth} from './admin-auth.mjs';
+import {SharedAdminHttp} from './admin-http.mjs';
 import {SharedPush} from './push.mjs';
 import {SharedDashboard} from './dashboard.mjs';
 import {requireSharedSchema} from './schema.mjs';
@@ -15,7 +17,7 @@ import {SharedSupplierHttp} from './supplier-http.mjs';
 const supportedApis=new Set(['/api/supplier-registration-terms','/api/auth/config','/api/buyer-session','/api/buyer-signup','/api/buyer-login','/api/buyer-logout','/api/buyer-history','/api/search','/api/handoff','/api/offer-details','/api/offer-image','/api/offer-question','/api/buyer-focus','/api/buyer-followup','/api/buyer-enquiries','/api/buyer-orders','/api/mobile-access','/api/runtime']);
 /** Explicit shared composition root. Incomplete routes must never silently
  * fall back to another identity store, a process-local vault or a JSON ledger. */
-export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,publicOrigin,http,driverFactory,verifyAttribution=null,mailSender=null,mailEnabled=false,googleService=null,pushEnv=process.env,pushSend,pushKeyRing=keyRing}){
+export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,publicOrigin,http,driverFactory,verifyAttribution=null,mailSender=null,mailEnabled=false,googleService=null,pushEnv=process.env,pushSend,pushKeyRing=keyRing,adminKeyRing=keyRing}){
  await requireSharedSchema(store);
  const accounts=new SharedAccounts({store}),drafts=new SharedOnboarding({store});
  const buyers=new SharedAuth({store,role:'buyer'}),suppliers=new SharedAuth({store,role:'supplier',onRegistered:async(user,{client})=>{
@@ -29,7 +31,9 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const supplierHttp=new SharedSupplierHttp({auth:suppliers,drafts,enquiries,quotations,accountMail,accounts,workspace}),mobile=new SharedMobileAccess({store,buyers,suppliers});
  const google=googleService||{config:async()=>({configured:false}),begin:async()=>{throw Error('Google sign-in is not configured.');},complete:async()=>{throw Error('Google sign-in is not configured.');}};
  const push=new SharedPush({store,buyers,suppliers,keyRing:pushKeyRing,env:pushEnv,...(pushSend?{send:pushSend}:{})});
+ const administrators=new SharedAdminAuth({store,keyRing:adminKeyRing}),adminHttp=new SharedAdminHttp({auth:administrators,publicOrigin});
  const boundary=async(request,response,{json,body})=>{
+  if(await adminHttp.handle(request,response,{json,body}))return true;
   if(await push.handle(request,response,{json,body}))return true;
   const path=new URL(request.url,'http://local').pathname;
   if(path==='/health/ready'){
@@ -40,5 +44,5 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   if(path.startsWith('/api/')&&!supportedApis.has(path)&&!(googleService?.sharedState===true&&path.startsWith('/api/auth/google/'))){json(response,503,{error:'This endpoint has not completed shared-runtime integration. No legacy storage fallback was used.',code:'shared_route_unavailable'});return true;}
   return false;
  };
- return {push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,supplierHttp,workspace,handlerOptions:{buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
+ return {administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,supplierHttp,workspace,handlerOptions:{buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
 }

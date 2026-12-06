@@ -9,7 +9,10 @@ const store=new SharedPostgres({connectionString:url.href}),root=fileURLToPath(n
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{stopping=true;child?.kill('SIGTERM');});
 let total=0,passed=0,failed=0,skipped=0,cleaned=0;
 try{
- const files=(await readdir(new URL('./',import.meta.url))).filter(name=>/^shared-.*\.test\.mjs$/.test(name)).sort();
+ const requested=process.argv.slice(2);
+ if(new Set(requested).size!==requested.length||requested.some(name=>!/^shared-[-a-z0-9]+\.test\.mjs$/.test(name)))throw Error('Choose unique shared integration test filenames.');
+ const available=(await readdir(new URL('./',import.meta.url))).filter(name=>/^shared-.*\.test\.mjs$/.test(name)).sort();
+ const files=requested.length?available.filter(name=>requested.includes(name)):available;if(requested.some(name=>!files.includes(name)))throw Error('Unknown shared integration test file.');
  for(const file of files){
   if(stopping)throw Error('Shared tests interrupted.');
   const name='agentibe_test_run_'+randomUUID().replaceAll('-','');if(!/^agentibe_test_run_[a-f0-9]{32}$/.test(name))throw Error('Invalid test schema.');

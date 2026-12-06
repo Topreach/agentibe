@@ -311,11 +311,11 @@
     },
     {
       "path": "backend/src/shared/services.mjs",
-      "sha256": "147facbda82c0844971679967292f509b36695709cbcf5bc6e455beb48cecdcf"
+      "sha256": "f5eb1a64a3f478de9ff755a9ed46facf2784193145d8a8dcba53fe136b85009d"
     },
     {
       "path": "backend/integration/run-shared.mjs",
-      "sha256": "f22042da7bb384b269629abc2285eaeaf528472f65310ef654c60a9f8116bdb8"
+      "sha256": "e16831e0a33185993e89005e279efeed99d7c07639c27be51fcec85e04bb8e4b"
     },
     {
       "path": "backend/src/shared/dashboard.mjs",
@@ -336,6 +336,18 @@
     {
       "path": "backend/src/shared/push.mjs",
       "sha256": "fdad4cf7e9d2960f203cb38e76fff67a6d98b2acec2922d37df9075408ab1bef"
+    },
+    {
+      "path": "backend/src/shared/admin-auth.mjs",
+      "sha256": "abea63b532286276e474c2c3c0a4e6175255ad71a9dfd6300d1e652808b649ec"
+    },
+    {
+      "path": "backend/src/shared/admin-http.mjs",
+      "sha256": "00089c1fa74d345c6cee10eb73216632719d716c8b364791f8ca20b49387e1e1"
+    },
+    {
+      "path": "scripts/shared-admin-account.mjs",
+      "sha256": "ef5b6f6ee7c7da084def40d08be56eb9a631d8bf3607b24f441f6c4f2abaf232"
     }
   ],
   "runtime_mutations": false,

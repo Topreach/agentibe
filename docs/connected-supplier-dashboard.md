@@ -629,3 +629,68 @@ real email or commission collection occurred. Shared admin/configuration,
 remaining research/installer/billing routes, merchant verification/collection
 workers, migration/reconciliation and full load/failover/device acceptance remain
 release gates. This checkpoint is not a configuration-only production release.
+
+
+### 6 December 2026 — shared private administrator account security
+
+The opt-in shared factory now includes `SharedAdminAuth` and its account/security
+HTTP bridge. Administrator identities, challenges, sessions, recovery-code digests
+and security audit records use PostgreSQL shared documents, separately from buyer
+and supplier identities. Buyer/supplier cookies and Google identities cannot grant
+admin access. Public administrator registration is unavailable.
+
+Passwords use the existing scrypt work parameters and a shared two-slot admission
+limit. Password/address and factor attempts are counted durably. Every new
+administrator must enroll an authenticator after password verification; setup QR
+images are generated locally. Enrollment secrets and persistent authenticator
+secrets are AES-256-GCM encrypted with distinct purpose/identity binding and key
+IDs. Login challenges expire after five minutes, allow five failed factor attempts
+and are consumed transactionally. TOTP counters prevent replay across nodes;
+recovery codes are stored only as digests and consumed once under an identity lock.
+
+Shared sessions expire after 30 minutes without authenticated activity and eight
+hours at most. Password changes and operator status/role changes invalidate old
+sessions and challenges through account-version changes. Reauthentication is
+required for protected changes. Recovery-code rotation, sign-out-other-sessions,
+bounded active-session listing and owner-managed operator changes are available.
+Concurrent operator changes preserve a last active owner; stale edits reject.
+Malformed expiry state fails closed. Sensitive HTTP responses use Secure,
+HttpOnly, SameSite=Strict cookies and the existing no-store response policy;
+session bearer tokens never appear in JSON responses.
+
+The trusted interactive provisioning command is
+`node scripts/shared-admin-account.mjs admin@example.com --role=operations`.
+It requires the existing reviewed shared schema, `AGENTIBE_SHARED_DATABASE_URL`,
+the private `AGENTIBE_SHARED_ADMIN_KEYRING_FILE`, and verified TLS/optional
+`AGENTIBE_SHARED_CA_FILE` for a remote PostgreSQL connection. Use the same admin
+key ring as the factory’s `adminKeyRing` option. It prompts twice with hidden input,
+refuses piped passwords and never puts the password into a command argument or
+environment variable. The first identity becomes an owner; no login session is
+issued by provisioning. This command does not enable the still-gated admin GUI.
+Existing legacy administrator records are not automatically imported.
+
+Verification: all 595 application tests passed with no skips. The full isolated
+PostgreSQL suite passed 123 tests and cleaned all 23 owned schemas; the final
+focused admin suite passed all 13 tests after additional malformed-state and
+authorization-lock checks (125 distinct integration cases now exist). These
+checks cover competing provisioning/recovery use, MFA and challenge replay,
+durable failed attempts, idle/absolute/version revocation, account-role boundaries,
+password and recovery-code changes, current/other sessions, stale edits,
+last-owner retention, secure HTTP cookies and HTTPS/same-origin enforcement.
+A separate application test verifies that provisioning rejects piped credentials.
+The isolated test runner now accepts exact test filenames while retaining fresh
+owned schemas and cleanup, so focused reruns do not reuse historical fixtures.
+The approved source inventory covers 78 files. No DDL/schema-version change was
+needed for these document-backed records.
+
+This completes the shared administrator account/security bridge, not the whole
+shared admin workspace. `/admin` and `/api/admin/dashboard` remain gated; settings,
+SMTP/email templates and provider consumers, admin support/finance read models,
+remaining research/installer/billing routes and operational workers still need
+integration. Authenticator replacement keeps the existing factor active until the new one is
+confirmed, then revokes old sessions and recovery codes. Admin email recovery
+remains unported. Full migration/reconciliation, deployment startup and
+load/failover/provider/device acceptance also remain release requirements.
+Default application startup remains the single-writer runtime. No GitHub push,
+Ubuntu update, real administrator creation, email, charge or supplier activation
+was performed. This remains a local checkpoint, not a configuration-only release.
