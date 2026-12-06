@@ -1,3 +1,4 @@
+import {SharedPush} from '../backend/src/shared/push.mjs';
 import {SharedAccountMail} from '../backend/src/shared/account-mail.mjs';
 import {readSharedKeyRing,createSharedSmtpSender} from '../backend/src/shared/mail-configuration.mjs';
 import {requireSharedSchema} from '../backend/src/shared/schema.mjs';
@@ -98,15 +99,22 @@ try {
     const stop = new AbortController();
     for (const signal of ["SIGINT", "SIGTERM"])
       process.once(signal, () => stop.abort());
+    let push=null;
+    if(command==='notification-worker'&&process.env.AGENTIBE_PUSH_ENABLED==='true'){
+      await requireSharedSchema(store);
+      push=new SharedPush({store,buyers:new SharedAuth({store,role:'buyer'}),suppliers:new SharedAuth({store,role:'supplier'}),keyRing:await readSharedKeyRing(process.env.AGENTIBE_SHARED_PUSH_KEYRING_FILE)});
+      if(!push.enabled)throw Error('Valid push configuration is required before starting enabled delivery.');
+    }
     const worker = new SharedWorker({
       store,
       concurrency: Number(process.env.AGENTIBE_WORKER_CONCURRENCY || 4),
       handlers:
         command === "notification-worker"
           ? {
-              supplier_notification: new SharedNotifications(store).handler(),
+              supplier_notification: new SharedNotifications(store,{onDelivery:push?push.enqueue.bind(push):null}).handler(),
+              ...(push?{web_push_delivery:push.handler()}:{}),
               buyer_notification: new SharedNotifications(store, {
-                role: "buyer",
+                role: "buyer",onDelivery:push?push.enqueue.bind(push):null,
               }).handler(),
             }
           : {
@@ -131,7 +139,7 @@ try {
         workerStarted: true,
         queues:
           command === "notification-worker"
-            ? ["supplier_notification", "buyer_notification"]
+            ? ["supplier_notification", "buyer_notification",...(push?["web_push_delivery"]:[])]
             : ["system_probe"],
         businessHandlersConnected: command === "notification-worker",
         applicationEventProducersConnected: false,

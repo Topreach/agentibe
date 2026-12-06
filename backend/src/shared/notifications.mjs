@@ -12,9 +12,9 @@ const text = (value, max) => {
   return value.trim();
 };
 export class SharedNotifications {
-  constructor(store, { role = "supplier" } = {}) {
+  constructor(store, { role = "supplier", onDelivery = null } = {}) {
     if (!["buyer", "supplier"].includes(role)) throw invalid();
-    this.store = store;
+    this.store = store;this.onDelivery=onDelivery;
     this.queue = role + "_notification";
   }
   async schedule(tenantId, requestId, input, { client } = {}) {
@@ -62,6 +62,7 @@ export class SharedNotifications {
       },
       { client },
     );
+    if(this.onDelivery)await this.onDelivery(client,job);
     return { notificationId: id };
   }
   async page(tenantId, options) {

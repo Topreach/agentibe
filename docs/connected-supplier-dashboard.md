@@ -568,3 +568,64 @@ supplier/provider/device acceptance remain required. Default startup continues
 to use the existing single-writer runtime. This is a local development checkpoint,
 not a configuration-only release: no GitHub push, Ubuntu change, real email,
 live supplier activation or charge was made.
+
+
+### 6 December 2026 — shared browser notification subscriptions and delivery
+
+The opt-in shared composition now handles `/api/role-push` for Buyer Bot and
+Seller Bot. An authenticated user receives normal enabled/configuration-required
+status instead of the previous unsupported-route response. Role selection never
+accepts the other role’s session or an admin role. POST operations enforce the
+same-origin/JSON boundary and a shared per-account request limit.
+
+Subscriptions are stored in existing shared-document tables, encrypted with
+AES-256-GCM and bound to the role, user, endpoint digest and encryption-key ID.
+A separately locked endpoint claim prevents silent account/role takeover.
+Owner locks enforce the ten-device cap across processes. Provider endpoints and
+subscription keys pass the existing allowlist validator. No schema change was
+required. Unsubscribe remains available when delivery is disabled.
+
+The dedicated `shared:notifications` worker can now commit bounded per-device
+push jobs with an in-app notification. Both writes and notification-job completion
+roll back if scheduling fails. Delivery rechecks the subscription revision and
+current shared session before contacting the provider. Logout, password-change
+session revocation, unsubscribe and re-enablement suppress stale queued deliveries.
+Provider 404/410 responses remove only the matching old revision, preserving a
+newly re-enabled device. Retryable provider failures stay in the leased worker
+retry/dead-letter workflow. Receipts and provider payloads contain generic activity
+information, not buyer chat, quotation or order details.
+
+Configuration: use the same push encryption key ring in the shared web factory’s
+`pushKeyRing` option and the worker’s private `AGENTIBE_SHARED_PUSH_KEYRING_FILE`.
+The file follows the existing restricted key-ring format. Set
+`AGENTIBE_PUSH_ENABLED=true`, `AGENTIBE_VAPID_SUBJECT`,
+`AGENTIBE_VAPID_PUBLIC_KEY` and `AGENTIBE_VAPID_PRIVATE_KEY` consistently on web
+and notification-worker processes. Enabled workers refuse invalid configuration;
+otherwise the existing in-app notification path continues without push delivery.
+Default application startup remains the existing single-writer runtime; these
+shared configuration instructions do not enable a production runtime cutover.
+
+Web Push is an external side effect with at-least-once retry semantics, not an
+exactly-once guarantee. The service worker’s generic notification tag coalesces
+alerts. Revocation is checked before sending; a request already in flight cannot
+be recalled. Actual browser/OS delivery and permission behavior require device
+acceptance. This change does not implement native FCM/APNs notifications.
+
+Verification: 594 application tests passed with no skips. The full isolated
+PostgreSQL run passed 111 tests and cleaned all 21 owned schemas; the final focused
+push suite passed all 10 cases, including the subsequently added supplier-role
+case (112 distinct integration cases now exist). Tests cover encrypted storage,
+cross-node endpoint ownership and device caps, missing consent/configuration,
+provider expiry, revision races, session suppression, atomic outbox rollback and
+the authenticated HTTP boundary. A real local headless Edge run again visited
+all nine dashboard sections, saved support/preferences and exercised mobile
+navigation without JavaScript errors. Push controls no longer returned 503;
+the unported supplier billing controls still did. Inventory covers 75 files.
+
+The prior temporary website-setup database was stopped successfully at the start
+of this stage. No actual push provider was contacted: tests injected a fake sender.
+No GitHub push, Ubuntu deployment, real-device update, live supplier activation,
+real email or commission collection occurred. Shared admin/configuration,
+remaining research/installer/billing routes, merchant verification/collection
+workers, migration/reconciliation and full load/failover/device acceptance remain
+release gates. This checkpoint is not a configuration-only production release.
