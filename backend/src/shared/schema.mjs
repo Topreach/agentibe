@@ -11,7 +11,7 @@ import {COMMERCE_SCHEMA} from './commerce.mjs';
 import {ENQUIRY_SCHEMA} from './enquiries.mjs';
 import {QUOTATION_SCHEMA} from './quotations.mjs';
 import {MOBILE_SCHEMA} from './mobile-access.mjs';
-export const SHARED_SCHEMA_VERSION=2;
+export const SHARED_SCHEMA_VERSION=3;
 const schemas=[SHARED_SCHEMA,AUTH_SCHEMA,ACCOUNT_MAIL_SCHEMA,ACCOUNTS_SCHEMA,ONBOARDING_SCHEMA,CREDENTIAL_SCHEMA,ADMISSION_SCHEMA,REGISTRY_SCHEMA,COMMERCE_SCHEMA,ENQUIRY_SCHEMA,QUOTATION_SCHEMA,MOBILE_SCHEMA];
 export const SHARED_SCHEMA_FINGERPRINT=createHash('sha256').update(schemas.map(sql=>sql.replaceAll('\r\n','\n')).join('\n')).digest('hex');
 const fail=()=>Object.assign(Error('Shared schema is missing or incompatible. Run the reviewed schema migration before starting this release.'),{status:503,code:'shared_schema_required'});
@@ -41,7 +41,7 @@ export async function requireSharedSchema(store){
   const row=(await store.pool.query('SELECT version,fingerprint FROM agentibe_schema_migrations ORDER BY version DESC LIMIT 1')).rows[0];
   if(row?.version!==SHARED_SCHEMA_VERSION||row.fingerprint!==SHARED_SCHEMA_FINGERPRINT)throw fail();
   // A retained receipt cannot hide an accidentally dropped critical table.
-  const names=['buyer_favourites','agentibe_shared_documents','agentibe_auth_limits','agentibe_users','agentibe_sessions','agentibe_supplier_accounts','agentibe_orders','agentibe_onboarding_drafts','agentibe_supplier_credentials','agentibe_supplier_connections','agentibe_supplier_routing','agentibe_search_offers','agentibe_shared_referrals','agentibe_enquiries','agentibe_quotations','agentibe_mobile_authorizations','agentibe_shared_jobs','agentibe_capacity_leases','agentibe_supplier_email_tokens'];
+  const names=['buyer_recommendation_preferences','buyer_recommendation_digests','buyer_recommendation_seen','buyer_favourites','agentibe_shared_documents','agentibe_auth_limits','agentibe_users','agentibe_sessions','agentibe_supplier_accounts','agentibe_orders','agentibe_onboarding_drafts','agentibe_supplier_credentials','agentibe_supplier_connections','agentibe_supplier_routing','agentibe_search_offers','agentibe_shared_referrals','agentibe_enquiries','agentibe_quotations','agentibe_mobile_authorizations','agentibe_shared_jobs','agentibe_capacity_leases','agentibe_supplier_email_tokens'];
   const missing=(await store.pool.query('SELECT name FROM unnest($1::text[]) AS name WHERE to_regclass(name) IS NULL',[names])).rows;
   if(missing.length)throw fail();
   await requireSnapshotTypes(store.pool);

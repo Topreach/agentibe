@@ -44,7 +44,7 @@ if(Capacitor.isNativePlatform()){
  App.addListener('appStateChange',({isActive})=>{if(isActive)poll();});App.addListener('backButton',({canGoBack})=>{if(keyboardVisible){Keyboard.hide().catch(()=>{});return;}if(Date.now()-lastKeyboardHide<350)return;if(document.body.classList.contains('sdx-menu-open')){document.body.classList.remove('sdx-menu-open');document.querySelector('.sdx-menu-button')?.focus();return;}const d=document.querySelector('dialog[open]');if(d)d.close();else if(canGoBack)history.back();else App.minimizeApp();});
  PushNotifications.addListener('registration',({value})=>registerToken(value).catch(e=>status(e.message)));
  PushNotifications.addListener('registrationError',()=>status('Notifications could not be enabled. Please try again.'));
- PushNotifications.addListener('pushNotificationActionPerformed',()=>location.assign(notificationPath(role)));
+ PushNotifications.addListener('pushNotificationActionPerformed',event=>location.assign(role==='buyer'&&event.notification?.data?.kind==='recommendations'?'/buyer/mobile?recommendations=1':notificationPath(role)));
  PushNotifications.addListener('pushNotificationReceived',()=>status('You have a new account update. Open your workspace to view it.'));
 }
 document.addEventListener('DOMContentLoaded',mount,{once:true});

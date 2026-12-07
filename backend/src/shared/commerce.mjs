@@ -48,19 +48,19 @@ class SharedFocus {
 export class SharedCommerce {
   constructor({registry,admission=new SharedAdmission({store:registry.store})}){this.admission=admission;this.registry=registry;this.store=registry.store;this.accounts=registry.accounts;this.activeSearches=0;this.focus=new SharedFocus(this);}
   async migrate(){await this.registry.migrate();await this.admission.migrate();await migrateSharedCommerce(this.store);}
-  async search(request,owner,{supplierId=null}={}){
+  async search(request,owner,{supplierId=null,maxConnections=12}={}){
     validateRequest(request);if(!token(owner))throw fail('Search session required.');if(this.activeSearches>=8)throw fail('Search capacity reached. Please retry.',429);this.activeSearches++;
     let searchLease;try{
       searchLease=await this.admission.acquire('buyer-search',32);if(!searchLease)throw fail('Shared search capacity reached. Please retry.',429);
       const capacityLimited=new Set(),internalFailures=new Set();
       const routed=await this.registry.candidates(request,{supplierId}),drivers=[],selected=[],counts=new Map();let unavailable=0;
-      for(let i=0;i<routed.rows.length&&selected.length<12;i+=8){
+      for(let i=0;i<routed.rows.length&&selected.length<Math.max(1,Math.min(12,maxConnections));i+=8){
         const batch=await Promise.all(routed.rows.slice(i,i+8).map(async row=>{
           try{return {row,driver:await this.registry.driver(row)};}catch(error){if(isStorageFailure(error))throw error;return {row,driver:null,unavailable:true};}
         }));
         for(const item of batch){
           if(item.unavailable)unavailable++;
-          if(!item.driver||(counts.get(item.row.supplier_id)||0)>=2||selected.length>=12)continue;
+          if(!item.driver||(counts.get(item.row.supplier_id)||0)>=2||selected.length>=Math.max(1,Math.min(12,maxConnections)))continue;
           counts.set(item.row.supplier_id,(counts.get(item.row.supplier_id)||0)+1);selected.push(item.row);
           const source=item.driver.search.bind(item.driver),bounded={...item.driver};
           bounded.search=async(query,options)=>{
@@ -105,7 +105,7 @@ if(options.signal?.aborted)throw fail('Supplier search cancelled.');
         if(records.length)await client.query('INSERT INTO agentibe_search_offers(token_hash,owner,connection_id,generation,data) SELECT x.token_hash,x.owner,x.connection_id,x.generation,x.data FROM json_to_recordset($1::json) AS x(token_hash text,owner text,connection_id text,generation uuid,data json)',[encoded(records,4194304)]);
         await this.admission.assert(searchLease,{client,lock:true});
       });
-      result.registry={selected:drivers.length,candidateWindow:100,maximumConnections:12,maximumPerSupplier:2,maximumOffersPerConnection:5,configurationUnavailable:unavailable,capacityLimited:capacityLimited.size,sharedSearchLimit:32,sharedSupplierSearchLimit:2,routingMode:routed.groups.mode,requestedGroups:routed.groups.ids,registryIndex:'postgres_category_group_and_location',groupMatchIsNotStockConfirmation:true,exhaustive:false};
+      result.registry={selected:drivers.length,candidateWindow:100,maximumConnections:Math.max(1,Math.min(12,maxConnections)),maximumPerSupplier:2,maximumOffersPerConnection:5,configurationUnavailable:unavailable,capacityLimited:capacityLimited.size,sharedSearchLimit:32,sharedSupplierSearchLimit:2,routingMode:routed.groups.mode,requestedGroups:routed.groups.ids,registryIndex:'postgres_category_group_and_location',groupMatchIsNotStockConfirmation:true,exhaustive:false};
       return result;
     }finally{this.activeSearches--;await this.admission.release(searchLease);}
   }

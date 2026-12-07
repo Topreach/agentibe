@@ -1,3 +1,4 @@
+import {recommendationSchema} from '../buyer-recommendations.mjs';
 import {favouriteSchema} from "../buyer-favourites.mjs";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
@@ -35,6 +36,7 @@ CREATE TABLE IF NOT EXISTS agentibe_users (
  registration JSONB,created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
  UNIQUE(role,email),CHECK(role='buyer' OR google_sub IS NULL),CHECK(role='buyer' OR draft_token IS NOT NULL));
 ${favouriteSchema('agentibe_users')}
+${recommendationSchema('agentibe_users')}
 CREATE TABLE IF NOT EXISTS agentibe_sessions (
  token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES agentibe_users(id) ON DELETE CASCADE,
  expires_at TIMESTAMPTZ NOT NULL);
@@ -129,11 +131,14 @@ export class SharedAuth {
     });
   }
   async logout(token) {
-    if (tokenValid(token))
+    if (tokenValid(token)) {
+      if(this.role==='buyer')await this.store.pool.query('UPDATE buyer_recommendation_preferences SET enabled=0,revision=revision+1,next_at=0 WHERE buyer_id IN(SELECT user_id FROM agentibe_sessions WHERE token_hash=$1)',[digest(token)]);
+      if(this.role==='buyer')await this.store.pool.query('INSERT INTO buyer_recommendation_revocations(token_hash,at) VALUES($1,$2) ON CONFLICT(token_hash) DO NOTHING',[digest(token),Date.now()]);
       await this.store.pool.query(
         "DELETE FROM agentibe_sessions s USING agentibe_users u WHERE s.user_id=u.id AND u.role=$1 AND s.token_hash=$2",
         [this.role, digest(token)],
       );
+    }
   }
   async sessions(userId, currentToken) {
     const { rows } = await this.store.pool.query(
@@ -336,6 +341,7 @@ export class SharedAuth {
           "UPDATE agentibe_users SET salt=$2,password_hash=$3 WHERE id=$1",
           [id, salt, next.toString("hex")],
         );
+        if(this.role==='buyer')await client.query('INSERT INTO buyer_recommendation_security(buyer_id,reset_at) VALUES($1,$2) ON CONFLICT(buyer_id) DO UPDATE SET reset_at=excluded.reset_at',[user.id,Date.now()]);
         await client.query("DELETE FROM agentibe_sessions WHERE user_id=$1", [
           id,
         ]);
@@ -401,6 +407,7 @@ export class SharedAuth {
           "UPDATE agentibe_users SET salt=$2,password_hash=$3 WHERE id=$1",
           [user.id, salt, next.toString("hex")],
         );
+        if(this.role==='buyer')await client.query('INSERT INTO buyer_recommendation_security(buyer_id,reset_at) VALUES($1,$2) ON CONFLICT(buyer_id) DO UPDATE SET reset_at=excluded.reset_at',[user.id,Date.now()]);
         await client.query("DELETE FROM agentibe_sessions WHERE user_id=$1", [
           user.id,
         ]);
@@ -479,6 +486,7 @@ export class SharedAuth {
           "UPDATE agentibe_users SET salt='',password_hash='' WHERE id=$1",
           [user.id],
         );
+        if(this.role==='buyer')await client.query('INSERT INTO buyer_recommendation_security(buyer_id,reset_at) VALUES($1,$2) ON CONFLICT(buyer_id) DO UPDATE SET reset_at=excluded.reset_at',[user.id,Date.now()]);
         await client.query("DELETE FROM agentibe_sessions WHERE user_id=$1", [
           user.id,
         ]);
