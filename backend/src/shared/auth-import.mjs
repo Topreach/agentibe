@@ -34,7 +34,7 @@ export async function importSharedAuth(
     migrationId = createHash("sha256").update(json(manifest)).digest("hex");
   await store.migrate();
   await new SharedAuth({ store, role: "buyer" }).migrate();
-  const counts = { users: 0, history: 0, guests: 0 };
+  const counts = { users: 0, history: 0, guests: 0, favourites: 0 };
   let batch = [];
   const flush = async () => {
     if (!batch.length) return;
@@ -61,6 +61,8 @@ export async function importSharedAuth(
                 u.created_at,
               ],
             );
+          } else if (item.kind === "favourite") {
+            const f=item.data;result=await client.query("INSERT INTO buyer_favourites(buyer_id,supplier_id,name,website,nickname) VALUES($1,$2,$3,$4,$5) ON CONFLICT(buyer_id,supplier_id) DO UPDATE SET buyer_id=excluded.buyer_id WHERE (buyer_favourites.name,buyer_favourites.website,buyer_favourites.nickname) IS NOT DISTINCT FROM (excluded.name,excluded.website,excluded.nickname) RETURNING buyer_id",[f.buyer_id,f.supplier_id,f.name,f.website,f.nickname]);
           } else if (item.kind === "history") {
             const h = item.data;
             result = await client.query(
@@ -160,6 +162,10 @@ export async function importSharedAuth(
       }
       await flush();
       if (role === "buyer") {
+        if(tables.has('buyer_favourites'))for(const row of db.prepare('SELECT * FROM buyer_favourites ORDER BY buyer_id,supplier_id').iterate()){
+          const url=new URL(row.website);if(url.protocol!=='https:'||url.username||url.password||typeof row.nickname!=='string'||row.nickname.length>80)throw Error('Invalid favourite snapshot.');
+          await add('favourite',{buyer_id:text(row.buyer_id,160),supplier_id:text(row.supplier_id,160),name:text(row.name,300),website:url.origin,nickname:row.nickname});counts.favourites++;
+        }
         if (tables.has("buyer_history"))
           for (const row of db
             .prepare("SELECT * FROM buyer_history ORDER BY created_at,id")

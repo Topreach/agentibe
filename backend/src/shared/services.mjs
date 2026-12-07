@@ -23,7 +23,7 @@ import {SharedQuotations} from './quotations.mjs';
 import {SharedMobileAccess} from './mobile-access.mjs';
 import {SharedAccountMail} from './account-mail.mjs';
 import {SharedSupplierHttp} from './supplier-http.mjs';
-const supportedApis=new Set(['/api/supplier-registration-terms','/api/auth/config','/api/buyer-session','/api/buyer-signup','/api/buyer-login','/api/buyer-logout','/api/buyer-history','/api/search','/api/handoff','/api/offer-details','/api/offer-image','/api/offer-question','/api/buyer-focus','/api/buyer-followup','/api/buyer-enquiries','/api/buyer-orders','/api/mobile-access','/api/runtime']);
+const supportedApis=new Set(['/api/buyer-favourites','/api/supplier-registration-terms','/api/auth/config','/api/buyer-session','/api/buyer-signup','/api/buyer-login','/api/buyer-logout','/api/buyer-history','/api/search','/api/handoff','/api/offer-details','/api/offer-image','/api/offer-question','/api/buyer-focus','/api/buyer-followup','/api/buyer-enquiries','/api/buyer-orders','/api/mobile-access','/api/runtime']);
 /** Explicit shared composition root. Incomplete routes must never silently
  * fall back to another identity store, a process-local vault or a JSON ledger. */
 export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,publicOrigin,http,driverFactory,verifyAttribution=null,mailSender=null,mailEnabled=false,googleService=null,pushEnv=process.env,pushSend,pushKeyRing=keyRing,adminKeyRing=keyRing,configurationOptions={},googleFetch,adminWorkspaceEnabled=false}){

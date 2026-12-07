@@ -141,8 +141,8 @@ export class SharedRegistry {
     const active=await this.current(row);if(!active)return null;
     return this.createDriver(active.snapshot,row.config,async()=>{const now=await this.current(row);return now?now.access:{id:row.supplier_id,status:'disabled',connectionAccepted:false};});
   }
-  async candidates(request){
-    validateRequest(request);const groups=routingGroups(request),local=request.scope==='local',country=local?request.buyerCountry:request.supplierCountry;
+  async candidates(request,{supplierId=null}={}){
+    validateRequest(request);if(supplierId){identity(supplierId);const {rows}=await this.store.pool.query('SELECT c.* FROM agentibe_supplier_connections c LEFT JOIN agentibe_connection_health h ON h.id=c.id AND h.revision=c.revision WHERE c.supplier_id=$1 AND c.enabled AND (h.paused_until IS NULL OR h.paused_until<=clock_timestamp()) ORDER BY c.id LIMIT 100',[supplierId]);return {rows:rows.filter(row=>row.config.categories.includes(request.category)),groups:{mode:'favourite_supplier',ids:[]}};}const groups=routingGroups(request),local=request.scope==='local',country=local?request.buyerCountry:request.supplierCountry;
     if(groups.lookup.length>1000)throw fail('Routing taxonomy exceeds the supported query budget.',409);
     const values=[country,request.category,local?normal(request.searchArea):null,groups.lookup];
     const source=groups.lookup.length?

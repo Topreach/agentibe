@@ -58,6 +58,7 @@
             ? "Fulfilment confirmed"
             : "Awaiting fulfilment confirmation");
         section.append(title, summary, state);
+        if(window.buyerFavouriteButton)section.append(window.buyerFavouriteButton({orderKey:order.key}));
         if (order.review) {
           const review = document.createElement("p");
           review.textContent =

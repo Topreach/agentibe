@@ -1,3 +1,4 @@
+import {favouriteSchema} from "../buyer-favourites.mjs";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { companyEmail } from "../company-email.mjs";
@@ -33,6 +34,7 @@ CREATE TABLE IF NOT EXISTS agentibe_users (
  google_sub TEXT UNIQUE,email_verified BOOLEAN NOT NULL DEFAULT false,draft_token TEXT UNIQUE,
  registration JSONB,created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
  UNIQUE(role,email),CHECK(role='buyer' OR google_sub IS NULL),CHECK(role='buyer' OR draft_token IS NOT NULL));
+${favouriteSchema('agentibe_users')}
 CREATE TABLE IF NOT EXISTS agentibe_sessions (
  token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES agentibe_users(id) ON DELETE CASCADE,
  expires_at TIMESTAMPTZ NOT NULL);

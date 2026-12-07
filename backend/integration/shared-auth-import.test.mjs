@@ -1,3 +1,4 @@
+import {BuyerFavourites} from "../src/buyer-favourites.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rm, appendFile } from "node:fs/promises";
@@ -32,6 +33,7 @@ test("verified account conversion preserves passwords, registration and history,
       email = randomUUID() + "@example.com";
     const buyer = await buyers.enter("signup", { email, password });
     buyers.recordSearch({ searchPhrase: "office chair" }, buyer.user, null);
+    await new BuyerFavourites(buyers).save(buyer.user.id,{supplierId:"migration-supplier",name:"Migration supplier",website:"https://supplier.example",nickname:"Saved shop"});
     const guest = randomBytes(32).toString("hex");
     buyers.recordSearch({ searchPhrase: "desk" }, null, guest);
     const companyEmail = randomUUID() + "@example.com",
@@ -67,7 +69,7 @@ test("verified account conversion preserves passwords, registration and history,
     suppliers = null;
     await createBackup(source, backup, { stopped: true });
     const receipt = await importSharedAuth(store, backup, { batchSize: 1 });
-    assert.deepEqual(receipt.counts, { users: 2, history: 1, guests: 1 });
+    assert.deepEqual(receipt.counts, { users: 2, history: 1, guests: 1, favourites: 1 });
     assert.equal(receipt.sessionsImported, 0);
     assert.equal(receipt.resetTokensImported, 0);
     assert.equal(receipt.runtimeCutover, false);
@@ -85,6 +87,7 @@ test("verified account conversion preserves passwords, registration and history,
       "migration-fixture-login",
     );
     assert.equal(login.user.id, buyer.user.id);
+    assert.equal((await new BuyerFavourites(sharedBuyer).list(buyer.user.id))[0].nickname,"Saved shop");
     assert.equal(
       (await sharedBuyer.history(login.user.id))[0].request.searchPhrase,
       "office chair",

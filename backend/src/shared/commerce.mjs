@@ -48,12 +48,12 @@ class SharedFocus {
 export class SharedCommerce {
   constructor({registry,admission=new SharedAdmission({store:registry.store})}){this.admission=admission;this.registry=registry;this.store=registry.store;this.accounts=registry.accounts;this.activeSearches=0;this.focus=new SharedFocus(this);}
   async migrate(){await this.registry.migrate();await this.admission.migrate();await migrateSharedCommerce(this.store);}
-  async search(request,owner){
+  async search(request,owner,{supplierId=null}={}){
     validateRequest(request);if(!token(owner))throw fail('Search session required.');if(this.activeSearches>=8)throw fail('Search capacity reached. Please retry.',429);this.activeSearches++;
     let searchLease;try{
       searchLease=await this.admission.acquire('buyer-search',32);if(!searchLease)throw fail('Shared search capacity reached. Please retry.',429);
       const capacityLimited=new Set(),internalFailures=new Set();
-      const routed=await this.registry.candidates(request),drivers=[],selected=[],counts=new Map();let unavailable=0;
+      const routed=await this.registry.candidates(request,{supplierId}),drivers=[],selected=[],counts=new Map();let unavailable=0;
       for(let i=0;i<routed.rows.length&&selected.length<12;i+=8){
         const batch=await Promise.all(routed.rows.slice(i,i+8).map(async row=>{
           try{return {row,driver:await this.registry.driver(row)};}catch(error){if(isStorageFailure(error))throw error;return {row,driver:null,unavailable:true};}

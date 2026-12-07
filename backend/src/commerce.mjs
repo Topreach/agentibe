@@ -23,6 +23,7 @@ export class CommerceRuntime{
   const name=file instanceof URL?fileURLToPath(file):file;if(name!==':memory:')mkdirSync(dirname(name),{recursive:true});this.db=new DatabaseSync(name);
   this.db.exec(`PRAGMA busy_timeout=5000;PRAGMA journal_mode=WAL;
    CREATE TABLE IF NOT EXISTS commerce_connections(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,website_id TEXT NOT NULL,account_website_id TEXT NOT NULL,country TEXT NOT NULL,area TEXT NOT NULL,enabled INTEGER NOT NULL,config TEXT NOT NULL,fingerprint TEXT NOT NULL,approved_by TEXT NOT NULL,evidence TEXT NOT NULL);
+   CREATE INDEX IF NOT EXISTS commerce_supplier ON commerce_connections(account_id,enabled,id);
    CREATE INDEX IF NOT EXISTS commerce_route ON commerce_connections(enabled,country,area);
    CREATE TABLE IF NOT EXISTS commerce_offers(token_hash TEXT PRIMARY KEY,owner TEXT NOT NULL,data TEXT NOT NULL,expires INTEGER NOT NULL);
    CREATE TABLE IF NOT EXISTS commerce_referrals(token_hash TEXT PRIMARY KEY,owner TEXT NOT NULL,account_id TEXT NOT NULL,data TEXT NOT NULL,expires INTEGER NOT NULL);
@@ -51,9 +52,9 @@ export class CommerceRuntime{
  current(row){try{const commercial=JSON.parse(row.config);if(this.requireOrderVerification&&commercial.mode!=='pilot_read_only'&&commercial.trackingApproved&&!this.saleAttributionCheck?.(row))return null;if(this.supplierIdentityCheck&&!this.supplierIdentityCheck(row.account_id))return null;const site=this.siteReader(row.account_id,row.website_id);if(!site||this.dashboard.fingerprint({...site,accountId:row.account_id})!==row.fingerprint)return null;const access=this.accessFor(row);if(!['active','pilot_read_only'].includes(access.status)||!access.connectionAccepted)return null;return site;}catch{return null;}}
  driver(row){const config=JSON.parse(row.config),secret=config.tokenEnv?this.dashboard.secret(row.account_id,row.website_id):null;if(config.tokenEnv&&!secret)return null;const driver=this.driverFactory(config,{http:this.http,env:config.tokenEnv?{[config.tokenEnv]:secret}:{},accountAccess:async()=>this.current(row)?this.accessFor(row):{id:row.account_id,status:'disabled',connectionAccepted:false}});return driver;
  }
- async search(request,owner){validateRequest(request);if(typeof owner!=='string'||owner.length<20)throw fail('Search session required');if(this.activeSearches>=8)throw fail('Search capacity reached',429);this.activeSearches++;
+ async search(request,owner,{supplierId=null}={}){validateRequest(request);if(typeof owner!=='string'||owner.length<20)throw fail('Search session required');if(this.activeSearches>=8)throw fail('Search capacity reached',429);this.activeSearches++;
   try{const country=request.scope==='foreign'?request.supplierCountry:request.buyerCountry;
-   const routed=this.routing.query(request),rows=routed.rows;
+   const routed=supplierId?{rows:this.db.prepare('SELECT * FROM commerce_connections WHERE account_id=? AND enabled=1 ORDER BY id LIMIT 100').all(supplierId),groups:{mode:'favourite_supplier',ids:[]}}:this.routing.query(request),rows=routed.rows;
    const eligible=rows.filter(row=>{const config=JSON.parse(row.config),health=this.db.prepare('SELECT * FROM commerce_health WHERE id=?').get(row.id);return config.categories.includes(request.category)&&this.current(row)&&!(health?.paused_until>this.clock());});
    const counts=new Map(),selected=[];for(const row of eligible){const count=counts.get(row.account_id)||0;if(count>=2)continue;counts.set(row.account_id,count+1);selected.push(row);if(selected.length===12)break;}
    const observedAt=this.clock(),drivers=selected.map(row=>this.driver(row)).filter(Boolean),result=await retrieve(request,drivers,{timeoutMs:this.deadlineMs});
