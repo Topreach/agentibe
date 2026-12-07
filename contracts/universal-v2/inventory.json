@@ -175,7 +175,7 @@
     },
     {
       "path": "scripts/shared-operations.mjs",
-      "sha256": "f67fd5b98b913b7c97db5fb592f0bc7d230db7f6370adea0cc0501e04d34f86a"
+      "sha256": "ca9c29e8ca8ff0bb096dc7367e2d364437ee78c6d286a150e832862392001e88"
     },
     {
       "path": "scripts/validate-live-supplier.mjs",
@@ -299,7 +299,7 @@
     },
     {
       "path": "backend/src/shared/admission.mjs",
-      "sha256": "43a24e6cbf6d1ae0af41250d5e090d458d3a102b6e7fb8afc65bdfa09377b286"
+      "sha256": "a3e798e52e856456f3daf7d40ab388fd1f5ddf56305dd7600a33d6204a02aacd"
     },
     {
       "path": "backend/src/shared/account-mail.mjs",
@@ -311,7 +311,7 @@
     },
     {
       "path": "backend/src/shared/services.mjs",
-      "sha256": "c746609fdcf10f23e89aa351ca14ab8c6d85c983918afc810d7da95e1da754a5"
+      "sha256": "e32f61f380568f1b0cd3252f888d1fd3f59ebb10ba9912f349eb70400802f95e"
     },
     {
       "path": "backend/integration/run-shared.mjs",
@@ -487,7 +487,7 @@
     },
     {
       "path": "backend/src/recommendation-notifier.mjs",
-      "sha256": "69fc56106898656d7eef60fe3fdcb53e6f1c0dfab24daf0f7133ff00f81a075a"
+      "sha256": "1752bed2b60e66915a7c7ab0623cd43767efb5e8995ddcf5ffa32022f23ffaa8"
     },
     {
       "path": "public/buyer-recommendations.js",
@@ -504,6 +504,22 @@
     {
       "path": "backend/src/shared/buyer-assistant.mjs",
       "sha256": "d3f6dd6413d3bfe7e2784616c1a4583f43d9c820e2730823bfdea0acf524c745"
+    },
+    {
+      "path": "backend/src/shared/connector-bridge.mjs",
+      "sha256": "2f7ac45ef8b2466d796aa8bdcab4fd2f72bfd23849c6051b21d536632b1eac21"
+    },
+    {
+      "path": "backend/src/shared/envelope.mjs",
+      "sha256": "75d3c9e05c90c419a6593ab4c55fb605a9baea991ef176d0c1a1b92130c77d60"
+    },
+    {
+      "path": "backend/src/shared/native-push.mjs",
+      "sha256": "4a8ad0c9264a25fdc097de8dcc5bc58b6b42840e8fa4ce2a573bd2e3bd1357c5"
+    },
+    {
+      "path": "backend/src/shared/website-research.mjs",
+      "sha256": "944db4045aac332796a0a3356072c6a97d16d2e027740c9b0efbd5741021fd7e"
     }
   ],
   "runtime_mutations": false,

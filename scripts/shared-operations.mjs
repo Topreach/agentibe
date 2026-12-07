@@ -1,3 +1,4 @@
+import {SharedNativePush} from '../backend/src/shared/native-push.mjs';
 import {importSharedSuppliers} from '../backend/src/shared/supplier-import.mjs';
 import {SharedRetention} from '../backend/src/shared/retention.mjs';
 import {SharedConfiguration} from '../backend/src/shared/configuration.mjs';
@@ -108,22 +109,27 @@ try {
     const stop = new AbortController();
     for (const signal of ["SIGINT", "SIGTERM"])
       process.once(signal, () => stop.abort());
-    let push=null;
+    let push=null,nativePush=null;
     if(command==='notification-worker'&&process.env.AGENTIBE_PUSH_ENABLED==='true'){
       await requireSharedSchema(store);
       push=new SharedPush({store,buyers:new SharedAuth({store,role:'buyer'}),suppliers:new SharedAuth({store,role:'supplier'}),keyRing:await readSharedKeyRing(process.env.AGENTIBE_SHARED_PUSH_KEYRING_FILE)});
       if(!push.enabled)throw Error('Valid push configuration is required before starting enabled delivery.');
     }
+    if(command==='notification-worker'&&process.env.AGENTIBE_NATIVE_PUSH_ENABLED==='true'){
+      await requireSharedSchema(store);nativePush=new SharedNativePush({store,buyers:new SharedAuth({store,role:'buyer'}),suppliers:new SharedAuth({store,role:'supplier'}),keyRing:await readSharedKeyRing(process.env.AGENTIBE_SHARED_PUSH_KEYRING_FILE),publicOrigin:process.env.AGENTIBE_PUBLIC_ORIGIN});
+    }
+    const delivery=async(client,job)=>{if(push)await push.enqueue(client,job);if(nativePush)await nativePush.enqueue(client,job);};
     const worker = new SharedWorker({
       store,
       concurrency: Number(process.env.AGENTIBE_WORKER_CONCURRENCY || 4),
       handlers:
         command === "notification-worker"
           ? {
-              supplier_notification: new SharedNotifications(store,{onDelivery:push?push.enqueue.bind(push):null}).handler(),
+              supplier_notification: new SharedNotifications(store,{onDelivery:push||nativePush?delivery:null}).handler(),
               ...(push?{web_push_delivery:push.handler()}:{}),
+              ...(nativePush?{native_push_delivery:nativePush.handler()}:{}),
               buyer_notification: new SharedNotifications(store, {
-                role: "buyer",onDelivery:push?push.enqueue.bind(push):null,
+                role: "buyer",onDelivery:push||nativePush?delivery:null,
               }).handler(),
             }
           : {
@@ -148,7 +154,7 @@ try {
         workerStarted: true,
         queues:
           command === "notification-worker"
-            ? ["supplier_notification", "buyer_notification",...(push?["web_push_delivery"]:[])]
+            ? ["supplier_notification", "buyer_notification",...(push?["web_push_delivery"]:[]),...(nativePush?["native_push_delivery"]:[])]
             : ["system_probe"],
         businessHandlersConnected: command === "notification-worker",
         applicationEventProducersConnected: false,

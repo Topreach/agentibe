@@ -28,5 +28,6 @@ export class SharedAdmission {
   const row=await client.query('SELECT token FROM agentibe_capacity_leases WHERE token=$1 AND scope=$2 AND expires_at>clock_timestamp()'+(lock?' FOR SHARE':''),[lease.token,lease.scope]);
   if(!row.rowCount)throw fail('Search capacity lease expired. Please retry.',503,'admission_lost');return true;
  }
+ async renew(lease,{leaseMs=60000}={}){if(!lease||!Number.isInteger(leaseMs)||leaseMs<100||leaseMs>60000)throw fail('Invalid admission renewal.',400);scopeOf(lease.scope);return !!(await this.store.pool.query("UPDATE agentibe_capacity_leases SET expires_at=clock_timestamp()+($3::integer*interval '1 millisecond') WHERE scope=$1 AND token=$2 AND expires_at>clock_timestamp() RETURNING token",[lease.scope,lease.token,leaseMs])).rowCount;}
  async release(lease){if(!lease)return;scopeOf(lease.scope);await this.store.pool.query("UPDATE agentibe_capacity_leases SET token=NULL,expires_at='-infinity' WHERE token=$1 AND scope=$2",[lease.token,lease.scope]);}
 }

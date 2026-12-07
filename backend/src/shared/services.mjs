@@ -1,3 +1,6 @@
+import {SharedConnectorBridge} from './connector-bridge.mjs';
+import {SharedWebsiteResearch} from './website-research.mjs';
+import {SharedNativePush} from './native-push.mjs';
 import {SharedBuyerAssistant} from './buyer-assistant.mjs';
 import {BuyerRecommendations} from '../buyer-recommendations.mjs';
 import {RecommendationNotifier} from '../recommendation-notifier.mjs';
@@ -29,7 +32,7 @@ import {SharedSupplierHttp} from './supplier-http.mjs';
 const supportedApis=new Set(['/api/buyer-recommendations','/api/buyer-favourites','/api/supplier-registration-terms','/api/auth/config','/api/buyer-session','/api/buyer-signup','/api/buyer-login','/api/buyer-logout','/api/buyer-history','/api/search','/api/handoff','/api/offer-details','/api/offer-image','/api/offer-question','/api/buyer-focus','/api/buyer-followup','/api/buyer-enquiries','/api/buyer-orders','/api/mobile-access','/api/runtime']);
 /** Explicit shared composition root. Incomplete routes must never silently
  * fall back to another identity store, a process-local vault or a JSON ledger. */
-export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,publicOrigin,http,driverFactory,verifyAttribution=null,mailSender=null,mailEnabled=false,googleService=null,pushEnv=process.env,pushSend,pushKeyRing=keyRing,adminKeyRing=keyRing,configurationOptions={},googleFetch,adminWorkspaceEnabled=false,buyerAiOptions={}}){
+export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,publicOrigin,http,driverFactory,verifyAttribution=null,mailSender=null,mailEnabled=false,googleService=null,pushEnv=process.env,pushSend,pushKeyRing=keyRing,adminKeyRing=keyRing,configurationOptions={},googleFetch,adminWorkspaceEnabled=false,buyerAiOptions={},nativeProvider,nativeEnabled=process.env.AGENTIBE_NATIVE_PUSH_ENABLED==='true',websiteResearchOptions={}}){
  await requireSharedSchema(store);
  const administrators=new SharedAdminAuth({store,keyRing:adminKeyRing}),configuration=new SharedConfiguration({...configurationOptions,store,auth:administrators,outboundGate:mailEnabled});
  const accounts=new SharedAccounts({store}),drafts=new SharedOnboarding({store});
@@ -44,8 +47,11 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const supplierHttp=new SharedSupplierHttp({auth:suppliers,drafts,enquiries,quotations,accountMail,accounts,workspace,clientAddress:request=>requestClientAddress(request,{publicOrigin})}),mobile=new SharedMobileAccess({store,buyers,suppliers});
  const google=googleService||new SharedGoogleLogin({store,configuration,auth:administrators,buyers,...(googleFetch?{fetchImpl:googleFetch}:{})});
  const push=new SharedPush({store,buyers,suppliers,keyRing:pushKeyRing,env:pushEnv,...(pushSend?{send:pushSend}:{})});
+ const nativePush=new SharedNativePush({store,buyers,suppliers,keyRing:pushKeyRing,publicOrigin,enabled:nativeEnabled,...(nativeProvider?{provider:nativeProvider}:{})});
+ const connectors=new SharedConnectorBridge({store,auth:suppliers,drafts,accounts,credentials,workspace,registry,publicOrigin});
+ const websiteResearch=new SharedWebsiteResearch({store,auth:suppliers,drafts,publicOrigin,...websiteResearchOptions});
  const buyerAssistant=new SharedBuyerAssistant({store,buyers,commerce,publicOrigin,...buyerAiOptions});
- const recommendations=new BuyerRecommendations({auth:buyers,accounts,commerce,notifier:new RecommendationNotifier({auth:buyers,shared:push})});
+ const recommendations=new BuyerRecommendations({auth:buyers,accounts,commerce,notifier:new RecommendationNotifier({auth:buyers,shared:push,sharedNative:nativePush})});
  const support=new SharedSupport({store,adminAuth:administrators,buyers,accounts}),commissionRates=new SharedCommissionRates({store,accounts,auth:administrators,support}),interests=new SharedInterests({store,support,keyRing:adminKeyRing,auth:administrators}),supportHttp=new SharedSupportHttp({support,buyers,publicOrigin,commissionRates,interests,adminEnabled:adminWorkspaceEnabled});
  if(adminWorkspaceEnabled)administrators.availableSections=['overview','suppliers','buyers','support','complaints','queries','audit','leads','rates','configuration','security'];
  const adminWorkspace=adminWorkspaceEnabled?async token=>{
@@ -55,6 +61,9 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  }:null;
  const adminHttp=new SharedAdminHttp({auth:administrators,publicOrigin,configuration,workspace:adminWorkspace});
  const boundary=async(request,response,{json,body})=>{
+  if(await connectors.handle(request,response,{json,body}))return true;
+  if(await websiteResearch.handle(request,response,{json,body}))return true;
+  if(await nativePush.handle(request,response,{json,body}))return true;
   if(await buyerAssistant.handle(request,response,{json,body}))return true;
   if(await handleInterest(request,response,{service:async()=>interests,json,publicOrigin}))return true;
   if(await supportHttp.handle(request,response,{json,body}))return true;
@@ -73,5 +82,5 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   if(path.startsWith('/api/')&&!supportedApis.has(path)&&!(google.sharedState===true&&path.startsWith('/api/auth/google/'))){json(response,503,{error:'This endpoint has not completed shared-runtime integration. No legacy storage fallback was used.',code:'shared_route_unavailable'});return true;}
   return false;
  };
- return {buyerAssistant,recommendations,interests,commissionRates,support,supportHttp,adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,supplierHttp,workspace,handlerOptions:{recommendationService:recommendations,roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
+ return {connectors,websiteResearch,nativePush,buyerAssistant,recommendations,interests,commissionRates,support,supportHttp,adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,supplierHttp,workspace,handlerOptions:{recommendationService:recommendations,roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
 }
