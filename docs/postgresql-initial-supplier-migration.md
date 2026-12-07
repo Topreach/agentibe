@@ -18,7 +18,7 @@ Receipts explicitly retain `runtimeCutover:false` and `requiresFreshBackupBefore
 
 ## Runtime gates still open
 
-The default `scripts/dev-server.mjs` launcher continues to use SQLite/JSON. Shared services have a guarded route boundary and are not a drop-in production replacement. Buyer chat/brief processing, native-device notification delivery, pairing/connection integrations, merchant attribution/commission collection and parts of private admin operations require further shared-runtime integration or release validation. Do not change systemd `ExecStart` or point the live website at an incomplete shared composition merely because the schema/import succeeds.
+The default `scripts/dev-server.mjs` launcher continues to use SQLite/JSON. Shared services have a guarded route boundary and are not a drop-in production replacement. Buyer chat/brief and grounded Q&A are now routed through the shared assistant (see `postgresql-buyer-assistant.md`). Native-device notification delivery, pairing/connection integrations, merchant attribution/commission collection and parts of private admin operations require further shared-runtime integration or release validation. Do not change systemd `ExecStart` or point the live website at an incomplete shared composition merely because the schema/import succeeds.
 
 ## Verification
 
