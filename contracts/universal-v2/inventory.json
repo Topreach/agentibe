@@ -175,7 +175,7 @@
     },
     {
       "path": "scripts/shared-operations.mjs",
-      "sha256": "02e83cafff71147c5261fab9e9d44fc808b9b8dcdb2981ef914a8479e4f01149"
+      "sha256": "f67fd5b98b913b7c97db5fb592f0bc7d230db7f6370adea0cc0501e04d34f86a"
     },
     {
       "path": "scripts/validate-live-supplier.mjs",
@@ -496,6 +496,10 @@
     {
       "path": "scripts/buyer-recommendations-worker.mjs",
       "sha256": "b8f7efe00b3c6b508c1b5fc87c7c0cbd70a3271e0365f639b2688b9db93a54c7"
+    },
+    {
+      "path": "backend/src/shared/supplier-import.mjs",
+      "sha256": "d3acbdd1c9de363c5ce9efb687d95a7b41b3c4c10e460d7737fa270544869192"
     }
   ],
   "runtime_mutations": false,

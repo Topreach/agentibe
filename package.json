@@ -31,7 +31,8 @@
     "shared:import:auth": "node scripts/shared-operations.mjs import-auth",
     "shared:verify-schema": "node scripts/shared-operations.mjs verify-schema",
     "shared:account-mail": "node scripts/shared-operations.mjs account-mail-worker",
-    "recommendations:worker": "node scripts/buyer-recommendations-worker.mjs"
+    "recommendations:worker": "node scripts/buyer-recommendations-worker.mjs",
+    "shared:import:suppliers": "node scripts/shared-operations.mjs import-suppliers"
   },
   "dependencies": {
     "firebase-admin": "14.5.1",

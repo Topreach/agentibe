@@ -1,3 +1,4 @@
+import {importSharedSuppliers} from '../backend/src/shared/supplier-import.mjs';
 import {SharedRetention} from '../backend/src/shared/retention.mjs';
 import {SharedConfiguration} from '../backend/src/shared/configuration.mjs';
 import {SharedAdminAuth} from '../backend/src/shared/admin-auth.mjs';
@@ -39,12 +40,13 @@ try {
       "verify-schema",
       "cleanup",
       "import-auth",
+      "import-suppliers",
     ].includes(command)
   )
     throw Error(
-      "Choose schema, verify-schema, cleanup [--apply] [--batch-size 250], import --backup DIR, probe, probe-worker, notification-worker, account-mail-worker, or import-auth --backup DIR.",
+      "Choose schema, verify-schema, cleanup [--apply] [--batch-size 250], import --backup DIR, probe, probe-worker, notification-worker, account-mail-worker, import-auth --backup DIR, or import-suppliers --backup DIR [--apply].",
     );
-  if(command!=="cleanup"&&(values.apply||values["batch-size"]!==undefined))throw Error("Retention flags require the cleanup command.");
+  if((command!=="cleanup"&&command!=="import-suppliers"&&values.apply)||(command!=="cleanup"&&values["batch-size"]!==undefined))throw Error("Retention flags require the cleanup command.");
   const connectionString = process.env.AGENTIBE_SHARED_DATABASE_URL;
   let url;
   try {
@@ -79,6 +81,7 @@ try {
     console.log(JSON.stringify({workerStarted:true,queues:['supplier_account_mail'],deliveryEnabled:true}));
     await worker.run({signal:stop.signal});
   }
+  if(command==='import-suppliers'){if(!values.backup)throw Error('Provide a verified offline backup directory.');console.log(JSON.stringify(await importSharedSuppliers(store,values.backup,{apply:values.apply})));}
   if (command === "import-auth") {
     if (!values.backup)
       throw Error("Provide a verified offline backup directory.");
