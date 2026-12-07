@@ -219,7 +219,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "98ec5d4ebd8462309eb899ce71a827ee2046939221a85ae5cc6202719f78a7cb"
+      "sha256": "0d3fbab78e6738016c0816accafd1c209e8597ab5f5ac112cbf4a9bbc41edf38"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -443,7 +443,7 @@
     },
     {
       "path": "public/privacy.html",
-      "sha256": "7ce341cfd8fefcf84748232a57b57c215e91430061d90b3664b2106ddf66b8c4"
+      "sha256": "66555c5148d40263f2881a8e01460d2b85fd9849bdc8a797c53958fcbb2ac04c"
     },
     {
       "path": "public/terms.html",
@@ -463,11 +463,15 @@
     },
     {
       "path": "backend/src/page-metadata.mjs",
-      "sha256": "014b1dd94e86b80007029bd30122b7334a1b780f0b4bc3d294718c59ecec0acb"
+      "sha256": "3ee5aecc2732437d8fb010913a7d701612c956f07eccb2db4cc7bfc2ca15e446"
     },
     {
       "path": "backend/src/static-delivery.mjs",
       "sha256": "b9150071fdf6fba302793d4d708d80267d60c5853f1d3ff04ac7bf3aa0095ce4"
+    },
+    {
+      "path": "public/account-deletion.html",
+      "sha256": "58c1c5ec16807e9ba60c84dcdb2f91f4346636272ff5c6c2ffab591d4ca18ced"
     }
   ],
   "runtime_mutations": false,

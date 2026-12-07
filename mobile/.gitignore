@@ -18,3 +18,8 @@ seller/www/
 *.mobileprovision
 
 **/.kotlin/
+
+playwright-report/
+test-results/
+*.p12
+*.pem

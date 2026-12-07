@@ -3,6 +3,7 @@ export function pageMetadata(path){
  const buyer={title:'Agentibe Buyer Bot',description:'Describe the goods or services you need. Agentibe searches connected suppliers, compares offers and helps you review your purchase options.'};
  const supplier={title:'Agentibe Seller Bot',description:'Connect your business website to Agentibe. Help relevant buyers discover your goods and services, with supplier commission after verified attributed sales.'};
  const pages={
+ '/account-deletion':{title:'Request account deletion | Agentibe',description:'How to request account and personal-data deletion for Agentibe Buyer Bot or Seller Bot.',private:true},
  '/privacy':{title:'Privacy Policy draft | Agentibe',description:'Draft privacy information and operator details pending registration.',private:true},'/terms':{title:'Terms of Service draft | Agentibe',description:'Draft Agentibe service terms for review.',private:true},'/supplier-commission-terms':{title:'Supplier Commission Terms draft | Agentibe',description:'How supplier-paid commission and accepted rates work.',private:true},'/contact':{title:'Contact Agentibe',description:'Contact Agentibe support at support@agentibe.com.'},
  '/':{title:'Agentibe — Your AI Global Market Hub',description:'An AI-powered commerce network connecting buyers and suppliers worldwide. Discover goods and services, compare sourced offers and connect with relevant buyers.'},
  '/index.html':{...supplier,canonical:'/'},'/buy':buyer,'/supply':supplier,

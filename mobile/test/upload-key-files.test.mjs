@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,writeFileSync,existsSync,realpathSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,dirname,basename} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+function fixture(run){const root=realpathSync(mkdtempSync(join(tmpdir(),'agentibe-key-files-')));try{return run(root);}finally{assert.equal(dirname(root),realpathSync(tmpdir()));assert.ok(basename(root).startsWith('agentibe-key-files-'));rmSync(root,{recursive:true,force:true});}}
+const command=(script,role,env)=>spawnSync(process.execPath,[fileURLToPath(new URL('../scripts/'+script,import.meta.url)),...(role?[role]:[])],{env:{...process.env,...env},encoding:'utf8'});
+test('CI keystore preparation and cleanup do not expose contents or passwords',()=>fixture(root=>{const data=Buffer.from('synthetic bytes, not a real keystore'),encoded=data.toString('base64'),env={RUNNER_TEMP:root,GITHUB_ENV:join(root,'job-env'),AGENTIBE_UPLOAD_KEYSTORE_BASE64:encoded,AGENTIBE_UPLOAD_STORE_PASSWORD:'fake-sensitive-value',AGENTIBE_UPLOAD_KEY_PASSWORD:'fake-sensitive-value',AGENTIBE_UPLOAD_KEY_ALIAS:'upload',AGENTIBE_RELEASE_ROLE:'buyer'};const prepared=command('prepare-upload-key.mjs','buyer',env);assert.equal(prepared.status,0,prepared.stderr);assert.ok(!prepared.stdout.includes(encoded));assert.ok(!prepared.stdout.includes('fake-sensitive-value'));const key=join(root,'agentibe-buyer-upload.p12');assert.deepEqual(readFileSync(key),data);assert.ok(readFileSync(env.GITHUB_ENV,'utf8').includes('AGENTIBE_UPLOAD_KEYSTORE='+key));assert.equal(command('cleanup-upload-key.mjs',null,env).status,0);assert.equal(existsSync(key),false);}));
+test('invalid roles cannot prepare or remove arbitrary key files',()=>fixture(root=>{const sentinel=join(root,'sentinel');writeFileSync(sentinel,'keep');const env={RUNNER_TEMP:root,GITHUB_ENV:join(root,'env'),AGENTIBE_RELEASE_ROLE:'../../sentinel'};assert.notEqual(command('prepare-upload-key.mjs','../../sentinel',env).status,0);assert.equal(command('cleanup-upload-key.mjs',null,env).status,0);assert.equal(readFileSync(sentinel,'utf8'),'keep');}));

@@ -1,0 +1,21 @@
+import {spawnSync} from 'node:child_process';import {resolve,join} from 'node:path';import {existsSync,readFileSync,writeFileSync,readdirSync} from 'node:fs';import {X509Certificate,createHash} from 'node:crypto';import {releaseConfiguration} from '../src/release-policy.mjs';
+const [role,flag]=process.argv.slice(2);if(process.argv.length>4||flag&&flag!=='--check')throw Error('Use: npm run android:release -- <buyer|seller> [--check]');
+const mobile=resolve(import.meta.dirname,'..'),repository=resolve(mobile,'..'),config=releaseConfiguration(process.env,role,repository),javaHome=process.env.JAVA_HOME;
+if(!javaHome)throw Error('Set JAVA_HOME to JDK 21 or later.');
+const exe=name=>join(javaHome,'bin',name+(process.platform==='win32'?'.exe':''));
+function capture(command,args){const result=spawnSync(command,args,{encoding:'utf8',env:process.env,maxBuffer:8*1024*1024});if(result.error||result.status!==0)throw Error('Signing verification failed. Check the configured key, alias and toolchain.');return result.stdout;}
+function certificate(output){const pem=output.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/);if(!pem)throw Error('Signing certificate not found.');return new X509Certificate(pem[0]);}
+const expected=certificate(capture(exe('keytool'),['-exportcert','-rfc','-keystore',config.keystore,'-alias',process.env.AGENTIBE_UPLOAD_KEY_ALIAS,'-storepass:env','AGENTIBE_UPLOAD_STORE_PASSWORD']));
+if(/android debug/i.test(expected.subject)||(!config.testSigned&&expected.subject.includes('AgentibeReleaseTest')))throw Error('A debug/disposable certificate cannot sign a distributable release.');
+if(Date.parse(expected.validTo)<=Date.now())throw Error('Upload certificate has expired.');
+console.log('Release preflight passed for '+config.applicationId+(config.testSigned?' (DISPOSABLE TEST SIGNING; not for distribution)':''));if(flag==='--check')process.exit(0);
+const native=join(mobile,role,'android'),args=['-Dorg.gradle.appname=gradlew','-jar',join(native,'gradle/wrapper/gradle-wrapper.jar'),':app:assembleRelease',':app:bundleRelease','--no-daemon','--console=plain'];if(config.testSigned)args.push('-PagentibeReleaseTest=true');
+const result=spawnSync(exe('java'),args,{cwd:native,env:process.env,stdio:'inherit'});if(result.error||result.status!==0)process.exit(result.status||1);
+const bundle=join(native,'app/build/outputs/bundle/release/app-release.aab'),apk=join(native,'app/build/outputs/apk/release/app-release.apk');
+capture(exe('jarsigner'),['-verify',bundle]);const actual=certificate(capture(exe('keytool'),['-printcert','-rfc','-jarfile',bundle]));if(actual.fingerprint256!==expected.fingerprint256)throw Error('Bundle certificate does not match the upload certificate.');
+const sdk=process.env.ANDROID_HOME||process.env.ANDROID_SDK_ROOT;if(!sdk)throw Error('Set ANDROID_HOME for APK verification.');
+const tools=readdirSync(join(sdk,'build-tools')).filter(v=>/^\d+\.\d+\.\d+$/.test(v)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).at(-1);if(!tools)throw Error('Install Android build-tools.');const toolsPath=join(sdk,'build-tools',tools);
+const signature=capture(exe('java'),['-jar',join(toolsPath,'lib/apksigner.jar'),'verify','--print-certs',apk]);if(!signature.toLowerCase().includes(expected.fingerprint256.replaceAll(':','').toLowerCase()))throw Error('APK certificate does not match the upload certificate.');
+const badging=capture(join(toolsPath,process.platform==='win32'?'aapt2.exe':'aapt2'),['dump','badging',apk]);if(badging.includes('application-debuggable')||!badging.includes("name='"+config.applicationId+"'"))throw Error('Release identity/debuggable verification failed.');
+const artifacts=[bundle,apk].map(file=>({file:resolve(file),sha256:createHash('sha256').update(readFileSync(file)).digest('hex')}));
+const report={applicationId:config.applicationId,testSigned:config.testSigned,signingMode:config.testSigned?'disposable_test':'upload',certificateSha256:expected.fingerprint256,artifacts,storeApprovalVerified:false};writeFileSync(join(native,'app/build/outputs/release-verification.json'),JSON.stringify(report,null,2)+'\n');console.log('Signed APK and AAB verified. '+(config.testSigned?'TEST ARTIFACTS ONLY.':'No store upload performed.'));

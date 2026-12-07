@@ -5,3 +5,5 @@ Separate Android/iOS projects for **Agentibe Buyer Bot** (`buyer`) and **Agentib
 See [implementation, build and release status](../docs/mobile-apps-2026-12-04.md). The mobile workflow builds each Android/iOS project independently and retains successful debug Android APKs as separate seven-day test artifacts. These are not store releases.
 
 No provider keys, signing secrets, account databases or remote web code belong in these packages.
+
+Android icon/accessibility/signing setup: [release configuration](../docs/android-release-configuration.md). Production upload keys and store approval are not supplied by the engineering test builds.

@@ -1,0 +1,47 @@
+// Shared release policy. Credentials are supplied by the operator/CI environment.
+def keyNames = ['AGENTIBE_UPLOAD_KEYSTORE','AGENTIBE_UPLOAD_STORE_PASSWORD','AGENTIBE_UPLOAD_KEY_ALIAS','AGENTIBE_UPLOAD_KEY_PASSWORD']
+def signingValues = keyNames.collectEntries { [(it): System.getenv(it)] }
+def configured = keyNames.every { signingValues[it]?.trim() }
+if (keyNames.any { signingValues[it] } && !configured) throw new GradleException('Release signing configuration is incomplete. Supply all four AGENTIBE_UPLOAD_* settings.')
+if (configured) {
+    def keyFile = new File(signingValues.AGENTIBE_UPLOAD_KEYSTORE)
+    if (!keyFile.isAbsolute() || !keyFile.isFile()) throw new GradleException('Upload keystore must be an existing absolute file path.')
+    def repository = new File(rootProject.projectDir, '../../..').canonicalFile.toPath()
+    if (keyFile.canonicalFile.toPath().startsWith(repository)) throw new GradleException('Keep upload keys outside the repository.')
+    def store = java.security.KeyStore.getInstance(keyFile, signingValues.AGENTIBE_UPLOAD_STORE_PASSWORD.toCharArray())
+    def certificate = store.getCertificate(signingValues.AGENTIBE_UPLOAD_KEY_ALIAS)
+    if (certificate == null || !store.isKeyEntry(signingValues.AGENTIBE_UPLOAD_KEY_ALIAS)) throw new GradleException('Upload alias must contain a signing key.')
+    def subject = certificate.subjectX500Principal.name
+    if (subject.toLowerCase().contains('android debug')) throw new GradleException('A debug certificate cannot sign a release.')
+    def testSigning = System.getenv('AGENTIBE_RELEASE_TEST_SIGNING') == '1'
+    if (subject.contains('AgentibeReleaseTest') && !testSigning) throw new GradleException('Disposable test keys cannot sign a distributable release.')
+    if (testSigning != (project.findProperty('agentibeReleaseTest') == 'true')) throw new GradleException('Test signing requires an isolated releasecheck application ID.')
+    certificate.checkValidity()
+    android.signingConfigs {
+        upload {
+            storeFile keyFile
+            storePassword signingValues.AGENTIBE_UPLOAD_STORE_PASSWORD
+            keyAlias signingValues.AGENTIBE_UPLOAD_KEY_ALIAS
+            keyPassword signingValues.AGENTIBE_UPLOAD_KEY_PASSWORD
+        }
+    }
+    android.buildTypes.release.signingConfig = android.signingConfigs.upload
+}
+if (project.findProperty('agentibeReleaseTest') == 'true') {
+    android.buildTypes.release.applicationIdSuffix = '.releasecheck'
+}
+gradle.taskGraph.whenReady { graph ->
+    def needsSigning = graph.allTasks.any { it.project == project && it.name in ['assembleRelease','bundleRelease','packageRelease','signReleaseBundle'] }
+    if (needsSigning && !configured) throw new GradleException('Release signing is not configured. Run the mobile android:release preflight; debug keys are never used as a fallback.')
+}
+
+def releaseCode = System.getenv('AGENTIBE_ANDROID_VERSION_CODE')
+if (releaseCode) {
+    if (!(releaseCode ==~ /[1-9][0-9]{0,9}/) || releaseCode.toLong() < 5 || releaseCode.toLong() > 2100000000) throw new GradleException('Use an Android version code from 5 to 2100000000.')
+    android.defaultConfig.versionCode = releaseCode.toInteger()
+}
+def releaseName = System.getenv('AGENTIBE_ANDROID_VERSION_NAME')
+if (releaseName) {
+    if (!(releaseName ==~ /[0-9]+\.[0-9]+\.[0-9]+[-a-zA-Z0-9.]*/)) throw new GradleException('Use a semantic Android version name.')
+    android.defaultConfig.versionName = releaseName
+}

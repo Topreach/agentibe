@@ -5,3 +5,37 @@ body[data-native=true]{padding-top:env(safe-area-inset-top);padding-bottom:calc(
 .native-bar{gap:2px;padding-left:6px;padding-right:6px}.native-bar button{min-width:0;flex:1;font-size:12px;padding:8px 4px}.native-bar[hidden]{display:none}@media(min-width:420px){.native-bar button{font-size:14px}}
 
 body[data-native=true] .surface-label{display:none}
+
+/* Native controls retain usable targets and reflow at enlarged system text sizes. */
+html{scroll-padding-bottom:calc(var(--native-nav-height,76px) + 24px)}
+body[data-native=true]{padding-bottom:calc(var(--native-nav-height,76px) + env(safe-area-inset-bottom))}
+body[data-native=true] :is(button,input:not([type=checkbox]):not([type=radio]),select,summary){min-height:48px}
+body[data-native=true] :is(button,[role=button]){min-width:48px}
+body[data-native=true] :is(button,a,input,textarea,select,summary):focus-visible{outline:3px solid #176545;outline-offset:3px}
+body[data-native=true] textarea{font-size:1rem!important}
+.native-bar{flex-wrap:wrap;align-items:stretch}
+.native-bar button{font-size:.875rem;line-height:1.35;min-height:48px;overflow-wrap:anywhere}
+.native-bar button:focus-visible{outline-color:#c6f76c}
+.native-dialog{max-height:85dvh;overflow-y:auto;overflow-wrap:anywhere}
+.native-dialog input,.native-dialog textarea,.native-dialog select{font-size:1rem}
+.native-status{font-size:.875rem;line-height:1.5}
+@media(prefers-reduced-motion:reduce){body[data-native=true] *,body[data-native=true] *::before,body[data-native=true] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-contrast:more){body[data-native=true] :is(input,textarea,select,button){border-color:#173b31}.native-bar button{border:1px solid currentColor}}
+
+body[data-native=true] .pagehead .eyebrow{color:#31694d}body[data-native=true] :is(summary>small,.chat-privacy-note,.auth-divider>span){color:#4b604b}body[data-native=true] footer,body[data-native=true] footer a{color:#415e46}
+
+.native-dialog label.native-consent{display:flex;align-items:flex-start;min-height:48px;padding-block:8px}.native-dialog input[type=checkbox]{width:1.25rem;height:1.25rem;min-height:0;flex:none;margin-top:4px}
+
+body[data-native=true] .sd-main :is(.eyebrow,.hint,small,.sd-section-kicker,.sc-section-heading p,.sc-refresh-label,.sp-scroll-hint,.sc-basis,.dash-empty p,.su-eyebrow,.su-metrics span,.su-help p,.su-help-tip p,.su-empty p,.su-empty-compact p){color:#415e46}
+body[data-native=true] .sd-main th,body[data-native=true] .sd-main td>strong,body[data-native=true] .sd-main td>span{color:#34553c}
+body[data-native=true] #sdx-company p{color:#415e46}
+body[data-native=true] .sd-main .eyebrow{font-size:.75rem;line-height:1.4}
+body[data-native=true] .sd-main :is(small,.hint,th){font-size:.8125rem;line-height:1.5}
+body[data-native=true] .sd-sidebar :is(small,.sd-nav-label){color:#415e46}
+body[data-native=true] .dash-tabs button{font-size:1rem;line-height:1.4;color:#345b45}
+
+body[data-native=true] .sd-main .su-hero .su-eyebrow{color:#dce9da}
+
+body[data-native=true] .sd-sidebar :is(small,.sd-nav-label){color:#dce8dd}body[data-native=true] .sd-sidebar .dash-tabs button{color:#dce8dd}body[data-native=true] .sd-sidebar .dash-tabs button[aria-current=page]{color:#173622}body[data-native=true] .sd-sidebar :is(button,a):focus-visible{outline-color:#c6f76c}
+
+.native-bar button{flex:1 0 auto;min-width:48px;overflow-wrap:normal;word-break:normal}

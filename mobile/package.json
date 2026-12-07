@@ -1,32 +1,38 @@
 {
   "name": "agentibe-mobile",
   "private": true,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/icons.mjs && node scripts/build.mjs",
     "android:buyer": "cd buyer && cap sync android",
     "android:seller": "cd seller && cap sync android",
     "ios:buyer": "cd buyer && cap sync ios",
     "ios:seller": "cd seller && cap sync ios",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "test:accessibility": "playwright test",
+    "android:release": "node scripts/release.mjs",
+    "artwork": "node scripts/export-artwork.mjs"
   },
   "dependencies": {
-    "@capacitor/core": "9.0.0",
     "@capacitor/android": "9.0.0",
-    "@capacitor/ios": "9.0.0",
     "@capacitor/app": "9.0.2",
     "@capacitor/browser": "9.0.2",
     "@capacitor/camera": "9.0.0",
-    "@capacitor/push-notifications": "9.0.2",
-    "@capacitor/keyboard": "9.0.0"
+    "@capacitor/core": "9.0.0",
+    "@capacitor/ios": "9.0.0",
+    "@capacitor/keyboard": "9.0.0",
+    "@capacitor/push-notifications": "9.0.2"
   },
   "devDependencies": {
     "@capacitor/cli": "9.0.0",
-    "esbuild": "0.28.2"
+    "@playwright/test": "1.65.2",
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "yaml": "2.9.1"
   },
   "overrides": {
     "tar": "8.0.2"

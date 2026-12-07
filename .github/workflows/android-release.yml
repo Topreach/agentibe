@@ -1,0 +1,80 @@
+name: Android signed release packages
+on:
+  workflow_dispatch:
+    inputs:
+      role:
+        description: App to package (no store upload)
+        type: choice
+        options: [buyer, seller]
+        required: true
+      version_code:
+        description: Integer higher than the last Play upload
+        type: string
+        required: true
+      version_name:
+        description: Release version, for example 0.1.4
+        type: string
+        default: '0.1.4'
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: android-release-${{ inputs.role }}
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: android-release
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      AGENTIBE_RELEASE_ROLE: ${{ inputs.role }}
+      AGENTIBE_ANDROID_VERSION_CODE: ${{ inputs.version_code }}
+      AGENTIBE_ANDROID_VERSION_NAME: ${{ inputs.version_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37.0'
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:accessibility
+      - run: node scripts/native.mjs sync "$AGENTIBE_RELEASE_ROLE" android
+      - run: node scripts/prepare-upload-key.mjs "$AGENTIBE_RELEASE_ROLE"
+        env:
+          AGENTIBE_UPLOAD_KEYSTORE_BASE64: ${{ secrets[format('AGENTIBE_{0}_UPLOAD_KEYSTORE_BASE64', inputs.role == 'buyer' && 'BUYER' || 'SELLER')] }}
+          AGENTIBE_UPLOAD_STORE_PASSWORD: ${{ secrets[format('AGENTIBE_{0}_UPLOAD_STORE_PASSWORD', inputs.role == 'buyer' && 'BUYER' || 'SELLER')] }}
+          AGENTIBE_UPLOAD_KEY_ALIAS: ${{ secrets[format('AGENTIBE_{0}_UPLOAD_KEY_ALIAS', inputs.role == 'buyer' && 'BUYER' || 'SELLER')] }}
+          AGENTIBE_UPLOAD_KEY_PASSWORD: ${{ secrets[format('AGENTIBE_{0}_UPLOAD_KEY_PASSWORD', inputs.role == 'buyer' && 'BUYER' || 'SELLER')] }}
+      - run: npm run android:release -- "$AGENTIBE_RELEASE_ROLE"
+        env:
+          AGENTIBE_UPLOAD_STORE_PASSWORD: ${{ secrets[format('AGENTIBE_{0}_UPLOAD_STORE_PASSWORD', inputs.role == 'buyer' && 'BUYER' || 'SELLER')] }}
+          AGENTIBE_UPLOAD_KEY_ALIAS: ${{ secrets[format('AGENTIBE_{0}_UPLOAD_KEY_ALIAS', inputs.role == 'buyer' && 'BUYER' || 'SELLER')] }}
+          AGENTIBE_UPLOAD_KEY_PASSWORD: ${{ secrets[format('AGENTIBE_{0}_UPLOAD_KEY_PASSWORD', inputs.role == 'buyer' && 'BUYER' || 'SELLER')] }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agentibe-${{ inputs.role }}-signed-${{ inputs.version_code }}
+          path: |
+            mobile/${{ inputs.role }}/android/app/build/outputs/bundle/release/*.aab
+            mobile/${{ inputs.role }}/android/app/build/outputs/apk/release/*.apk
+            mobile/${{ inputs.role }}/android/app/build/outputs/mapping/release/mapping.txt
+            mobile/${{ inputs.role }}/android/app/build/outputs/release-verification.json
+          if-no-files-found: error
+          retention-days: 14
+      - if: always()
+        run: node scripts/cleanup-upload-key.mjs

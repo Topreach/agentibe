@@ -168,3 +168,60 @@ account databases and provider secrets were not read or included in artifacts.
 References used for the corrections:
 - https://developer.android.com/identity/data/autobackup
 - https://developer.android.com/reference/tools/gradle-api/9.4/com/android/build/api/dsl/Lint
+
+## Android icon, accessibility and signing checkpoint — 7 December 2026
+
+Version 0.1.4 / Android version code 5 completes the requested icon/accessibility
+and release-packaging engineering checkpoint. See
+[Android release configuration](android-release-configuration.md) for exact settings.
+This does not declare every mobile feature, external provider or store approval done.
+
+The apps now use authored adaptive/vector role icons, round launcher support,
+monochrome themed layers, matching splash artwork, 512px RGBA Play icons and
+1024x500 JPEG feature graphics. The old duplicated density/template artwork is
+removed. Store artwork was rendered from the SVG sources and visually inspected.
+
+Accessibility fixes include native dialog names/descriptions/focus restoration,
+Close/Back cleanup, scalable system text, measured bottom navigation clearance,
+48px controls, reduced motion, RTL reflow, corrected measured contrast, and supplier
+drawer state/focus/Escape/Back handling. All nine supplier tabs were exercised with
+synthetic account data. The native Settings page now supplies native notifications
+instead of calling an excluded web-push control. Buyer support retries include a
+stable request identifier required by the shared backend. Help exposes privacy and
+explicit account-deletion requests through existing authenticated support records.
+Actual erasure/retention decisions and fulfilment remain operator responsibilities.
+
+Release signing uses an outside-repository upload keystore supplied via environment
+settings. Missing, debug and incorrectly marked disposable signing are rejected.
+R8 and resource shrinking are enabled. The helper verifies APK/AAB certificates,
+checks package identity/non-debuggable APK flags and writes checksums/reports. A
+manual main-branch GitHub workflow scopes credentials to signing steps, cleans up
+its temporary key and uploads review artifacts; it does not publish to Play.
+
+Verification completed locally:
+
+| Check | Result |
+| --- | --- |
+| Full application regression | 620 passed, zero failed/skipped |
+| Mobile package/security/release unit tests | 12 passed, zero failed/skipped |
+| Packaged accessibility/browser tests | 11 passed; three opposite-role cases intentionally skipped |
+| Physical Android tests | Six passed: adaptive/themed icons, isolation and system text scale for both apps |
+| Android debug/test APK builds | Both passed |
+| Android lint | Both passed, zero errors and one tool-version notice per app; resource/icon warnings cleared |
+| Dependency audit | Zero known vulnerabilities reported |
+| Signed release APK/AAB packaging | Both roles built and certificate/identity/debuggable checks passed with disposable keys |
+| Release-mode phone smoke | Both isolated releasecheck apps launched; their foreground screens were captured and visually reviewed |
+| Source inventory | 109 approved sources match |
+
+Disposable keystores were removed. Temporary releasecheck installs were removed.
+The normal Buyer and Seller debug apps were updated in place on the Samsung phone,
+with local app data preserved. Review APKs/checksums are in the local workspace
+`deliverables/agentibe-mobile-0.1.4` folder. No production upload key, Play Console
+submission, actual account-deletion request, real enquiry, purchase, email, AI call
+or push registration was performed during this checkpoint. Provider/transaction
+acceptance and a human TalkBack/device matrix remain release gates. Hosted CI
+results and production configuration are not certified by these local runs.
+
+The new `/account-deletion` web instructions require deploying this repository
+update to Ubuntu before the native external-information link is used. No Ubuntu
+server changes were performed here.

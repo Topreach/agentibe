@@ -1,6 +1,9 @@
 package com.agentibe.buyer;
 import static org.junit.Assert.*;
 import android.content.Context;
+import android.graphics.drawable.AdaptiveIconDrawable;
+import android.os.Build;
+import androidx.test.core.app.ActivityScenario;
 import android.content.pm.ApplicationInfo;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -28,5 +31,17 @@ public class AppIsolationTest {
   assertFalse(html.contains("operations.js"));
   String routing=asset(context,"public/native-route.js");
   assertTrue(routing.contains("dataset.role=\"buyer\""));
+ }
+
+ @Test public void launcherSupportsAdaptiveAndThemedIcons() {
+  Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+  android.graphics.drawable.Drawable icon=context.getApplicationInfo().loadIcon(context.getPackageManager());
+  assertTrue(icon instanceof AdaptiveIconDrawable);
+  if(Build.VERSION.SDK_INT>=33) assertNotNull(((AdaptiveIconDrawable)icon).getMonochrome());
+ }
+ @Test public void webViewRespectsSystemTextScale() {
+  try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
+   scenario.onActivity(activity -> assertEquals(Math.max(50,Math.round(activity.getResources().getConfiguration().fontScale*100)),activity.getBridge().getWebView().getSettings().getTextZoom()));
+  }
  }
 }

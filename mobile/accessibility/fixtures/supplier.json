@@ -1,0 +1,604 @@
+{
+  "draft": {
+    "revision": "1",
+    "business": {
+      "name": "Synthetic Supplier",
+      "supplierCountry": "GB",
+      "supplierArea": "Example area"
+    },
+    "websites": [
+      {
+        "id": "synthetic-website",
+        "url": "https://supplier.example",
+        "assessment": null,
+        "setup": null
+      }
+    ]
+  },
+  "snapshot": {
+    "enquiryPage": null,
+    "growth": {
+      "competitionJobs": [],
+      "competitorReports": [],
+      "preferences": {
+        "socialProfiles": {},
+        "monthlyAdvice": false
+      },
+      "reports": []
+    },
+    "referenceCommissionRates": {
+      "version": "2026-11-10-v1",
+      "eligibleBasis": "Item/service subtotal after discounts; excludes separately stated taxes, shipping and customs; refunds reverse the related commission.",
+      "rows": [
+        {
+          "category": "goods",
+          "groupId": "furniture",
+          "label": "Furniture",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "office_furniture",
+          "label": "Office furniture",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "office_chairs",
+          "label": "Office chairs",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "office_desks",
+          "label": "Office desks",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "home_furniture",
+          "label": "Home furniture",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "electronics",
+          "label": "Electronics",
+          "rateBps": 300,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "computers",
+          "label": "Computers",
+          "rateBps": 300,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "laptops",
+          "label": "Laptops",
+          "rateBps": 300,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "computer_accessories",
+          "label": "Computer accessories",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "computer_keyboards",
+          "label": "Computer keyboards",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "phones",
+          "label": "Mobile phones",
+          "rateBps": 300,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "phone_accessories",
+          "label": "Phone accessories",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "server_hardware",
+          "label": "Server hardware",
+          "rateBps": 300,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "appliances",
+          "label": "Home appliances",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "clothing",
+          "label": "Clothing",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "workwear",
+          "label": "Workwear and uniforms",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "footwear",
+          "label": "Footwear",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "beauty",
+          "label": "Beauty and personal care",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "food",
+          "label": "Food products",
+          "rateBps": 300,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "beverages",
+          "label": "Beverages",
+          "rateBps": 300,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "agricultural_supplies",
+          "label": "Agricultural supplies",
+          "rateBps": 300,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "tools",
+          "label": "Tools",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "building_materials",
+          "label": "Building materials",
+          "rateBps": 300,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "machinery",
+          "label": "Machinery and equipment",
+          "rateBps": 300,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "packaging",
+          "label": "Packaging supplies",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "office_supplies",
+          "label": "Office supplies",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "automotive_parts",
+          "label": "Automotive parts",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "medical_supplies",
+          "label": "Medical supplies",
+          "rateBps": null,
+          "wholesaleRateBps": null,
+          "status": "review_required"
+        },
+        {
+          "category": "goods",
+          "groupId": "sports",
+          "label": "Sports and fitness goods",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "books",
+          "label": "Books",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "toys",
+          "label": "Toys and games",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "musical_instruments",
+          "label": "Musical instruments",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "home_garden",
+          "label": "Home and garden supplies",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "goods",
+          "groupId": "digital_products",
+          "label": "Digital products",
+          "rateBps": 500,
+          "wholesaleRateBps": 300,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "software_development",
+          "label": "Software development",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "mobile_app_development",
+          "label": "Mobile app development",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "web_development",
+          "label": "Web development",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "web_application_development",
+          "label": "Web application development",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "ai_automation",
+          "label": "AI and chatbot development",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "plugin_development",
+          "label": "Plugin development",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "cybersecurity",
+          "label": "Cybersecurity services",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "cloud_hosting",
+          "label": "Server and cloud hosting",
+          "rateBps": 300,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "data_services",
+          "label": "Data services",
+          "rateBps": 300,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "data_analytics",
+          "label": "Data analytics",
+          "rateBps": 300,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "data_provision",
+          "label": "Data feeds and datasets",
+          "rateBps": 300,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "it_support",
+          "label": "IT support",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "design",
+          "label": "Design and creative services",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "web_design",
+          "label": "Website design",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "marketing",
+          "label": "Marketing services",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "logistics",
+          "label": "Delivery and logistics",
+          "rateBps": 300,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "consulting",
+          "label": "Business consulting",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "training",
+          "label": "Education and training",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "repairs",
+          "label": "Maintenance and repairs",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "accounting",
+          "label": "Accounting services",
+          "rateBps": null,
+          "wholesaleRateBps": null,
+          "status": "review_required"
+        },
+        {
+          "category": "services",
+          "groupId": "legal",
+          "label": "Legal services",
+          "rateBps": null,
+          "wholesaleRateBps": null,
+          "status": "review_required"
+        },
+        {
+          "category": "services",
+          "groupId": "cleaning",
+          "label": "Cleaning services",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "services",
+          "groupId": "construction",
+          "label": "Construction services",
+          "rateBps": 500,
+          "wholesaleRateBps": null,
+          "status": "configured"
+        },
+        {
+          "category": "vehicle",
+          "groupId": null,
+          "label": "Vehicles",
+          "rateBps": null,
+          "wholesaleRateBps": null,
+          "status": "review_required"
+        },
+        {
+          "category": "property",
+          "groupId": null,
+          "label": "Property",
+          "rateBps": null,
+          "wholesaleRateBps": null,
+          "status": "review_required"
+        },
+        {
+          "category": "land",
+          "groupId": null,
+          "label": "Land",
+          "rateBps": null,
+          "wholesaleRateBps": null,
+          "status": "review_required"
+        }
+      ]
+    },
+    "enquiries": [],
+    "quotations": [],
+    "deliveryUpdates": [],
+    "reviewResponses": [],
+    "supportTickets": [],
+    "notifications": [],
+    "settings": {
+      "id": "settings:synthetic-supplier",
+      "inApp": true,
+      "email": false
+    },
+    "connections": [
+      {
+        "id": "synthetic-website",
+        "url": "https://supplier.example",
+        "identification": null,
+        "connectionGuidance": null,
+        "apiAuthorization": null,
+        "configured": false,
+        "revision": {
+          "schema": "connection-revision/1",
+          "id": "08726b435b23efe940b6efa4be3bba125f5fa8684b53eda85765c865a5c8485d",
+          "permissionFingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        "credential": null,
+        "test": null,
+        "connectionComplete": false,
+        "status": "not_configured",
+        "live": false
+      }
+    ],
+    "account": {
+      "id": "synthetic-supplier",
+      "profile": {
+        "businessName": "Synthetic Supplier",
+        "website": "https://supplier.example",
+        "country": "GB"
+      },
+      "status": "pending_verification",
+      "websites": [
+        {
+          "id": "primary",
+          "url": "https://supplier.example/",
+          "status": "pending_verification",
+          "categories": [],
+          "assessment": null
+        }
+      ],
+      "connections": [],
+      "agreement": null,
+      "verification": null,
+      "createdAt": "2026-12-07T10:36:53.217Z"
+    },
+    "orders": [],
+    "commissionPolicy": {
+      "mandatory": true,
+      "payer": "supplier",
+      "mode": "supplier_invoice",
+      "billing": {
+        "mode": "supplier_invoice",
+        "termsFingerprint": null,
+        "accepted": false,
+        "ready": false,
+        "reasons": [
+          "supplier_billing_terms_required"
+        ],
+        "creditLimits": [],
+        "exceeded": [],
+        "overdue": [],
+        "automaticChargeEnabled": false
+      },
+      "agreementFingerprint": null,
+      "agreementAccepted": false,
+      "collectionReady": false,
+      "ready": false,
+      "reasons": [
+        "commission_agreement_required",
+        "supplier_acceptance_required",
+        "supplier_billing_terms_required"
+      ],
+      "outstanding": [],
+      "refundPending": []
+    },
+    "commissionPayments": [],
+    "commissionLedger": [],
+    "supplierInvoices": [],
+    "reviews": [],
+    "cases": []
+  }
+}
