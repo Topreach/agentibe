@@ -22,6 +22,14 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // AGP 9.4.1 SarifReporter crashes on source context; keep all checks and other reports.
+    lint {
+        sarifReport false
+        textReport true
+        xmlReport true
+        htmlReport true
+        abortOnError true
+    }
     buildTypes {
         release {
             minifyEnabled true

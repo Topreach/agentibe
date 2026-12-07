@@ -103,3 +103,68 @@ Verified on the device: separate role screens, public images, native HTTPS runti
 Final local validation: 562 application tests, 5 mobile tests and 4 packaged screen checks passed. Both Android builds succeeded. Both version 0.1.1/build 2 APK signatures, application IDs, minimum SDK and bundled source equality verified. iOS remains uncompiled on this Windows host.
 
 Outstanding real-server checks: the deployed server returned 404 for mobile-access and native-push endpoints, Google availability was false, and a synthetic buyer request returned “OpenAI credentials are not configured.” The existing local credential is present but was not exposed or copied to the server. Therefore live AI answers, Google approval and push delivery are not validated. Authenticated supplier dashboard testing requires the owner to sign in on the phone; no real account password was requested in chat. Real checkout, camera capture, notification delivery and store release remain untested. No production deployment or payment was performed.
+
+## Android readiness review — 7 December 2026
+
+Decision: suitable to continue browser-extension development, but not approved as a
+finished Android/store release. This checkpoint supersedes earlier no-device and
+unreachable-mobile-endpoint observations only for the checks listed here.
+
+Both Buyer Bot and Seller Bot were rebuilt from the current source, APK signatures,
+separate package IDs and bundled assets verified, and debug updates installed on the
+connected Samsung SM-A176B / Android 17 without clearing account data. The local
+review APKs/checksums are in the workspace deliverables/agentibe-mobile-0.1.3 folder.
+These remain debug builds, not published downloads or production-signed releases.
+
+Verified:
+- Six mobile packaging, role/API-isolation, transport and backup-policy tests passed.
+- Both Android debug builds and instrumentation APK builds passed.
+- Each app's AppIsolationTest passed on the physical phone (two tests total).
+- Android lint passed for both apps: zero errors and 31 warnings per app.
+- npm audit reported zero known vulnerabilities in the mobile dependency tree.
+- Actual phone entry and email-login screens were reviewed. At 384 CSS pixels wide
+  there was no document-level horizontal overflow. Keyboard opening hides bottom
+  navigation; Android Back hides the keyboard and restores navigation on both apps.
+  No credentials were entered and no login form was submitted.
+- Both apps reached the live runtime/session/configuration APIs. Initial Buyer DNS
+  failures cleared after the phone was awake/connected. Google availability was false.
+  Guest native-push requests correctly returned 401, rather than granting access.
+- Observed cold launches were about 1.1–1.5 seconds; observed public/session/config
+  API responses were about 140–630ms. These are spot checks, not AI/search latency,
+  sustained performance, battery or load-test benchmarks.
+
+Corrections made during review:
+- Added explicit legacy backup, cloud-backup and device-transfer exclusions for
+  credential/device-protected storage domains on both apps, retaining allowBackup=false.
+  Resource compilation and policy tests passed; an actual cloud/device restoration
+  exercise was not performed.
+- Moved INTERNET permission before application in both manifests.
+- Diagnosed AGP 9.4.1 lintReportDebug failing in SarifReporter.computeContext with an
+  ArrayIndexOutOfBoundsException. Disabled only SARIF export; all lint detectors,
+  error-failing behavior and text/XML/HTML reports remain enabled. No warning/error
+  baseline or broad suppression was introduced. Both lint tasks subsequently passed.
+- Added lintDebug to the Android CI build commands and ignored generated Kotlin cache.
+  The updated hosted workflow has not been observed completing yet.
+
+Remaining release gates:
+1. Authenticated supplier dashboard pages, enquiry/reply and order journeys on the
+   phone; current sessions were guests. Verify pagination, menu scrolling and state
+   recovery with real supplier data.
+2. Live buyer AI answers and grounded real-supplier results, images/videos/comparison,
+   checkout handoff/return and verified conversion/refund events on Android.
+3. Real camera/gallery permission flows and uploads, opt-in Firebase push delivery,
+   background/resume/revocation and configured buyer Google browser approval.
+4. Accessibility/TalkBack, larger text, RTL/languages, rotation, older Android devices,
+   offline/resume, battery/background behavior, and longer sessions.
+5. Launcher icon density/theming and remaining resource warnings. Keep these visible;
+   passing lint with warnings is not evidence of a finished visual release.
+6. Final privacy/operator details, account-deletion/retention requirements, production
+   signing, store policy/data disclosures and Play testing/reviewer acceptance.
+
+No supplier enquiry, live AI request, purchase, email, push registration, server
+configuration or store release was performed in this review. Phone passwords,
+account databases and provider secrets were not read or included in artifacts.
+
+References used for the corrections:
+- https://developer.android.com/identity/data/autobackup
+- https://developer.android.com/reference/tools/gradle-api/9.4/com/android/build/api/dsl/Lint

@@ -16,3 +16,5 @@ seller/www/
 
 *.p8
 *.mobileprovision
+
+**/.kotlin/

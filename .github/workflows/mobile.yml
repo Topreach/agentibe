@@ -42,7 +42,7 @@ jobs:
         working-directory: mobile
       - run: node scripts/native.mjs sync ${{ matrix.role }} android
         working-directory: mobile
-      - run: chmod +x gradlew && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --console=plain
+      - run: chmod +x gradlew && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --no-daemon --console=plain
         working-directory: mobile/${{ matrix.role }}/android
       - uses: actions/upload-artifact@v7
         with:
