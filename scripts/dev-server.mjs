@@ -113,6 +113,7 @@ export async function handlePreview(request,response,{assessWebsite=assessSuppli
 
  if(supplierHttpService&&await supplierHttpService.handle(request,response,{json,body}))return;
  if(sharedRuntimeBoundary&&await sharedRuntimeBoundary(request,response,{json,body}))return;
+ if(path==='/api/public/social-links'){if(request.method!=='GET'){json(response,405,{error:'Use GET.'});return;}try{json(response,200,(await administration()).configuration.publicSocial());}catch{json(response,503,{links:[]});}return;}
  if(await handleInterest(request,response,{service:async()=>interestService||interestStore(),json}))return;
  if(path==='/api/mobile-access'){const service=mobileAccessService||mobileAccessInstance||(mobileAccessInstance=new MobileAccess({file:new URL('../work/mobile-access.sqlite',import.meta.url),buyers:buyerService||buyerStore(),suppliers:auth()}));await handleMobileAccess(request,response,{service,json,body});return;}
  if(path==='/health/live'&&request.method==='GET'){json(response,200,{status:'ok',service:'agentibe',uptimeSeconds:Math.floor(process.uptime())});return;}

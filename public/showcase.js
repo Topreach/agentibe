@@ -144,3 +144,12 @@ const suggestedCurrency=currencyByRegion[locationDraft.country];if(suggestedCurr
 document.querySelector('[data-quick-sample]')?.addEventListener('click',()=>{
  try{globalThis.AgentibeHomepageBrief?.save(sessionStorage,'Find 50 ergonomic office chairs for our team. Compare specifications, price and delivery. Budget and delivery address need confirmation.',Date.now(),{scope:'local'});}catch{}
 });
+
+// Render only configured public profile links, without third-party embeds or trackers.
+(async()=>{
+ const nav=document.querySelector('.footer-social');if(!nav)return;
+ try{const response=await fetch('/api/public/social-links',{credentials:'omit',signal:AbortSignal.timeout(8000)});if(!response.ok)return;const result=await response.json();
+  for(const profile of (result.links||[]).slice(0,8)){const url=new URL(profile.url);if(url.protocol!=='https:'||url.username||url.password)continue;const link=document.createElement('a');link.href=url.href;link.textContent=profile.label;link.target='_blank';link.rel='noopener noreferrer';nav.append(link);}
+  nav.hidden=!nav.children.length;
+ }catch{}
+})();

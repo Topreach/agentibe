@@ -10,3 +10,19 @@ test('templates validate variables, preview safely without delivery and reset wi
 test('email operational status never confuses stored SMTP and templates with receiving or sending mail',()=>{const config=new AdminConfiguration({file:':memory:'});try{config.saveSmtp(smtp,actor);const state=config.snapshot(actor);assert.equal(state.smtp.configured,true);assert.equal(state.emailDispatchEnabled,false);assert.equal(state.emailReceivingEnabled,false);assert.equal(state.emailChannels.inAppSupport,true);assert.equal(state.emailChannels.inbound.mailboxConnected,false);assert.equal(state.emailChannels.deliveryLogs,true);assert.equal(state.emailChannels.outbound.smtpVerificationIsDelivery,false);}finally{config.close();}});
 
 test('public origin changes cannot silently break enabled buyer Google callbacks',()=>{const config=new AdminConfiguration({file:':memory:'});const general={expectedRevision:0,brandName:'Agentibe',supportEmail:'support@agentibe.com',publicUrl:'https://agentibe.com',defaultLanguage:'en',timeZone:'Asia/Bahrain'};try{config.saveGoogle(google,actor);assert.throws(()=>config.saveGeneral(general,actor),/Disable buyer Google/);assert.equal(config.read('general').row,null);config.saveGoogle({...google,expectedRevision:1,enabled:false,clientSecret:''},actor);config.saveGeneral(general,actor);assert.throws(()=>config.saveGoogle({...google,expectedRevision:2},actor),/must match/);config.saveGoogle({...google,expectedRevision:2,redirectUri:'https://agentibe.com/api/auth/google/callback',clientSecret:''},actor);assert.equal(config.snapshot(actor).google.enabled,true);}finally{config.close();}});
+
+test('public social profiles reject unsafe domains, preserve revisions and publish only approved links',async()=>{
+ const config=new AdminConfiguration({file:':memory:'});
+ try{
+  const action={action:'save_social',expectedRevision:0,linkedin:'https://www.linkedin.com/company/agentibe',instagram:'https://www.instagram.com/agentibe/'};
+  await config.act(action,actor);
+  const state=config.snapshot(actor);assert.equal(state.social.revision,1);assert.equal(state.social.links.instagram,action.instagram);
+  assert.equal(config.publicSocial().links.length,2);assert.deepEqual(Object.keys(config.publicSocial()),['links']);
+  await assert.rejects(config.act({...action,expectedRevision:1},{}),e=>e.status===403);
+  await assert.rejects(config.act(action,actor),e=>e.status===409);
+  for(const linkedin of ['javascript:alert(1)','http://www.linkedin.com/company/test','https://www.linkedin.com.attacker.example/test','https://www.linkedin.com@attacker.example','https://user:secret@www.linkedin.com/company/test','https://www.linkedin.com:444/company/test'])await assert.rejects(config.act({...action,expectedRevision:1,linkedin},actor),e=>e.status===400);
+  assert.equal(config.snapshot(actor).social.revision,1);
+  await config.act({action:'save_social',expectedRevision:1},actor);assert.deepEqual(config.publicSocial().links,[]);
+  config.write('social',{x:'javascript:alert(1)',linkedin:'https://evil.example'}, {},2,actor);assert.deepEqual(config.publicSocial().links,[]);
+ }finally{config.close();}
+});

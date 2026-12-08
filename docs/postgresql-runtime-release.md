@@ -61,3 +61,15 @@ Reproduce routing only with `AGENTIBE_SHARED_ROUTING_BENCHMARK=1`, an isolated l
 - No live OpenAI requests, supplier messages, SMTP deliveries, payment charges or Ubuntu service changes were performed. Provider effects were simulated.
 
 Node can still print an experimental SQLite-module warning because reusable legacy validation modules are imported. The shared launcher does not open a legacy database or fall back to one. Check the configured service command and `/health/ready` storage field to verify the active runtime.
+
+## Admin workspace refinement (8 December 2026)
+
+Navigation now groups workspace records, customer care, revenue and platform settings, with decorative SVG icons, visible text labels, current-page indication and a scrollable collapsible mobile menu. Buyer Google sign-in, application health and Agentibe social links have direct menu entries. Admin authentication remains private password plus authenticator; buyer Google OAuth never grants administrator access.
+
+The existing Google client ID, encrypted client secret, enable switch and callback form remain under Buyer Google sign-in. Configuration changes keep owner-only writes, recent MFA, optimistic revisions and audit records. Enabling a saved client is not proof that a buyer has completed OAuth.
+
+Application health renders authenticated `/api/admin/readiness` checks for PostgreSQL/schema, worker heartbeat, dead-letter jobs, SMTP permission, supplier commission-provider configuration, buyer Google settings, OpenAI environment-credential presence and outstanding release acceptance. Checks do not contact OpenAI, suppliers or payment providers. The displayed response time measures this health request only. A missing credential and an invalid credential cannot be distinguished without an explicit external acceptance test. This view is not host CPU/memory monitoring or an automatic production certification.
+
+Social media settings store optional official Agentibe Facebook, Instagram, LinkedIn, YouTube, X, TikTok, Threads and WhatsApp URLs. Only HTTPS URLs on approved platform domains are accepted; credentials and nonstandard ports are rejected. Public `/api/public/social-links` returns only revalidated profile IDs, labels and URLs. The homepage footer hides empty profiles and renders links without social widgets or tracking scripts. These links do not connect supplier social accounts or implement automated posting. Settings use the existing PostgreSQL configuration documents; schema version remains 3.
+
+Deploy the reviewed revision as a new immutable release. The active shared services currently point to a pinned release directory: pulling `/opt/agentibe` or restarting the legacy `agentibe` service does not update them. Preserve `/etc/agentibe/shared.env`, its keyring, the cutover database and the old release. Update both shared service release paths together, restart shared web/worker and verify `/health/ready` before acceptance. Do not rerun SQLite import or migration scripts for this UI release.

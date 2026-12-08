@@ -265,3 +265,18 @@ async function loadAdminOperators(target, state) {
     if (target.isConnected) target.textContent = error.message;
   }
 }
+
+let adminHealthRequest=0;
+async function loadApplicationHealth(panel){
+ const request=++adminHealthRequest;
+ panel.innerHTML='<section class="admin-health-heading"><div><span class="kicker">SYSTEM STATUS</span><h2>Application health</h2><p>Checks reflect this application and its shared services. External delivery and production acceptance require separate tests.</p></div><button type="button" class="secondary" data-health-refresh>Refresh checks</button></section><p role="status" data-health-status>Checking application services…</p><div data-health-body></div>';
+ const refresh=panel.querySelector('[data-health-refresh]');refresh.onclick=()=>loadApplicationHealth(panel);refresh.disabled=true;
+ const started=performance.now();
+ try{
+  const result=await api('/api/admin/readiness');if(!panel.isConnected||request!==adminHealthRequest)return;
+  const checks=Array.isArray(result.checks)?result.checks:[],attention=checks.filter(c=>!['ready','configured'].includes(c.status)).length;
+  panel.querySelector('[data-health-status]').textContent='Checked '+new Date(result.checkedAt||Date.now()).toLocaleString()+' · Response '+Math.round(performance.now()-started)+' ms';
+  panel.querySelector('[data-health-body]').innerHTML='<div class="admin-health-summary"><article><span>Checks completed</span><strong>'+checks.length+'</strong></article><article><span>Need attention or validation</span><strong>'+attention+'</strong></article><article><span>Release acceptance</span><strong>'+(result.productionReleaseApproved?'Approved':'Not certified')+'</strong></article></div><div class="admin-health-checks">'+checks.map(c=>'<article class="admin-health-check"><div><h3>'+esc(c.label)+'</h3><p>'+esc(c.detail)+'</p></div><span class="health-state '+(['ready','configured'].includes(c.status)?'health-ready':'health-attention')+'">'+label(c.status)+'</span></article>').join('')+'</div><p class="field-help">This response time measures the admin health request, not buyer search or supplier API latency. Refresh is manual; this screen does not send emails, charge suppliers or query supplier catalogues.</p>';
+ }catch(error){if(panel.isConnected&&request===adminHealthRequest){panel.querySelector('[data-health-status]').textContent='Health checks could not complete: '+error.message;panel.querySelector('[data-health-status]').setAttribute('role','alert');}}
+ finally{if(panel.isConnected&&request===adminHealthRequest)refresh.disabled=false;}
+}

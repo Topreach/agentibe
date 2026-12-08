@@ -70,6 +70,7 @@ approved.add('backend/src/shared/admin-auth.mjs');
 approved.add('backend/src/shared/admin-http.mjs');
 approved.add('scripts/shared-admin-account.mjs');
 approved.add('backend/src/shared/configuration.mjs');
+approved.add('backend/src/social-links.mjs');
 approved.add('backend/src/shared/google-login.mjs');
 approved.add('backend/src/request-origin.mjs');
 approved.add('public/operations.js');
