@@ -32,7 +32,10 @@
     "shared:verify-schema": "node scripts/shared-operations.mjs verify-schema",
     "shared:account-mail": "node scripts/shared-operations.mjs account-mail-worker",
     "recommendations:worker": "node scripts/buyer-recommendations-worker.mjs",
-    "shared:import:suppliers": "node scripts/shared-operations.mjs import-suppliers"
+    "shared:import:suppliers": "node scripts/shared-operations.mjs import-suppliers",
+    "start:shared": "node scripts/shared-server.mjs",
+    "shared:business-worker": "node scripts/shared-business-worker.mjs",
+    "test:load:routing:shared": "node scripts/benchmark-shared-routing.mjs"
   },
   "dependencies": {
     "firebase-admin": "14.5.1",

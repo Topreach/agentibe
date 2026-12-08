@@ -49,7 +49,7 @@ export class SharedDashboard {
    const health=owned?(await this.store.pool.query('SELECT state,code,observed_at,last_success FROM agentibe_connection_health WHERE id=$1 AND revision=$2',[owned.id,revision.id])).rows[0]:null;
    const review=await this.doc(this.store.pool,'supplier_review_request',user.id,site.id);
    const complete=!!site.setup&&test?.status==='search_reachable'&&test.sampleCount>0&&!test.stale;
-   result.push({id:site.id,url:site.url,identification:site.identification||null,connectionGuidance:site.connectionGuidance||null,apiAuthorization:site.apiAuthorization?{version:site.apiAuthorization.version,acceptedAt:site.apiAuthorization.acceptedAt}:null,configured:!!site.setup,revision,credential,test,connectionComplete:complete,live,mode:live?'commerce':null,status:live?'live':complete?'connected':site.setup?'configuration_saved':'not_configured',reviewStatus:live?'active':review?.data.revision===revision.id?'pending_review':null,health:health?{status:health.state,summary:health.state==='healthy'?'Catalogue API responded.':'Catalogue API needs attention.',checkedAt:health.observed_at.toISOString(),lastSuccessAt:health.last_success?.toISOString()||null}:null,agreement:await this.accounts.agreementForWebsite(user.id,site.id),commissionPolicy:await this.accounts.commissionPolicy(user.id,site.id)});
+   result.push({id:site.id,url:site.url,identification:site.identification||null,connectionGuidance:site.connectionGuidance||null,apiAuthorization:site.apiAuthorization?{version:site.apiAuthorization.version,acceptedAt:site.apiAuthorization.acceptedAt}:null,configured:!!site.setup,revision,credential,test,connectionComplete:complete,live,mode:live?'commerce':null,status:live?'live':complete?'connected':site.setup?'configuration_saved':'not_configured',reviewStatus:live?'active':review?.data.revision===revision.id?(review.data.status||'pending_review'):null,health:health?{status:health.state,summary:health.state==='healthy'?'Catalogue API responded.':'Catalogue API needs attention.',checkedAt:health.observed_at.toISOString(),lastSuccessAt:health.last_success?.toISOString()||null}:null,agreement:await this.accounts.agreementForWebsite(user.id,site.id),commissionPolicy:await this.accounts.commissionPolicy(user.id,site.id)});
   }return result;
  }
  async view(user,params,currentToken){
@@ -119,7 +119,7 @@ export class SharedDashboard {
    if(test?.status!=='passed')throw fail('Run a current matching catalogue test before requesting review.',409);
    return this.store.transaction(async client=>{const payload={websiteId:site.id,revision:snapshot.revision,testId:test.id},key='connection-review-'+hash(JSON.stringify(payload));await this.store.enqueue(user.id,'connection_review',key,payload,{client});await this.save(client,'supplier_review_request',user.id,site.id,{...payload,status:'pending_review',at:new Date().toISOString()});return {status:'pending_review',websiteId:site.id};});
   }
-  if(['growth_advice','competitor_research','competitor_status'].includes(input.action))throw fail('The shared business-research worker is not enabled.',503);
+  if(['growth_advice','competitor_research','competitor_status'].includes(input.action)){if(!this.research)throw fail('Research is unavailable.',503);return this.research.action(user,input);}
   return this.command(user,input,async(client,requestId)=>{
    const now=(await client.query('SELECT clock_timestamp() AS now')).rows[0].now.toISOString();let result;
    if(input.action==='settings_save'||input.action==='growth_preferences'){

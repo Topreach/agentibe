@@ -21,7 +21,11 @@ The shared notification worker registers native delivery only when AGENTIBE_NATI
 - Existing main application suite: 636 passing tests.
 - Providers and supplier responses were simulated. Tests do not establish live supplier compatibility or production capacity.
 
-## Remaining cutover gates
+## Cutover gates recorded at the bridge revision
+
+The order/billing/admin/bootstrap work below has since advanced. See `postgresql-runtime-release.md` for the current implemented scope and outstanding release gates.
+
+### Original gate list
 
 1. Shared merchant intake and authoritative supplier-order verification feeding the commission ledger, including refunds and replay protection.
 2. Shared supplier commission billing/collection orchestration and provider reconciliation; buyer checkout stays on the supplier website.

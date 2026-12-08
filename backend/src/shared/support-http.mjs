@@ -25,7 +25,7 @@ export class SharedSupportHttp {
     else if(path==='/api/admin/commission-rates'){if(!this.commissionRates)deny('Commission rate management is unavailable.',503);if(request.method==='GET')json(response,200,await this.commissionRates.snapshot(token,Object.fromEntries(url.searchParams)));else json(response,200,{result:await this.commissionRates.apply(token,await supportBody(request))});}
     else if(path==='/api/admin/directory'&&request.method==='GET')json(response,200,await this.support.directory(token,url.searchParams.get('role'),{...options,q:url.searchParams.get('q')||''}));
     else if(path==='/api/admin/inbox'&&request.method==='GET')json(response,200,await this.support.adminPage(token,url.searchParams.get('area'),options));
-    else if(path==='/api/admin/action'&&request.method==='POST')json(response,200,{result:await this.support.adminAction(token,await supportBody(request))});
+    else if(path==='/api/admin/action'&&request.method==='POST'){const input=await supportBody(request);json(response,200,{result:this.operations?.handles(input)?await this.operations.action(token,input):await this.support.adminAction(token,input)});}
     else deny('Use the supported inbox method.',405);
    }else{
     const user=await this.buyers.session(cookieValue(request,'agentibe_buyer_session'));if(!user)deny('Buyer sign-in required.',401);

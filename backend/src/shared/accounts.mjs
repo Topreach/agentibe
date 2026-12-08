@@ -113,6 +113,7 @@ export class SharedAccounts {
     id,
     {
       orderId = null,
+      requestedOrderKeys = [],
       eventKeys = [],
       writeAccount = false,
       creating = false,
@@ -124,6 +125,7 @@ export class SharedAccounts {
   ) {
     text(id);
     if (orderId !== null) text(orderId);
+    if(!Array.isArray(requestedOrderKeys)||requestedOrderKeys.length>1000)throw fail('Invalid financial allocation window.');requestedOrderKeys.forEach(key=>text(key,4000));
     eventKeys.forEach((key) => text(key, 4000));
     const transact=transactionClient?fn=>fn(transactionClient):this.store.transaction.bind(this.store);
     return transact(async (client) => {
@@ -172,6 +174,7 @@ export class SharedAccounts {
             throw fail("Order number is ambiguous; select its website.", 409);
           for (const row of rows) domain.data.orders[row.data.key] = row.data;
         }
+        if(requestedOrderKeys.length){for(const row of (await client.query('SELECT data FROM agentibe_orders WHERE supplier_id=$1 AND key=ANY($2::text[]) ORDER BY key FOR UPDATE',[id,requestedOrderKeys])).rows)domain.data.orders[row.data.key]=row.data;}
         const orderKeys = Object.keys(domain.data.orders);
         if (orderKeys.length) {
           for (const row of (
@@ -618,6 +621,7 @@ export class SharedAccounts {
       domain.markFulfillment(id, orderId, input, actor),
     );
   }
+  recordAutomaticCommissionCollection(id,event,actor){return this.unit(id,{requestedOrderKeys:event.lines?.map(l=>l.orderKey)||[],eventKeys:[id+':automatic-commission:'+event.statementId,id+':commission-transaction:'+event.provider+':'+event.transactionId]},domain=>domain.recordAutomaticCommissionCollection(id,event,actor));}
   recordCommissionPayment(id, orderId, event, actor) {
     return this.unit(
       id,

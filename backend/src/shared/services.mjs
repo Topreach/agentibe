@@ -1,3 +1,13 @@
+import {SharedSupplierMedia} from './supplier-media.mjs';
+import {SharedAdminMail} from './admin-mail.mjs';
+import {SharedSupplierResearch} from './supplier-research.mjs';
+import {SharedStripeWebhook} from './stripe-webhook.mjs';
+import {SharedBilling} from './billing.mjs';
+import {SharedBillingHttp} from './billing-http.mjs';
+import {sharedStripeProvider} from './stripe-provider.mjs';
+import {SharedAdminOperations} from './admin-operations.mjs';
+import {SharedMerchant} from './merchant.mjs';
+import {SharedMerchantHttp} from './merchant-http.mjs';
 import {SharedConnectorBridge} from './connector-bridge.mjs';
 import {SharedWebsiteResearch} from './website-research.mjs';
 import {SharedNativePush} from './native-push.mjs';
@@ -32,9 +42,9 @@ import {SharedSupplierHttp} from './supplier-http.mjs';
 const supportedApis=new Set(['/api/buyer-recommendations','/api/buyer-favourites','/api/supplier-registration-terms','/api/auth/config','/api/buyer-session','/api/buyer-signup','/api/buyer-login','/api/buyer-logout','/api/buyer-history','/api/search','/api/handoff','/api/offer-details','/api/offer-image','/api/offer-question','/api/buyer-focus','/api/buyer-followup','/api/buyer-enquiries','/api/buyer-orders','/api/mobile-access','/api/runtime']);
 /** Explicit shared composition root. Incomplete routes must never silently
  * fall back to another identity store, a process-local vault or a JSON ledger. */
-export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,publicOrigin,http,driverFactory,verifyAttribution=null,mailSender=null,mailEnabled=false,googleService=null,pushEnv=process.env,pushSend,pushKeyRing=keyRing,adminKeyRing=keyRing,configurationOptions={},googleFetch,adminWorkspaceEnabled=false,buyerAiOptions={},nativeProvider,nativeEnabled=process.env.AGENTIBE_NATIVE_PUSH_ENABLED==='true',websiteResearchOptions={}}){
+export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,publicOrigin,http,driverFactory,verifyAttribution=null,mailSender=null,mailEnabled=false,googleService=null,pushEnv=process.env,pushSend,pushKeyRing=keyRing,adminKeyRing=keyRing,configurationOptions={},googleFetch,adminWorkspaceEnabled=false,buyerAiOptions={},nativeProvider,nativeEnabled=process.env.AGENTIBE_NATIVE_PUSH_ENABLED==='true',websiteResearchOptions={},billingProviders={},billingEnabled=false,billingProviderId=null,stripeOptions=null,stripeWebhookSecret=null,requireWorkerHeartbeat=false,supplierResearchOptions={},inboundMailEnabled=false,supplierImageOptions={}}){
  await requireSharedSchema(store);
- const administrators=new SharedAdminAuth({store,keyRing:adminKeyRing}),configuration=new SharedConfiguration({...configurationOptions,store,auth:administrators,outboundGate:mailEnabled});
+ const administrators=new SharedAdminAuth({store,keyRing:adminKeyRing}),configuration=new SharedConfiguration({...configurationOptions,store,auth:administrators,outboundGate:mailEnabled,inboundGate:inboundMailEnabled});
  const accounts=new SharedAccounts({store}),drafts=new SharedOnboarding({store});
  const buyers=new SharedAuth({store,role:'buyer'}),suppliers=new SharedAuth({store,role:'supplier',onRegistered:async(user,{client})=>{
   await drafts.claim(user,{client});const profile=user.registration;
@@ -42,8 +52,14 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  }});
  const credentials=new SharedCredentials({store,keyRing}),registry=new SharedRegistry({store,accounts,auth:suppliers,drafts,credentials,http,...(driverFactory?{driverFactory}:{}),verifyAttribution});
  const commerce=new SharedCommerce({registry}),enquiries=new SharedEnquiries({store,resolveOffer:commerce.resolveEnquiryOffer.bind(commerce)}),quotations=new SharedQuotations({store,runtime:commerce,keyRing});
+ if(stripeOptions)billingProviders={...billingProviders,stripe:sharedStripeProvider({store,keyRing,publicOrigin,...stripeOptions})};
+ const billing=new SharedBilling({store,accounts,keyRing,providers:billingProviders,enabled:billingEnabled,providerId:billingProviderId});await billing.refresh();
+ const stripeWebhook=new SharedStripeWebhook({billing,secret:stripeWebhookSecret});
+ const merchant=new SharedMerchant({store,commerce,registry,keyRing,http});if(!verifyAttribution)registry.verifyAttribution=async input=>{await billing.refresh();return billing.enabled&&await billing.current(input.supplierId)&&await merchant.current(input);};
  const accountMail=new SharedAccountMail({auth:suppliers,keyRing:mailKeyRing,publicOrigin,sender:mailSender||configuration.sender(),enabled:mailEnabled});
  const workspace=new SharedDashboard({store,accounts,drafts,auth:suppliers,enquiries,quotations,registry,credentials});
+ const supplierMedia=new SharedSupplierMedia({store,auth:suppliers,drafts,workspace,publicOrigin,...supplierImageOptions});
+ const supplierResearch=new SharedSupplierResearch({store,auth:suppliers,accounts,drafts,...supplierResearchOptions});workspace.research=supplierResearch;
  const supplierHttp=new SharedSupplierHttp({auth:suppliers,drafts,enquiries,quotations,accountMail,accounts,workspace,clientAddress:request=>requestClientAddress(request,{publicOrigin})}),mobile=new SharedMobileAccess({store,buyers,suppliers});
  const google=googleService||new SharedGoogleLogin({store,configuration,auth:administrators,buyers,...(googleFetch?{fetchImpl:googleFetch}:{})});
  const push=new SharedPush({store,buyers,suppliers,keyRing:pushKeyRing,env:pushEnv,...(pushSend?{send:pushSend}:{})});
@@ -53,14 +69,20 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const buyerAssistant=new SharedBuyerAssistant({store,buyers,commerce,publicOrigin,...buyerAiOptions});
  const recommendations=new BuyerRecommendations({auth:buyers,accounts,commerce,notifier:new RecommendationNotifier({auth:buyers,shared:push,sharedNative:nativePush})});
  const support=new SharedSupport({store,adminAuth:administrators,buyers,accounts}),commissionRates=new SharedCommissionRates({store,accounts,auth:administrators,support}),interests=new SharedInterests({store,support,keyRing:adminKeyRing,auth:administrators}),supportHttp=new SharedSupportHttp({support,buyers,publicOrigin,commissionRates,interests,adminEnabled:adminWorkspaceEnabled});
- if(adminWorkspaceEnabled)administrators.availableSections=['overview','suppliers','buyers','support','complaints','queries','audit','leads','rates','configuration','security'];
- const adminWorkspace=adminWorkspaceEnabled?async token=>{
-  const user=await administrators.session(token);if(!user)throw Object.assign(Error('Private admin sign-in required.'),{status:401});if(!administrators.publicUser(user).permissions.includes('overview'))throw Object.assign(Error('Overview permission required.'),{status:403});
-  const [users,cases]=await Promise.all([store.pool.query("SELECT role,count(*)::text AS n FROM agentibe_users GROUP BY role"),store.pool.query("SELECT count(*) FILTER(WHERE data->>'status' NOT IN('closed','resolved','cancelled'))::text AS open,count(*) FILTER(WHERE data->>'type'='complaint' AND data->>'status' NOT IN('closed','resolved','cancelled'))::text AS complaints FROM agentibe_shared_documents WHERE domain IN('supplier_support','buyer_support')")]);
-  return {storage:'postgres',counts:{suppliers:users.rows.find(r=>r.role==='supplier')?.n||'0',buyers:users.rows.find(r=>r.role==='buyer')?.n||'0',openSupport:cases.rows[0].open,complaints:cases.rows[0].complaints},suppliers:[],buyers:[],support:[],supplierQueries:[],pilotReviews:[],reviews:[],reviewReplies:[],audit:[],finance:{totals:[],orders:[],payments:[],invoices:[]},paymentsEnabled:false,supportInbox:true,sharedDirectories:true,scope:'shared_operations_workspace',unavailableAreas:['API approvals','Commission and sale confirmation','Incoming email operations']};
- }:null;
- const adminHttp=new SharedAdminHttp({auth:administrators,publicOrigin,configuration,workspace:adminWorkspace});
+ const adminMail=new SharedAdminMail({store,configuration,support,auth:administrators,keyRing:adminKeyRing,publicOrigin,inboundEnabled:inboundMailEnabled,enabled:adminWorkspaceEnabled});support.mail=adminMail;
+ const billingHttp=new SharedBillingHttp({billing,suppliers,support,auth:administrators,publicOrigin,enabled:adminWorkspaceEnabled});
+ const merchantHttp=new SharedMerchantHttp({merchant,support,auth:administrators,publicOrigin,billing,enabled:adminWorkspaceEnabled});
+ if(adminWorkspaceEnabled)administrators.availableSections=['overview','suppliers','buyers','support','complaints','queries','connections','finance','attribution','reviews','email','audit','leads','rates','configuration','security'];
+ const adminOperations=new SharedAdminOperations({store,auth:administrators,support,accounts,registry,publicOrigin});supportHttp.operations=adminOperations;
+ const adminWorkspace=adminWorkspaceEnabled?(token,options)=>adminOperations.snapshot(token,options):null;
+ const readiness=async token=>{await support.operator(token,'overview');const health=await requireSharedSchema(store),worker=(await store.pool.query("SELECT 1 FROM agentibe_shared_documents WHERE domain='runtime_worker' AND tenant_id='system' AND updated_at>clock_timestamp()-interval '45 seconds' LIMIT 1")).rowCount,dead=(await store.pool.query("SELECT count(*)::text AS n FROM agentibe_shared_jobs WHERE state='dead'")).rows[0].n;let mail=false;try{await configuration.sender().configured();mail=true;}catch{}return {productionReleaseApproved:false,checks:[{label:'PostgreSQL',status:health.writable?'ready':'action_required',detail:'Shared schema '+health.version+'; no legacy fallback.'},{label:'Business worker',status:worker?'ready':'action_required',detail:worker?'A recent shared heartbeat is present.':'Start the configured shared business worker.'},{label:'Unfinished queue jobs',status:dead==='0'?'ready':'action_required',detail:dead+' dead-letter jobs require operational review.'},{label:'Transactional email',status:mail?'configured':'configuration_required',detail:mail?'Configured SMTP can submit messages; confirm real delivery separately.':'Verify SMTP and grant outbound permission.'},{label:'Supplier commission collection',status:billing.enabled&&billing.providers[billing.providerId]?'configured':'configuration_required',detail:'Buyer checkout stays on supplier websites. Verify provider eligibility, supplier mandates and reconciliation in sandbox before live collection.'},{label:'Release acceptance',status:'validation_required',detail:'Validate real suppliers, devices, provider events, target load and failover. This report does not certify production readiness.'}]};};
+ const adminHttp=new SharedAdminHttp({auth:administrators,publicOrigin,configuration,workspace:adminWorkspace,readiness:adminWorkspaceEnabled?readiness:null});
  const boundary=async(request,response,{json,body})=>{
+  if(await supplierMedia.handle(request,response,{json,body}))return true;
+  if(await adminMail.handle(request,response,{json,body}))return true;
+  if(await stripeWebhook.handle(request,response,{json,body}))return true;
+  if(await billingHttp.handle(request,response,{json,body}))return true;
+  if(await merchantHttp.handle(request,response,{json,body}))return true;
   if(await connectors.handle(request,response,{json,body}))return true;
   if(await websiteResearch.handle(request,response,{json,body}))return true;
   if(await nativePush.handle(request,response,{json,body}))return true;
@@ -71,7 +93,7 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   if(await push.handle(request,response,{json,body}))return true;
   const path=new URL(request.url,'http://local').pathname;
   if(path==='/health/ready'){
-   try{if(request.method!=='GET'){json(response,405,{error:'Use GET.'});return true;}const health=await requireSharedSchema(store);json(response,200,{status:'ready',storage:'postgres',schemaVersion:health.version,scope:'supported_shared_routes',productionReleaseApproved:false});}
+   try{if(request.method!=='GET'){json(response,405,{error:'Use GET.'});return true;}const health=await requireSharedSchema(store);if(requireWorkerHeartbeat&&!(await store.pool.query("SELECT 1 FROM agentibe_shared_documents WHERE domain='runtime_worker' AND tenant_id='system' AND updated_at>clock_timestamp()-interval '45 seconds' LIMIT 1")).rowCount)throw Error('Business worker is unavailable.');json(response,200,{status:'ready',storage:'postgres',schemaVersion:health.version,scope:'supported_shared_routes',productionReleaseApproved:false});}
    catch{json(response,503,{status:'unavailable'});}return true;
   }
   if(adminWorkspaceEnabled&&['/admin','/admin/login'].includes(path)){
@@ -82,5 +104,5 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   if(path.startsWith('/api/')&&!supportedApis.has(path)&&!(google.sharedState===true&&path.startsWith('/api/auth/google/'))){json(response,503,{error:'This endpoint has not completed shared-runtime integration. No legacy storage fallback was used.',code:'shared_route_unavailable'});return true;}
   return false;
  };
- return {connectors,websiteResearch,nativePush,buyerAssistant,recommendations,interests,commissionRates,support,supportHttp,adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,supplierHttp,workspace,handlerOptions:{recommendationService:recommendations,roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
+ return {supplierMedia,adminMail,supplierResearch,stripeWebhook,billing,billingHttp,adminOperations,merchant,merchantHttp,connectors,websiteResearch,nativePush,buyerAssistant,recommendations,interests,commissionRates,support,supportHttp,adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,supplierHttp,workspace,handlerOptions:{recommendationService:recommendations,roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
 }

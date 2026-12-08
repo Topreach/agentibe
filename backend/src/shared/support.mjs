@@ -66,7 +66,7 @@ export class SharedSupport {
      const messages=row.data.messages||[];if(messages.length>=50)throw fail('This case reached its message limit.',409);
      const data={...row.data,messages:[...messages,{role:'admin',actorId:actor.id,message:text(input.message,'Reply'),at:now}],status:input.close?'closed':'awaiting_'+input.channel,updatedAt:now};
      const saved=await this.store.put(domain,tenant,id,data,{client,revision:row.revision});
-     await this.notices[input.channel].schedule(tenant,'support-'+hash(actor.id+input.requestId),{title:'Agentibe replied to your support case',message:'Open your private support space to read the reply.'},{client});result={id,revision:saved.revision,status:data.status,email:{queued:false}};
+     await this.notices[input.channel].schedule(tenant,'support-'+hash(actor.id+input.requestId),{title:'Agentibe replied to your support case',message:'Open your private support space to read the reply.'},{client});result={id,revision:saved.revision,status:data.status,email:this.mail?await this.mail.queueCaseReply({channel:input.channel,id,message:input.message},{client}):{queued:false}};
     }else if(input.action==='query_supplier'){
      const tenant=ident(input.supplierId);if(!(await client.query("SELECT 1 FROM agentibe_users WHERE id=$1 AND role='supplier'",[tenant])).rowCount)throw fail('Supplier not found.',404);
      let complaintId=null;if(input.complaintId){await this.operator(token,'complaints',true,client);const report=await this.row(client,'buyer_support',ident(input.buyerId),ident(input.complaintId),true);if(!report||report.data.type!=='complaint'||report.data.supplierId!==tenant)throw fail('The complaint is not linked to this supplier.',409);complaintId=report.id;}

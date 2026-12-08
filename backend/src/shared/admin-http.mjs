@@ -3,9 +3,9 @@ import {requestOrigin} from '../request-origin.mjs';
 import {publicStorageError} from '../storage-errors.mjs';
 import {adminClientAddress} from '../admin-http.mjs';
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
-const paths=new Set(['/api/admin/dashboard','/api/admin/configuration','/api/admin/session','/api/admin/login','/api/admin/logout','/api/admin/auth/challenge','/api/admin/auth/cancel','/api/admin/auth/enroll','/api/admin/auth/verify','/api/admin/security','/api/admin/reauth','/api/admin/activity','/api/admin/operators']);
+const paths=new Set(['/api/admin/readiness','/api/admin/dashboard','/api/admin/configuration','/api/admin/session','/api/admin/login','/api/admin/logout','/api/admin/auth/challenge','/api/admin/auth/cancel','/api/admin/auth/enroll','/api/admin/auth/verify','/api/admin/security','/api/admin/reauth','/api/admin/activity','/api/admin/operators']);
 export class SharedAdminHttp {
- constructor({auth,publicOrigin,configuration=null,workspace=null}){Object.assign(this,{auth,publicOrigin,configuration,workspace});}
+ constructor({auth,publicOrigin,configuration=null,workspace=null,readiness=null}){Object.assign(this,{auth,publicOrigin,configuration,workspace,readiness});}
  async handle(request,response,{json,body}){
   const url=new URL(request.url,'http://local'),path=url.pathname;if(!paths.has(path)||path==='/api/admin/dashboard'&&!this.workspace)return false;
   try{
@@ -25,7 +25,8 @@ export class SharedAdminHttp {
    }
    if(path==='/api/admin/logout'&&request.method==='POST'){await body(request,1024);await auth.logout(token);await auth.cancel(challenge);json(response,200,{ok:true},{'Set-Cookie':[sessionCookie(''),challengeCookie('')]});return true;}
    const user=await auth.session(token);if(!user)throw fail('Private admin sign-in required.',401);
-   if(path==='/api/admin/dashboard'&&request.method==='GET'){json(response,200,await this.workspace(token));return true;}
+   if(path==='/api/admin/readiness'){if(request.method!=='GET')throw fail('Use GET.',405);if(!this.readiness)throw fail('Readiness is unavailable.',503);json(response,200,await this.readiness(token));return true;}
+    if(path==='/api/admin/dashboard'&&request.method==='GET'){json(response,200,await this.workspace(token,Object.fromEntries(url.searchParams)));return true;}
    if(path==='/api/admin/configuration'){if(!this.configuration)throw fail('Shared configuration is unavailable.',503);if(request.method==='GET'){json(response,200,await this.configuration.snapshot(token));return true;}const result=await this.configuration.apply(token,await body(request,65536));json(response,200,{result,configuration:await this.configuration.snapshot(token)});return true;}
    if(path==='/api/admin/security'&&request.method==='GET'){json(response,200,await auth.security(token));return true;}
    if(path==='/api/admin/operators'){

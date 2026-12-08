@@ -26,6 +26,7 @@ export function ledgerMinorUnits(amount, currency) {
 export class StripeCommissionProvider {
   constructor({
     db,
+    journal=null,
     key,
     mode = "test",
     publicOrigin,
@@ -46,7 +47,7 @@ export class StripeCommissionProvider {
       origin.hash
     )
       throw fail("Billing requires the configured HTTPS application origin");
-    this.db = db;
+    this.db = db;this.journal=journal;
     this.mode = mode;
     this.origin = origin.origin;
     this.checkoutOrigins = ["https://checkout.stripe.com"];
@@ -57,7 +58,7 @@ export class StripeCommissionProvider {
         maxNetworkRetries: 1,
         timeout: 8000,
       });
-    this.db.exec(
+    if(!journal)this.db.exec(
       "CREATE TABLE IF NOT EXISTS stripe_commission_journal(request_key TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,data TEXT NOT NULL);",
     );
   }
@@ -72,13 +73,16 @@ export class StripeCommissionProvider {
       throw fail("Stripe response mode differs from configured billing mode");
     return object;
   }
+  entry(key){if(this.journal)return this.journal.entry(key);return this.db.prepare('SELECT fingerprint,data FROM stripe_commission_journal WHERE request_key=?').get(key);}
   read(key) {
+    if(this.journal)return this.journal.entry(key).then(row=>row?JSON.parse(row.data):null);
     const row = this.db
       .prepare("SELECT data FROM stripe_commission_journal WHERE request_key=?")
       .get(key);
     return row ? JSON.parse(row.data) : null;
   }
   save(key, fingerprint, data) {
+    if(this.journal)return this.journal.save(key,fingerprint,data);
     this.db
       .prepare(
         "INSERT INTO stripe_commission_journal VALUES(?,?,?) ON CONFLICT(request_key) DO UPDATE SET data=excluded.data WHERE fingerprint=excluded.fingerprint",
@@ -167,11 +171,7 @@ export class StripeCommissionProvider {
       throw fail("Invalid commission statement subtotal");
     const amount = stripeMinorUnits(req.amountMinor, req.currency),
       fingerprint = digest(req),
-      old = this.db
-        .prepare(
-          "SELECT fingerprint,data FROM stripe_commission_journal WHERE request_key=?",
-        )
-        .get(req.idempotencyKey);
+      old = await this.entry(req.idempotencyKey);
     if (old) {
       if (old.fingerprint !== fingerprint)
         throw fail("Commission request conflicts with its original snapshot");
@@ -180,7 +180,7 @@ export class StripeCommissionProvider {
       throw fail("Prior Stripe submission requires reconciliation");
     }
     const data = { request: req, stage: "planned", at: Date.now() };
-    this.save(req.idempotencyKey, fingerprint, data);
+    await this.save(req.idempotencyKey, fingerprint, data);
     this.checkpoint(signal);
     const invoice = this.checkMode(
       await this.client.invoices.create(
@@ -200,7 +200,7 @@ export class StripeCommissionProvider {
     );
     data.invoiceId = invoice.id;
     data.stage = "draft";
-    this.save(req.idempotencyKey, fingerprint, data);
+    await this.save(req.idempotencyKey, fingerprint, data);
     this.checkpoint(signal);
     await this.client.invoiceItems.create(
       {
@@ -233,10 +233,10 @@ export class StripeCommissionProvider {
     )
       throw fail("Stripe invoice differs from the frozen commission subtotal");
     data.stage = "ready";
-    this.save(req.idempotencyKey, fingerprint, data);
+    await this.save(req.idempotencyKey, fingerprint, data);
     this.checkpoint(signal);
     data.stage = "payment_submitted";
-    this.save(req.idempotencyKey, fingerprint, data);
+    await this.save(req.idempotencyKey, fingerprint, data);
     try {
       await this.client.invoices.pay(
         invoice.id,
@@ -250,7 +250,7 @@ export class StripeCommissionProvider {
   }
   async findInvoice(key, { signal } = {}) {
     this.checkpoint(signal);
-    const journal = this.read(key);
+    const journal = await this.read(key);
     if (journal?.invoiceId) return { id: journal.invoiceId };
     if (!journal) return null;
     const results = await this.client.invoices.search({
@@ -270,14 +270,14 @@ export class StripeCommissionProvider {
     )
       throw fail("Stripe recovery invoice identity mismatch");
     journal.invoiceId = invoice.id;
-    this.save(key, digest(req), journal);
+    await this.save(key, digest(req), journal);
     return { id: invoice.id };
   }
   async retrieveInvoice(id, { signal } = {}) {
     this.checkpoint(signal);
     const invoice = this.checkMode(await this.client.invoices.retrieve(id));
     const key = invoice.metadata?.agentibeRequest,
-      journal = key && this.read(key),
+      journal = key && await this.read(key),
       req = journal?.request;
     if (
       !req ||

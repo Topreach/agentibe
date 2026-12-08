@@ -1,7 +1,7 @@
 async function loadMerchantOperations(target) {
   target.innerHTML = '<p class="muted">Loading supplier sale confirmation…</p>';
   try {
-    const state = await api("/api/admin/merchant-attribution");
+    const state = await api("/api/admin/merchant-attribution?"+new URLSearchParams([...[["cursor",auxiliaryCursor("attribution")],["eventsCursor",auxiliaryCursor("attribution-events")],["connectionsCursor",auxiliaryCursor("attribution-connections")]].filter(([,value])=>value)]));
     if (tab !== "attribution" || !target.isConnected) return;
     target.innerHTML =
       '<section class="card"><h2>Confirm sales. Bill the seller.</h2><p>Buyers pay on the supplier’s website. Signed supplier reports enter this queue; a report or browser pixel alone does not accrue commission. Confirm against an approved read-only order source or independently checked evidence.</p><p>Reporting integration → order confirmation → supplier commission. Changing the order source pauses commercial discovery until it is approved again.</p></section><section class="card"><h2>Add sale reporting</h2><form data-merchant-provision><label>Published website connection<select name="connectionId" required></select></label><label>Website authority evidence<input name="evidenceRef" required maxlength="1000"></label><label class="check"><input name="confirm" type="checkbox" required> Create server-side sale reporting credentials for this website.</label><button class="primary" type="submit">Create reporting integration</button><p role="status"></p></form></section><h2>Website reporting integrations</h2>' +
@@ -70,9 +70,7 @@ async function loadMerchantOperations(target) {
             (e.status === "awaiting_confirmation"
               ? '<button type="button" data-merchant-verify="' +
                 esc(e.id) +
-                '">Check order source</button> <button type="button" data-merchant-evidence="' +
-                esc(e.id) +
-                '">Review evidence</button>'
+                '">Check order source</button>' + (state.manualConfirmationSupported===false ? '' : ' <button type="button" data-merchant-evidence="'+esc(e.id)+'">Review evidence</button>')
               : "") +
             "</td></tr>",
         ),
@@ -82,6 +80,9 @@ async function loadMerchantOperations(target) {
       " reports and " +
       state.limits.connections +
       " website connections. Buyer card details and chat messages are excluded.</p>";
+    mountAuxiliaryPager(target,'attribution',state.page,()=>{auxiliaryAdminPages.delete('attribution-events');loadMerchantOperations(target);},'Reporting integrations');
+    mountAuxiliaryPager(target,'attribution-events',state.pages?.events,()=>loadMerchantOperations(target),'Sale and refund reports');
+    mountAuxiliaryPager(target,'attribution-connections',state.pages?.connections,()=>loadMerchantOperations(target),'Published website choices');
     const form = target.querySelector("[data-merchant-provision]"),
       select = form.elements.connectionId;
     for (const c of state.connections) {

@@ -263,7 +263,19 @@ function mountSupplierGrowth(target, data) {
         action: "growth_advice",
       });
       if (!root.isConnected) return;
-      const report = response.result;
+      let report = response.result;
+      if(report.job){
+        adviceStatus.textContent='Your request is queued. You can leave this page; we will notify you when it is ready.';
+        let state=report;
+        for(let attempt=0;attempt<65;attempt++){
+          if(!root.isConnected)return;
+          await new Promise(resolve=>setTimeout(resolve,2000));
+          state=(await api('/api/supplier-dashboard',{action:'competitor_status',jobId:report.job.id})).result;
+          if(state.job.state==='completed'&&state.report){report=state.report;break;}
+          if(state.job.state==='failed')throw Error(state.job.error||'Advice could not be completed.');
+        }
+        if(report.job)throw Error('Advice is still being prepared. Check your notifications and saved reports shortly.');
+      }
       reports = [report, ...reports.filter((r) => r.id !== report.id)].sort(
         (a, b) => b.period.localeCompare(a.period),
       );
