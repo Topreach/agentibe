@@ -1,3 +1,4 @@
+import {emailTemplateDefaults} from '../admin-configuration.mjs';
 import {createHash,randomBytes,randomUUID,createCipheriv,createDecipheriv} from 'node:crypto';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
@@ -8,10 +9,10 @@ CREATE TABLE IF NOT EXISTS agentibe_supplier_email_tokens(token_hash TEXT PRIMAR
 CREATE INDEX IF NOT EXISTS agentibe_supplier_email_tokens_owner ON agentibe_supplier_email_tokens(user_id,expires_at);
 `;
 export class SharedAccountMail {
- constructor({auth,keyRing,publicOrigin,sender=null,enabled=false}){
+ constructor({auth,keyRing,publicOrigin,sender=null,enabled=false,configuration=null}){
   if(auth?.role!=='supplier'||!keyRing?.keys||!/^[-a-zA-Z0-9_]{1,40}$/.test(keyRing.current||''))throw Error('Shared supplier mail configuration required.');
   const origin=new URL(publicOrigin);if(origin.protocol!=='https:'||origin.username||origin.password||origin.search||origin.hash||origin.pathname!=='/')throw Error('A canonical HTTPS application origin is required.');
-  this.origin=origin.origin;this.auth=auth;this.store=auth.store;this.sender=sender;this.enabled=enabled===true;this.kid=keyRing.current;this.keys=new Map();
+  this.configuration=configuration;this.origin=origin.origin;this.auth=auth;this.store=auth.store;this.sender=sender;this.enabled=enabled===true;this.kid=keyRing.current;this.keys=new Map();
   for(const [kid,key] of Object.entries(keyRing.keys)){if(!/^[-a-zA-Z0-9_]{1,40}$/.test(kid)||!Buffer.isBuffer(key)||key.length!==32)throw Error('Mail encryption keys must contain 32 bytes.');this.keys.set(kid,Buffer.from(key));}
   if(!this.keys.has(this.kid))throw Error('Current mail encryption key is unavailable.');
  }
@@ -46,7 +47,7 @@ export class SharedAccountMail {
    const user=await this.auth.user(userId,{client,lock:true});if(user.email_verified)return {verified:true,message:'Your company inbox is already verified.'};
    await client.query('UPDATE agentibe_supplier_email_tokens SET used_at=clock_timestamp() WHERE user_id=$1 AND used_at IS NULL',[user.id]);
    const token=randomBytes(32).toString('hex');await client.query("INSERT INTO agentibe_supplier_email_tokens(token_hash,user_id,email,expires_at) VALUES($1,$2,$3,clock_timestamp()+interval '30 minutes')",[hash(token),user.id,user.email]);
-   await this.schedule(client,user,'verify_email',token);return {verified:false,message:'A verification link has been queued for your company inbox.'};
+   await this.schedule(client,user,'verify_email',token);return {verified:false,queued:true,message:'A verification link has been queued for your company inbox.'};
   });
  }
  async verificationStatus(userId){const user=await this.auth.user(userId);if(!user)throw fail('Supplier account not found.',404);return {email:user.email,verified:user.email_verified===true};}
@@ -74,7 +75,9 @@ export class SharedAccountMail {
   if(await this.validMail(context.tenantId,input)){
    if(context.signal.aborted)throw Error('mail_cancelled');
    const path=input.kind==='password_reset'?'/supplier/reset-password':'/supplier/verify-email',url=this.origin+path+'#token='+input.token;
-   await this.sender.send({to:input.email,subject:input.kind==='password_reset'?'Reset your Agentibe Seller Bot password':'Verify your Agentibe company email',text:(input.kind==='password_reset'?'Choose a new password: ':'Confirm your company inbox: ')+url+'\nThis link expires after 30 minutes. If you did not request it, ignore this email.'},{idempotencyKey:context.id,signal:context.signal});status='sent';
+   const id=input.kind==='password_reset'?'password_reset':'email_verification',saved=this.configuration?await this.configuration.read('template:'+id):null,general=this.configuration?(await this.configuration.read('general')).data:null,template=saved?.data||emailTemplateDefaults[id],values={brand_name:general?.brandName||'Agentibe',action_url:url,expires_minutes:'30',support_email:general?.supportEmail||'support@agentibe.com'},render=value=>value.replace(/{{\s*([a-z_]+)\s*}}/g,(_,key)=>values[key]||'');
+   let body=render(template.body);if(!body.includes(url))body+='\n\nSecure link (expires in 30 minutes): '+url;
+   await this.sender.send({to:input.email,subject:render(template.subject).replace(/[\r\n]/g,' ').slice(0,200),text:body},{idempotencyKey:context.id,signal:context.signal});status='sent';
   }
   return context.commit(async(client,job)=>{await this.store.put('account_mail_delivery',context.tenantId,job.id,{status,kind:input.kind,at:new Date().toISOString()},{client});return {status};});
  };}

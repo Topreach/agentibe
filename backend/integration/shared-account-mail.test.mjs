@@ -62,3 +62,7 @@ test('superseded verification emails are suppressed and ciphertext cannot be mov
   const receipts=(await a.pool.query("SELECT data FROM agentibe_shared_documents WHERE domain='account_mail_delivery' AND tenant_id=$1",[f.id])).rows;assert.equal(receipts.length,2);assert.ok(receipts.some(row=>row.data.status==='suppressed'));assert.ok(!JSON.stringify(receipts).includes(f.user.email));
  }finally{await f.close();}
 });
+
+test('verification and reset emails use configurable templates while preserving the secure link',async()=>{
+ const f=await fixture();try{f.mailB.configuration={read:async id=>id==='general'?{data:{brandName:'Agentibe',supportEmail:'support@example.com'}}:{data:{subject:'Custom {{brand_name}} account message',body:'Please continue. Link expires in {{expires_minutes}} minutes.'}}};await f.mailA.requestVerification(f.id,'custom-verification');await f.deliver();assert.equal(f.messages[0].message.subject,'Custom Agentibe account message');assert.match(f.messages[0].message.text,/expires in 30 minutes/);assert.match(f.messages[0].message.text,/\/supplier\/verify-email#token=[a-f0-9]{64}/);await f.mailA.requestReset({email:f.user.email},'custom-reset');await f.deliver();assert.match(f.messages.at(-1).message.text,/\/supplier\/reset-password#token=[a-f0-9]{64}/);}finally{await f.close();}
+});

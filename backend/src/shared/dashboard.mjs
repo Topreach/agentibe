@@ -127,7 +127,7 @@ export class SharedDashboard {
     const saved=await this.store.put(domain,user.id,'current',value,{client,revision:prior?.revision||'0'});return {saved:true,revision:saved.revision};
    }
    if(input.action==='support_open'){
-    const item={id:randomUUID(),subject:text(input.subject,'Subject',160),message:text(input.message,'Message'),messages:[],status:'awaiting_support',at:now};await this.save(client,'supplier_support',user.id,item.id,item);result={id:item.id,status:item.status,at:now};
+    const item={id:randomUUID(),subject:text(input.subject,'Subject',160),message:text(input.message,'Message'),messages:[],status:'awaiting_support',at:now};await this.save(client,'supplier_support',user.id,item.id,item);result={id:item.id,status:item.status,at:now};if(this.mail)result.email=await this.mail.acknowledge(client,{userId:user.id,id:item.id,subject:item.subject,channel:'supplier'});
    }else if(input.action==='support_reply'||input.action==='case_response'){
     const support=input.action==='support_reply',domain=support?'supplier_support':'supplier_admin_case',id=text(support?input.ticketId:input.caseId,'Case reference',160),row=await this.doc(client,domain,user.id,id,true);
     if(!row)throw fail('Support case not found.',404);if(['closed','resolved','cancelled'].includes(row.data.status))throw fail('This case is closed.',409);

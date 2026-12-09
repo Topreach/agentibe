@@ -170,3 +170,14 @@ Saving SMTP through the shared admin screen automatically verifies public DNS, T
 The test-recipient form explicitly queues a fixed test message through the durable email worker. Owner access and recent MFA are required; recipients are validated and tests are capped at three per minute. Email operations records queued, accepted, uncertain and provider-event outcomes. SMTP acceptance does not prove inbox delivery.
 
 SMTP does not receive email. Incoming support messages require the separately configured signed provider relay and its private server switch; saving SMTP never invents mailbox credentials or enables unconfigured incoming access.
+
+### Automatic transactional messages
+
+Admin ? All settings ? Email templates includes editable verification, password-reset, password-changed and support-request messages. Preview uses sample values and never sends mail.
+
+- Supplier registration requests company-email verification automatically when account mail is configured. If unavailable, the account remains created and verification can be requested from its dashboard.
+- Verification and password-reset emails contain an expiring, single-use link. The runtime always includes the actual secure link even if an edited template omits it. Token links use URL fragments and are not included in public recovery responses.
+- A successful buyer or supplier password change/reset queues a security confirmation for a verified account email, in the same database transaction. Incorrect passwords and invalid reset links produce no notice. Google-only sign-in does not generate a password-changed notice.
+- Opening a buyer support/complaint or supplier support case queues one acknowledgement for the verified account email. Replaying the same request does not queue another message. The acknowledgement includes its case reference and private support link, without copying the submitted private message. Raw incoming relay messages do not trigger automatic replies to unknown senders.
+
+Delivery requires the private server email switch, verified SMTP, saved outgoing permission and the shared worker. Disabled email does not block support-case creation or password changes. Provider acceptance is recorded separately from confirmed delivery. Automatic messages respect recipient suppression and current verified account identity before sending; they are transactional, not marketing subscriptions.

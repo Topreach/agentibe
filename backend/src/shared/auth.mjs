@@ -358,6 +358,7 @@ export class SharedAuth {
           "UPDATE agentibe_password_resets SET used_at=clock_timestamp() WHERE user_id=$1 AND used_at IS NULL",
           [id],
         );
+        if(this.onPasswordChanged)await this.onPasswordChanged(client,user,digest(salt));
         return { changed: true, signedOut: true };
       });
     });
@@ -424,6 +425,7 @@ export class SharedAuth {
           "UPDATE agentibe_password_resets SET used_at=clock_timestamp() WHERE user_id=$1 AND used_at IS NULL",
           [user.id],
         );
+        if(this.onPasswordChanged)await this.onPasswordChanged(client,user,digest(salt));
         return { changed: true, signedOut: true };
       });
     });

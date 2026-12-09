@@ -78,7 +78,8 @@ export class SharedSupplierHttp {
     }
     await this.drafts.save(draftToken,{business:{...(previous?.business||{}),name:profile.companyName,supplierCountry:profile.country},websites,expectedRevision:previous?.revision||0},{unclaimedOnly:true});
     const account=await this.auth.enter('signup',{email:input.email,password:input.password},draftToken,this.clientAddress(request),[profile.companyWebsite],input);
-    json(response,200,{user:account.user},{'Set-Cookie':[roleCookie('agentibe_supplier_session',account.token,request),roleCookie('agentibe_supplier_draft','',request,0)]});return true;
+    let verification={queued:false,status:'not_configured'};if(this.accountMail?.enabled){try{verification=await this.accountMail.requestVerification(account.user.id,this.clientAddress(request));}catch{verification={queued:false,status:'unavailable',message:'Account created. Request email verification from your dashboard after email setup.'};}}
+    json(response,200,{user:account.user,verification},{'Set-Cookie':[roleCookie('agentibe_supplier_session',account.token,request),roleCookie('agentibe_supplier_draft','',request,0)]});return true;
    }
    if(path==='/api/supplier-session'){json(response,200,{user:this.auth.publicUser(user),enquiriesEndpoint:'/api/supplier-enquiries',notificationsEndpoint:'/api/supplier-notifications'});return true;}
    if(path==='/api/supplier-login'){

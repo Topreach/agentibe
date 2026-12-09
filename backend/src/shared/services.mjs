@@ -58,7 +58,7 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const billing=new SharedBilling({store,accounts,keyRing,providers:billingProviders,enabled:billingEnabled,providerId:billingProviderId});await billing.refresh();
  const stripeWebhook=new SharedStripeWebhook({billing,secret:stripeWebhookSecret});
  const merchant=new SharedMerchant({store,commerce,registry,keyRing,http});if(!verifyAttribution)registry.verifyAttribution=async input=>{await billing.refresh();return billing.enabled&&await billing.current(input.supplierId)&&await merchant.current(input);};
- const accountMail=new SharedAccountMail({auth:suppliers,keyRing:mailKeyRing,publicOrigin,sender:mailSender||configuration.sender(),enabled:mailEnabled});
+ const accountMail=new SharedAccountMail({auth:suppliers,keyRing:mailKeyRing,publicOrigin,sender:mailSender||configuration.sender(),enabled:mailEnabled,configuration});
  const workspace=new SharedDashboard({store,accounts,drafts,auth:suppliers,enquiries,quotations,registry,credentials});
  const supplierMedia=new SharedSupplierMedia({store,auth:suppliers,drafts,workspace,publicOrigin,...supplierImageOptions});
  const supplierResearch=new SharedSupplierResearch({store,auth:suppliers,accounts,drafts,...supplierResearchOptions});workspace.research=supplierResearch;
@@ -72,7 +72,7 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const recommendations=new BuyerRecommendations({auth:buyers,accounts,commerce,notifier:new RecommendationNotifier({auth:buyers,shared:push,sharedNative:nativePush})});
  workspace.lifecycle=lifecycle;
  const support=new SharedSupport({store,adminAuth:administrators,buyers,accounts}),commissionRates=new SharedCommissionRates({store,accounts,auth:administrators,support}),interests=new SharedInterests({store,support,keyRing:adminKeyRing,auth:administrators}),supportHttp=new SharedSupportHttp({support,buyers,publicOrigin,commissionRates,interests,adminEnabled:adminWorkspaceEnabled});
- const adminMail=new SharedAdminMail({store,configuration,support,auth:administrators,keyRing:adminKeyRing,publicOrigin,inboundEnabled:inboundMailEnabled,enabled:adminWorkspaceEnabled});support.mail=adminMail;support.lifecycle=lifecycle;
+ const adminMail=new SharedAdminMail({store,configuration,support,auth:administrators,keyRing:adminKeyRing,publicOrigin,inboundEnabled:inboundMailEnabled,enabled:adminWorkspaceEnabled});support.mail=adminMail;support.lifecycle=lifecycle;workspace.mail=adminMail;for(const auth of [buyers,suppliers])auth.onPasswordChanged=(client,user,key)=>adminMail.automatic(client,{userId:user.id,templateId:'password_changed',key});
  const billingHttp=new SharedBillingHttp({billing,suppliers,support,auth:administrators,publicOrigin,enabled:adminWorkspaceEnabled});
  const merchantHttp=new SharedMerchantHttp({merchant,support,auth:administrators,publicOrigin,billing,enabled:adminWorkspaceEnabled});
  if(adminWorkspaceEnabled)administrators.availableSections=['overview','suppliers','buyers','support','complaints','queries','connections','finance','attribution','reviews','email','audit','leads','rates','configuration','security'];
