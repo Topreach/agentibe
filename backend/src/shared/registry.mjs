@@ -1,3 +1,4 @@
+import {assertSupplierRegistrationAllowed} from './supplier-lifecycle.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {makeDriver} from '../connections/drivers.mjs';
 import {approvedUrl} from '../connections/transport.mjs';
@@ -48,6 +49,7 @@ export class SharedRegistry {
     const site=draft?.websites.find(value=>value.id===websiteId);if(!site?.setup?.connectionDraft)throw fail('Prepare this owned website connection first.',409);
     if(site.apiAuthorization?.version!==apiUseAuthorization.version)throw fail('Authorise the stated read-only API use for this website.',403);
     if(['needs_admin_review','blocked','rejected'].includes(site.assessment?.status))throw fail('Resolve the website security review before connecting.',403);
+    await assertSupplierRegistrationAllowed(database,user.email,[site.url],{lock:false});
     const config=site.setup.connectionDraft;
     if(config.ownerAccountId!==supplierId||approvedUrl(config.baseUrl).origin!==approvedUrl(site.url).origin)throw fail('Website and connection ownership do not match.',403);
     if(!Array.isArray(config.categories)||!config.categories.length||config.categories.length>8||config.categories.some(value=>!['goods','services','vehicle','property','land'].includes(value)))throw fail('Confirmed connection categories are required.');
@@ -89,10 +91,21 @@ export class SharedRegistry {
       const active=(await client.query('SELECT 1 FROM agentibe_connection_test_leases WHERE supplier_id=$1 AND website_id=$2 AND token=$3 AND expires_at>clock_timestamp() FOR UPDATE',[supplierId,websiteId,lease])).rowCount;
       if(!active)throw fail('Connection test lease expired. Run a new test.',409);
       await client.query('UPDATE agentibe_connection_tests SET status=$2,data=$3::jsonb WHERE id=$1',[id,status,encoded(data)]);
-      await this.notices.schedule(supplierId,'test-'+id,{title:status==='passed'?'Catalogue connection test passed':'Catalogue connection test needs attention',message:status==='passed'?'A matching read-only result was returned. Operator review is required before publication.':'Review this website’s test result and connection settings.',websiteId},{client});
+      await this.notices.schedule(supplierId,'test-'+id,{title:status==='passed'?'Catalogue connection test passed':'Catalogue connection test needs attention',message:status==='passed'?'A matching result was returned. Automatic connection checks run next.':'Review this website’s test result and connection settings.',websiteId},{client});
     });
     if(!platformFailure&&latest?.revision===snapshot.revision){const published=await this.row(snapshot.config.id);if(published?.revision===snapshot.revision)await this.observe(published,report.status==='search_reachable'?'search_reachable':report.status,startedAt);}
     return data;
+  }
+  async autoActivate(supplierId,websiteId,{operatorResume=false}={}){
+    const snapshot=await this.snapshot(supplierId,websiteId),actor={id:'automatic-connection-check',role:'admin'};
+    const review=(await this.store.pool.query("SELECT data FROM agentibe_shared_documents WHERE domain='supplier_review_request' AND tenant_id=$1 AND id=$2",[supplierId,websiteId])).rows[0];if(review?.data.status==='paused'&&!operatorResume)throw fail('This website was paused by administration.',403);
+    if(!snapshot.user.email_verified)throw fail('Verify your company email to finish automatic connection.',403);
+    const test=(await this.store.pool.query("SELECT id,status FROM agentibe_connection_tests WHERE supplier_id=$1 AND website_id=$2 AND revision=$3 AND created_at>clock_timestamp()-interval '24 hours' ORDER BY created_at DESC LIMIT 1",[supplierId,websiteId,snapshot.revision])).rows[0];
+    if(test?.status!=='passed')throw fail('Run a current successful known-item test to finish connection.',409);
+    await this.accounts.unit(supplierId,{writeAccount:true,withPolicy:true},async domain=>{const account=domain.account(supplierId);if(['suspended','removed'].includes(account.status))throw fail('This supplier account is restricted.',403);await domain.approve(supplierId,{authorityRef:'supplier-api-authorisation:'+websiteId+':'+snapshot.site.apiAuthorization.version,connectionId:snapshot.config.id,acceptanceRef:'automatic-known-item-test:'+test.id},actor);account.verification={...account.verification,scope:'automated_connection_checks',businessOwnershipVerified:false};});
+    const previous=await this.row(snapshot.config.id),retained=previous?.revision===snapshot.revision?previous.config:null;
+    const result=previous?.revision===snapshot.revision&&await this.current(previous)?{id:previous.id,published:true,trackingApproved:previous.config.trackingApproved,mode:previous.config.mode}:await this.publish(supplierId,websiteId,{evidenceRef:'automatic-known-item-test:'+test.id,trackingApproved:retained?.trackingApproved===true,orderVerification:retained?.orderVerification||null,mediaDisplayApproved:retained?.mediaDisplayApproved===true,mediaEvidenceRef:retained?.authorization?.evidenceRef||null},actor);
+    await this.store.transaction(async client=>{const row=(await client.query("SELECT revision FROM agentibe_shared_documents WHERE domain='supplier_review_request' AND tenant_id=$1 AND id=$2 FOR UPDATE",[supplierId,websiteId])).rows[0];await this.store.put('supplier_review_request',supplierId,websiteId,{websiteId,revision:snapshot.revision,testId:test.id,status:'active',automatic:true,at:new Date().toISOString()},{client,revision:row?.revision||'0'});});return {...result,status:'active',automatic:true};
   }
   async publish(supplierId,websiteId,{evidenceRef,mediaDisplayApproved=false,mediaEvidenceRef=null,trackingApproved=false,orderVerification=null},actor){
     if(actor?.role!=='admin'||!actor.id)throw fail('Administrator permission required.',403);text(actor.id,160);evidenceRef=text(evidenceRef);
@@ -110,6 +123,7 @@ export class SharedRegistry {
     await this.createDriver(snapshot,config,async()=>access);
     await this.store.transaction(async client=>{
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['publication:'+supplierId+':'+websiteId]);
+      const locked=(await client.query('SELECT data FROM agentibe_supplier_accounts WHERE id=$1 FOR UPDATE',[supplierId])).rows[0];if(locked?.data.status!=='active')throw fail('Supplier account is no longer active.',403);const fresh=await this.snapshot(supplierId,websiteId,{client});if(fresh.revision!==snapshot.revision)throw fail('Connection changed during activation. Test the current configuration.',409);
       await client.query('UPDATE agentibe_supplier_connections SET enabled=false WHERE supplier_id=$1 AND website_id=$2 AND id<>$3',[supplierId,websiteId,config.id]);
       await client.query('UPDATE agentibe_supplier_routing SET enabled=false WHERE connection_id IN(SELECT id FROM agentibe_supplier_connections WHERE supplier_id=$1 AND website_id=$2)',[supplierId,websiteId]);
       const result=await client.query('INSERT INTO agentibe_supplier_connections(id,supplier_id,website_id,account_website_id,enabled,revision,generation,config,approved_by,evidence) VALUES($1,$2,$3,$4,true,$5,gen_random_uuid(),$6::json,$7,$8) ON CONFLICT(id) DO UPDATE SET enabled=true,revision=excluded.revision,generation=excluded.generation,config=excluded.config,approved_by=excluded.approved_by,evidence=excluded.evidence,published_at=clock_timestamp() WHERE agentibe_supplier_connections.supplier_id=excluded.supplier_id AND agentibe_supplier_connections.website_id=excluded.website_id RETURNING id',[config.id,supplierId,websiteId,accountSite.id,snapshot.revision,encoded(config),actor.id,evidenceRef]);

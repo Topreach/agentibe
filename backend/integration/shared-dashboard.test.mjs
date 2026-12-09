@@ -89,8 +89,8 @@ test('credential changes are revision-guarded, invalidate tests and atomically s
   const changed=(await (await f.get(1)).json()).connections[0];assert.equal(changed.live,false);assert.equal(changed.test,null);
   await f.expireTest();const tested=await f.post(1,{action:'connection_test',websiteId:f.siteId,query:'office chair',confirmReadOnly:true});assert.equal(tested.status,200);assert.equal((await tested.json()).result.status,'passed');
   const reviewed=await f.post(0,{action:'request_pilot_review',websiteId:f.siteId});assert.equal(reviewed.status,200);assert.equal((await f.post(1,{action:'request_pilot_review',websiteId:f.siteId})).status,200);
-  assert.equal((await a.pool.query("SELECT count(*)::integer AS n FROM agentibe_shared_jobs WHERE tenant_id=$1 AND queue='connection_review'",[f.id])).rows[0].n,1);
-  const pending=(await (await f.get(0)).json()).connections[0];assert.equal(pending.connectionComplete,true);assert.equal(pending.live,false);assert.equal(pending.reviewStatus,'pending_review');
+  assert.equal((await a.pool.query("SELECT count(*)::integer AS n FROM agentibe_shared_jobs WHERE tenant_id=$1 AND queue='connection_review'",[f.id])).rows[0].n,0);
+  const pending=(await (await f.get(0)).json()).connections[0];assert.equal(pending.connectionComplete,true);assert.equal(pending.live,true);assert.equal(pending.reviewStatus,'active');
   await f.drafts.record(f.token,f.url,'assessment',{status:'needs_admin_review'});
   const revoked=await f.post(1,{action:'credential_revoke',websiteId:f.siteId,expectedVersion:meta.version});assert.equal(revoked.status,200);assert.equal((await revoked.json()).result.stored,false);
  }finally{await f.close();}

@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS agentibe_supplier_credentials(
 CREATE INDEX IF NOT EXISTS agentibe_supplier_credentials_rotation ON agentibe_supplier_credentials(kid,supplier_id,website_id) WHERE kid IS NOT NULL;
 `;
 export async function migrateSharedCredentials(store) {
+  await store.migrate();
   return store.transaction(async (client) => {
     await client.query(
       "SELECT pg_advisory_xact_lock(hashtext('agentibe-credentials-schema-v1'))",
@@ -137,6 +138,9 @@ export class SharedCredentials {
     this.authorize(supplierId, actor);
     identity(websiteId);
     versionOf(expectedVersion);
+    if(client===this.store.pool)return this.store.transaction(client=>this.save(supplierId,websiteId,secret,actor,{expectedVersion,client}));
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['supplier-access:'+supplierId]);
+    if((await client.query("SELECT 1 FROM agentibe_shared_documents WHERE domain='supplier_lifecycle' AND tenant_id=$1 AND data->>'status' IN('closed','blocked')",[supplierId])).rowCount)throw fail('Supplier account is restricted.',403);
     if (typeof secret !== "string" || !/^[\x21-\x7e]{16,4096}$/.test(secret))
       throw fail(
         "Use a dedicated search-only credential of 16–4,096 printable characters.",

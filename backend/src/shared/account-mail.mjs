@@ -59,7 +59,8 @@ export class SharedAccountMail {
    if(!user||!row||row.user_id!==user.id||row.email!==user.email)throw fail('Verification link is invalid or expired.');
    await client.query("UPDATE agentibe_users SET email_verified=true WHERE id=$1 AND role='supplier'",[user.id]);
    await client.query('UPDATE agentibe_supplier_email_tokens SET used_at=clock_timestamp() WHERE user_id=$1 AND used_at IS NULL',[user.id]);
-   return {verified:true,message:'Your company email is verified. Website approval remains separate.'};
+   await this.store.enqueue(user.id,'connection_auto_activate','email-verified:'+tokenHash,{},{client});
+   return {verified:true,message:'Your company email is verified. Eligible website connections activate automatically.'};
   });
  }
  async validMail(userId,input){

@@ -102,6 +102,7 @@ export class SharedSupplierHttp {
     if(!this.workspace)throw fail('Shared supplier dashboard is not configured.',503);
     if(request.method==='GET'){json(response,200,await this.workspace.view(user,url.searchParams,token));return true;}
     const input=await body(request,16384);if(!input||Array.isArray(input)||typeof input!=='object')throw fail('A dashboard action object is required.');
+    if(input.action==='delete_account'){const result=await this.workspace.lifecycle.close(user,input,token);json(response,200,{result},{'Set-Cookie':[roleCookie('agentibe_supplier_session','',request,0),roleCookie('agentibe_supplier_draft','',request,0)]});return true;}
     if(input.action==='password_change'){
      if(input.newPassword!==input.confirmPassword)throw fail('New passwords must match.');
      const result=await this.auth.changePassword(user.id,input.currentPassword,input.newPassword);

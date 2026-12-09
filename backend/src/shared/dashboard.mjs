@@ -17,6 +17,8 @@ const pageInput=(cursor,limit=25)=>{if(!Number.isInteger(limit)||limit<1||limit>
 export class SharedDashboard {
  constructor({store,accounts,drafts,auth,enquiries,quotations,registry,credentials}){Object.assign(this,{store,accounts,drafts,auth,enquiries,quotations,registry,credentials});this.websiteSetup=new SharedWebsiteSetup({store,drafts,accounts});this.notices=new SharedNotifications(store);this.buyerNotices=new SharedNotifications(store,{role:'buyer'});}
  actor(user){if(!user?.id||user.role!=='supplier')throw fail('Supplier sign-in required.',401);return {id:user.id,accountId:user.id,role:'supplier'};}
+ automaticHandler(){return async(payload,context)=>{const user=await this.auth.user(context.tenantId),draft=user?.draft_token?await this.drafts.readOwned(user.draft_token,user.id):null;if(!draft)return context.commit(async()=>({status:'account_unavailable'}));const results=[];for(const site of draft.websites.filter(site=>site.setup&&(!payload.websiteId||site.id===payload.websiteId))){try{results.push({websiteId:site.id,...await this.registry.autoActivate(user.id,site.id)});}catch(error){if(![400,403,404,409].includes(error.status))throw error;results.push({websiteId:site.id,status:'setup_required',detail:error.message});}}return context.commit(async()=>({results}));};}
+ async queueAutomatic(user,reason,websiteId=null){return this.store.enqueue(user.id,'connection_auto_activate',hash(reason+':'+(websiteId||'all')),{websiteId});}
  async draft(user){const draft=await this.drafts.readOwned(user.draft_token,user.id);if(!draft)throw fail('Supplier profile ownership is unavailable.',409);return draft;}
  async doc(client,domain,tenant,id,lock=false){return (await client.query('SELECT id,revision,data FROM agentibe_shared_documents WHERE domain=$1 AND tenant_id=$2 AND id=$3'+(lock?' FOR UPDATE':''),[domain,tenant,id])).rows[0]||null;}
  async save(client,domain,tenant,id,data){const prior=await this.doc(client,domain,tenant,id,true);return this.store.put(domain,tenant,id,data,{client,revision:prior?.revision||'0'});}
@@ -73,7 +75,7 @@ export class SharedDashboard {
   data.settings={...(settings?.data||{inApp:true,email:false}),revision:settings?.revision||'0'};data.growth.preferences={...(preferences?.data||{socialProfiles:{},monthlyAdvice:false}),revision:preferences?.revision||'0'};
   const rows=(await this.store.pool.query("SELECT currency,SUM((data->>'totalMinor')::numeric)::text AS sales,COALESCE(SUM((data->>'totalMinor')::numeric) FILTER(WHERE paid_at>=clock_timestamp()-interval '30 days'),0)::text AS recent,SUM(commission_minor)::text AS commission,count(*) FILTER(WHERE status NOT IN('refunded','completed') AND data->>'fulfillment' IS DISTINCT FROM 'confirmed')::text AS active FROM agentibe_orders WHERE supplier_id=$1 AND ($2::text IS NULL OR website_id=$2) GROUP BY currency ORDER BY currency",[user.id,websiteId])).rows;
   data.dashboardSummary={websiteId,sales:rows.map(row=>({currency:row.currency,minor:row.sales})),revenue30:rows.map(row=>({currency:row.currency,minor:row.recent})),commission:rows.map(row=>({currency:row.currency,minor:row.commission})),activeOrders:rows.reduce((sum,row)=>sum+Number(row.active),0),unreadNotifications:Number(counts.unread)};
-  data.connections=await this.connections(user,draft);data.registration=await this.auth.registration(user.id);data.sessions=await this.auth.sessions(user.id,currentToken);data.merchantAttribution={events:[],candidates:[],configured:false};data.storage='postgres';return data;
+  data.connections=await this.connections(user,draft);data.registration=await this.auth.registration(user.id);data.sessions=await this.auth.sessions(user.id,currentToken);data.merchantAttribution={events:[],candidates:[],configured:false};data.storage='postgres';const policy=await this.doc(this.store.pool,'admin_config','platform','supplier_policy');data.participation={warningLimit:policy?.data?.value?.warningLimit||3,confirmedWarnings:Number((await this.store.pool.query("SELECT count(*)::text AS n FROM agentibe_shared_documents WHERE domain='supplier_admin_case' AND tenant_id=$1 AND data->>'decision'='warning' AND data->>'status'='closed'",[user.id])).rows[0].n)};return data;
  }
  async changeCredential(user,site,input,actor){
   return this.store.transaction(async client=>{
@@ -93,8 +95,8 @@ export class SharedDashboard {
   if(['declare_offerings','confirm_platform'].includes(input.action))return this.websiteSetup.declare(user,input);
   if(input.action==='quote_draft')return this.command(user,input,client=>this.quotations.saveDraft(user.id,input,actor,{client}));
   if(input.action==='notification_read'){const row=await this.notices.markRead(user.id,input.id);return {id:row.id,read:true};}
-  if(input.action==='commission_accept'){if(input.confirmCommission!==true)throw fail('Confirm the displayed commission terms.');return this.accounts.acceptCommissionAgreement(user.id,{agreementFingerprint:input.agreementFingerprint,websiteId:site?.id||null},actor);}
-  if(input.action==='billing_accept'){if(input.confirmBilling!==true)throw fail('Confirm the displayed billing terms.');return this.accounts.acceptSupplierBilling(user.id,{termsFingerprint:input.termsFingerprint,agreementFingerprint:input.agreementFingerprint},actor);}
+  if(input.action==='commission_accept'){if(input.confirmCommission!==true)throw fail('Confirm the displayed commission terms.');const result=await this.accounts.acceptCommissionAgreement(user.id,{agreementFingerprint:input.agreementFingerprint,websiteId:site?.id||null},actor);await this.queueAutomatic(user,'commission:'+input.agreementFingerprint,site?.id||null);return result;}
+  if(input.action==='billing_accept'){if(input.confirmBilling!==true)throw fail('Confirm the displayed billing terms.');const result=await this.accounts.acceptSupplierBilling(user.id,{termsFingerprint:input.termsFingerprint,agreementFingerprint:input.agreementFingerprint},actor);await this.queueAutomatic(user,'billing:'+input.termsFingerprint);return result;}
   if(input.action==='accept_api_authorization'){
    if(!site||input.confirmApiUse!==true||input.version!==apiUseAuthorization.version)throw fail('Confirm the displayed API-use permission for this website.');
    const result=site.apiAuthorization?.version===apiUseAuthorization.version?site.apiAuthorization:{...apiUseAuthorization,websiteId:site.id,website:site.url,acceptedBy:user.id,acceptedAt:new Date().toISOString()};
@@ -111,14 +113,9 @@ export class SharedDashboard {
    if(site.apiAuthorization?.version!==apiUseAuthorization.version)throw fail('Authorise the displayed API use for this website.',403);
    if(input.action!=='credential_revoke')await this.accounts.requireCommissionAcceptance(user.id,actor,site.id);
    if(input.action==='credential_save')return this.changeCredential(user,site,input,actor);
-   return this.registry.runTest(user.id,site.id,input,actor);
+   const result=await this.registry.runTest(user.id,site.id,input,actor);if(result.status==='passed'){try{result.activation=await this.registry.autoActivate(user.id,site.id);}catch(error){if(![400,403,409].includes(error.status))throw error;result.activation={status:'setup_required',detail:error.message};}}return result;
   }
-  if(input.action==='request_pilot_review'){
-   if(!site)throw fail('Choose a website.');const snapshot=await this.registry.snapshot(user.id,site.id);
-   const test=(await this.store.pool.query("SELECT id,status FROM agentibe_connection_tests WHERE supplier_id=$1 AND website_id=$2 AND revision=$3 AND created_at>clock_timestamp()-interval '24 hours' ORDER BY created_at DESC LIMIT 1",[user.id,site.id,snapshot.revision])).rows[0];
-   if(test?.status!=='passed')throw fail('Run a current matching catalogue test before requesting review.',409);
-   return this.store.transaction(async client=>{const payload={websiteId:site.id,revision:snapshot.revision,testId:test.id},key='connection-review-'+hash(JSON.stringify(payload));await this.store.enqueue(user.id,'connection_review',key,payload,{client});await this.save(client,'supplier_review_request',user.id,site.id,{...payload,status:'pending_review',at:new Date().toISOString()});return {status:'pending_review',websiteId:site.id};});
-  }
+  if(input.action==='request_pilot_review'){if(!site)throw fail('Choose a website.');return this.registry.autoActivate(user.id,site.id);}
   if(['growth_advice','competitor_research','competitor_status'].includes(input.action)){if(!this.research)throw fail('Research is unavailable.',503);return this.research.action(user,input);}
   return this.command(user,input,async(client,requestId)=>{
    const now=(await client.query('SELECT clock_timestamp() AS now')).rows[0].now.toISOString();let result;

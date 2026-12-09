@@ -1,3 +1,4 @@
+import {assertSupplierRegistrationAllowed} from './supplier-lifecycle.mjs';
 import {recommendationSchema} from '../buyer-recommendations.mjs';
 import {favouriteSchema} from "../buyer-favourites.mjs";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
@@ -68,6 +69,7 @@ export class SharedAuth {
     this.passwordTasks = 0;
   }
   async migrate() {
+    await this.store.migrate();
     await this.store.transaction(async (client) => {
       await client.query(
         "SELECT pg_advisory_xact_lock(hashtext('agentibe-auth-schema-v1'))",
@@ -100,7 +102,7 @@ export class SharedAuth {
     return (
       (
         await this.store.pool.query(
-          "SELECT u.* FROM agentibe_sessions s JOIN agentibe_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND u.role=$2 AND s.expires_at>clock_timestamp()",
+          "SELECT u.* FROM agentibe_sessions s JOIN agentibe_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND u.role=$2 AND s.expires_at>clock_timestamp() AND NOT EXISTS(SELECT 1 FROM agentibe_shared_documents d WHERE d.domain='supplier_lifecycle' AND d.tenant_id=u.id AND d.data->>'status' IN('closed','blocked'))",
           [digest(token), this.role],
         )
       ).rows[0] || null
@@ -110,12 +112,18 @@ export class SharedAuth {
     if (!tokenValid(tokenHash)) return false;
     return !!(
       await this.store.pool.query(
-        "SELECT 1 FROM agentibe_sessions s JOIN agentibe_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND u.role=$3 AND s.expires_at>clock_timestamp()",
+        "SELECT 1 FROM agentibe_sessions s JOIN agentibe_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND u.role=$3 AND s.expires_at>clock_timestamp() AND NOT EXISTS(SELECT 1 FROM agentibe_shared_documents d WHERE d.domain='supplier_lifecycle' AND d.tenant_id=u.id AND d.data->>'status' IN('closed','blocked'))",
         [tokenHash, userId, this.role],
       )
     ).rowCount;
   }
+  async confirmPassword(id,password){
+    if(typeof password!=='string'||password.length>128||!password.length)throw denied();
+    if(this.passwordTasks>=2)throw fail('Password verification is busy. Retry shortly.',429);this.passwordTasks++;
+    try{const user=await this.user(id),value=await derive(password,user?.salt||'missing-account',64,options),stored=Buffer.from(user?.password_hash||'','hex');if(!user||stored.length!==value.length||!timingSafeEqual(value,stored))throw denied();return user;}finally{this.passwordTasks--;}
+  }
   async issueLocked(user, client) {
+    if(this.role==='supplier'&&(await client.query("SELECT 1 FROM agentibe_shared_documents WHERE domain='supplier_lifecycle' AND tenant_id=$1 AND data->>'status' IN('closed','blocked')",[user.id])).rowCount)throw denied();
     const token = randomBytes(32).toString("hex");
     await client.query(
       "INSERT INTO agentibe_sessions(token_hash,user_id,expires_at) VALUES($1,$2,clock_timestamp()+interval '8 hours')",
@@ -246,6 +254,7 @@ export class SharedAuth {
           id = this.role + "-" + randomBytes(16).toString("hex");
         try {
           return await this.store.transaction(async (client) => {
+            if(this.role==='supplier')await assertSupplierRegistrationAllowed(client,email,[profile.companyWebsite,...companyWebsites]);
             const { rows } = await client.query(
               "INSERT INTO agentibe_users(id,role,email,salt,password_hash,draft_token,registration) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb) RETURNING *",
               [

@@ -6,6 +6,7 @@ import {SharedBilling} from './billing.mjs';
 import {SharedBillingHttp} from './billing-http.mjs';
 import {sharedStripeProvider} from './stripe-provider.mjs';
 import {SharedAdminOperations} from './admin-operations.mjs';
+import {SharedSupplierLifecycle} from './supplier-lifecycle.mjs';
 import {SharedMerchant} from './merchant.mjs';
 import {SharedMerchantHttp} from './merchant-http.mjs';
 import {SharedConnectorBridge} from './connector-bridge.mjs';
@@ -50,6 +51,7 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   await drafts.claim(user,{client});const profile=user.registration;
   await accounts.create({businessName:profile.companyName,website:profile.companyWebsite,country:profile.country,contactEmail:user.email},{id:user.id,accountId:user.id,role:'supplier'},{client});
  }});
+ const lifecycle=new SharedSupplierLifecycle({store,auth:suppliers,accounts});
  const credentials=new SharedCredentials({store,keyRing}),registry=new SharedRegistry({store,accounts,auth:suppliers,drafts,credentials,http,...(driverFactory?{driverFactory}:{}),verifyAttribution});
  const commerce=new SharedCommerce({registry}),enquiries=new SharedEnquiries({store,resolveOffer:commerce.resolveEnquiryOffer.bind(commerce)}),quotations=new SharedQuotations({store,runtime:commerce,keyRing});
  if(stripeOptions)billingProviders={...billingProviders,stripe:sharedStripeProvider({store,keyRing,publicOrigin,...stripeOptions})};
@@ -68,8 +70,9 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const websiteResearch=new SharedWebsiteResearch({store,auth:suppliers,drafts,publicOrigin,...websiteResearchOptions});
  const buyerAssistant=new SharedBuyerAssistant({store,buyers,commerce,publicOrigin,...buyerAiOptions});
  const recommendations=new BuyerRecommendations({auth:buyers,accounts,commerce,notifier:new RecommendationNotifier({auth:buyers,shared:push,sharedNative:nativePush})});
+ workspace.lifecycle=lifecycle;
  const support=new SharedSupport({store,adminAuth:administrators,buyers,accounts}),commissionRates=new SharedCommissionRates({store,accounts,auth:administrators,support}),interests=new SharedInterests({store,support,keyRing:adminKeyRing,auth:administrators}),supportHttp=new SharedSupportHttp({support,buyers,publicOrigin,commissionRates,interests,adminEnabled:adminWorkspaceEnabled});
- const adminMail=new SharedAdminMail({store,configuration,support,auth:administrators,keyRing:adminKeyRing,publicOrigin,inboundEnabled:inboundMailEnabled,enabled:adminWorkspaceEnabled});support.mail=adminMail;
+ const adminMail=new SharedAdminMail({store,configuration,support,auth:administrators,keyRing:adminKeyRing,publicOrigin,inboundEnabled:inboundMailEnabled,enabled:adminWorkspaceEnabled});support.mail=adminMail;support.lifecycle=lifecycle;
  const billingHttp=new SharedBillingHttp({billing,suppliers,support,auth:administrators,publicOrigin,enabled:adminWorkspaceEnabled});
  const merchantHttp=new SharedMerchantHttp({merchant,support,auth:administrators,publicOrigin,billing,enabled:adminWorkspaceEnabled});
  if(adminWorkspaceEnabled)administrators.availableSections=['overview','suppliers','buyers','support','complaints','queries','connections','finance','attribution','reviews','email','audit','leads','rates','configuration','security'];

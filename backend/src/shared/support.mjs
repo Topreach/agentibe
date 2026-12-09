@@ -51,10 +51,11 @@ export class SharedSupport {
     if(input.action==='supplier_status'){
      if(!this.accounts)throw fail('Supplier restrictions are unavailable.',503);if(!['suspended','removed'].includes(input.status)||input.confirm!==true)throw fail('Confirm suspension or removal. Reinstatement needs a separate approval.');
      const session=await this.adminAuth.session(token,{client});if(!session||session.session.data.verifiedAt<await this.adminAuth.now(client)-300000)throw fail('Confirm your password and authenticator before restricting a supplier.',428);
-     const tenant=ident(input.supplierId),reason=text(input.reason,'Decision and evidence summary');
+     const tenant=ident(input.supplierId),reason=text(input.reason,'Decision and evidence summary');await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['supplier-moderation:'+tenant]);
      result=await this.accounts.unit(tenant,{writeAccount:true,client},async domain=>{
       const row=(await client.query('SELECT revision FROM agentibe_supplier_accounts WHERE id=$1',[tenant])).rows[0];if(!row||String(input.expectedRevision)!==row.revision)throw fail('Supplier record changed. Refresh before making a decision.',409);
       await domain.setStatus(tenant,input.status,reason,{id:actor.id,role:'admin'});
+      if(input.status==='removed'&&this.lifecycle)await this.lifecycle.recordBlock(client,tenant,reason,actor);
       await client.query('UPDATE agentibe_supplier_connections SET enabled=false WHERE supplier_id=$1',[tenant]);await client.query('UPDATE agentibe_supplier_routing SET enabled=false WHERE connection_id IN(SELECT id FROM agentibe_supplier_connections WHERE supplier_id=$1)',[tenant]);
       await this.notices.supplier.schedule(tenant,'restriction-'+hash(actor.id+input.requestId),{title:'Agentibe account participation updated',message:'Your business participation is '+input.status+'. Contact Agentibe support to review the decision.'},{client});return {id:tenant,status:input.status};
      });
@@ -73,10 +74,11 @@ export class SharedSupport {
      const id=randomUUID(),item={id,supplierAccountId:tenant,reason:text(input.reason,'Correction request'),responses:[],status:'awaiting_supplier',at:now,...(complaintId?{complaintId}:{})};
      const saved=await this.store.put('supplier_admin_case',tenant,id,item,{client});await this.notices.supplier.schedule(tenant,'query-'+hash(actor.id+input.requestId),{title:'Agentibe needs your response',message:'Open Support & admin queries to review a correction request.'},{client});result={id,revision:saved.revision,status:item.status};
     }else{
-     const tenant=ident(input.tenantId),id=ident(input.id),row=await this.row(client,'supplier_admin_case',tenant,id,true);if(!row)throw fail('Supplier query not found.',404);this.revision(row,input.expectedRevision);
+     const tenant=ident(input.tenantId),id=ident(input.id);await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['supplier-moderation:'+tenant]);const row=await this.row(client,'supplier_admin_case',tenant,id,true);if(!row)throw fail('Supplier query not found.',404);this.revision(row,input.expectedRevision);
      if(closed(row.data.status))throw fail('This query is already closed.',409);if(!['no_breach','warning','remediation_required'].includes(input.decision)||input.confirm!==true)throw fail('Confirm a supported resolution. Supplier restrictions require their own review.');
      const saved=await this.store.put('supplier_admin_case',tenant,id,{...row.data,status:'closed',decision:input.decision,resolution:text(input.reason,'Resolution reason'),resolvedAt:now,resolvedBy:actor.id},{client,revision:row.revision});
-     await this.notices.supplier.schedule(tenant,'query-resolution-'+hash(actor.id+input.requestId),{title:'Agentibe reviewed your response',message:'Open your admin query to read the recorded resolution.'},{client});result={id,revision:saved.revision,status:'closed'};
+     const warning=input.decision==='warning'&&this.lifecycle?await this.lifecycle.confirmedWarning(client,tenant,actor):null;
+     await this.notices.supplier.schedule(tenant,'query-resolution-'+hash(actor.id+input.requestId),{title:warning?(warning.blocked?'Supplier account blocked':'Formal supplier warning '+warning.confirmedWarnings+'/'+warning.warningLimit):'Agentibe reviewed your response',message:warning?(warning.blocked?'Your account was blocked after repeated confirmed warnings.':'A confirmed warning was recorded. Review the correction required in Support & admin queries.'):'Open your admin query to read the recorded resolution.'},{client});result={id,revision:saved.revision,status:'closed',...(warning?{warning}:{})};
     }
     await this.adminAuth.audit(client,actor.id,'support_'+input.action,result.id);return result;
    });

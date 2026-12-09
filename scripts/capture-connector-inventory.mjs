@@ -104,6 +104,7 @@ approved.add('backend/src/page-metadata.mjs');
 approved.add('scripts/audit-public-discovery.mjs');
 approved.add('scripts/shared-pilot-status.mjs');
 approved.add('backend/src/shared/pilot-readiness.mjs');
+approved.add('backend/src/shared/supplier-lifecycle.mjs');
 approved.add('backend/src/static-delivery.mjs');
 approved.add('public/account-deletion.html');
 const args=process.argv.slice(2);if(args.some(arg=>arg!=='--check'))throw Error('Use --check or no arguments');
