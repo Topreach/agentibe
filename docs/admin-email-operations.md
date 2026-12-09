@@ -162,3 +162,11 @@ Requests return the same account-existence message and are rate limited by email
 Automated tests use mocked email delivery and cover the full request/reset journey, expiry, replay, session invalidation, password matching, settings readiness, rate limits, encrypted storage, invalidation by a normal password change, same-origin checks and noindex recovery pages. Actual delivery through the production SMTP provider still needs an inbox test after server deployment.
 
 Security reference: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+
+### Guided SMTP setup and test
+
+Saving SMTP through the shared admin screen automatically verifies public DNS, TLS and authentication. The selected outgoing permission enables delivery after a successful check, subject to the private server mail switch. Failure preserves the saved settings but leaves outgoing delivery disabled. No email is sent by saving or verifying.
+
+The test-recipient form explicitly queues a fixed test message through the durable email worker. Owner access and recent MFA are required; recipients are validated and tests are capped at three per minute. Email operations records queued, accepted, uncertain and provider-event outcomes. SMTP acceptance does not prove inbox delivery.
+
+SMTP does not receive email. Incoming support messages require the separately configured signed provider relay and its private server switch; saving SMTP never invents mailbox credentials or enables unconfigured incoming access.

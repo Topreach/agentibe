@@ -351,7 +351,7 @@
     },
     {
       "path": "backend/src/shared/configuration.mjs",
-      "sha256": "f6514ed0c56e7a440ee97ee708d780a9c7c5530e4fc5c02ed3f6fdf68efc9ef0"
+      "sha256": "0cbf9cce6a062959a7ceb0ef37aab367931b23ddba025cdcdfd56eec54e4ab44"
     },
     {
       "path": "backend/src/shared/google-login.mjs",
@@ -363,7 +363,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "8b197893808e1808460e12106f5d2ff4ffd89aabf4cfa218a00fdd2f7b0c9398"
+      "sha256": "b8f299ed59c8de609aa1ffc2d3d65bbbdb1b0f7d8c64a624d0c0efec5c0c39f7"
     },
     {
       "path": "public/admin-auth-ui.js",
@@ -555,7 +555,7 @@
     },
     {
       "path": "backend/src/shared/admin-mail.mjs",
-      "sha256": "c24059160490b6e2b4548be56058b3c31fe3b5b13f297933860579703f34f450"
+      "sha256": "3d92b3ef6d16f2dc96506c2017f632de5870ec4eaf4234d501bedad57adadb75"
     },
     {
       "path": "backend/src/shared/supplier-research.mjs",

@@ -95,3 +95,5 @@ test('shared social links persist with owner checks and publish no private confi
  const server=createPreviewServer(f.services.handlerOptions);server.listen(0,'127.0.0.1');await once(server,'listening');
  try{const base='http://127.0.0.1:'+server.address().port,response=await fetch(base+'/api/public/social-links');assert.equal(response.status,200);assert.deepEqual(await response.json(),value);const rejected=await fetch(base+'/api/public/social-links',{method:'POST'});assert.equal(rejected.status,405);}finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('SMTP guided save verifies and authorises outbound without enabling incoming',async()=>{const f=await fixture(),before=await f.configuration.snapshot(f.token);const result=await f.configuration.apply(f.token,{...smtp,action:'save_smtp_connect',expectedRevision:before.smtp.revision,enableOutgoing:true});assert.equal(result.status,'verified');assert.equal(result.sent,false);const state=await f.configuration.snapshot(f.token);assert.equal(state.mail.outboundEnabled,true);assert.equal(state.mail.inboundEnabled,false);assert.equal(f.sent.length,0);});
