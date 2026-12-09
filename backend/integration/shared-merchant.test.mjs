@@ -1,3 +1,4 @@
+import {inspectSharedPilot} from '../src/shared/pilot-readiness.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {randomBytes,createHmac} from 'node:crypto';
 import {SharedPostgres} from '../src/shared/postgres.mjs';import {migrateSharedSchema} from '../src/shared/schema.mjs';import {SharedCommerce} from '../src/shared/commerce.mjs';import {SharedMerchant} from '../src/shared/merchant.mjs';import {registryFixture,admin,request} from './registry-fixture.mjs';
 const merchantKeyRing={current:'merchant-test',keys:{'merchant-test':randomBytes(32)}};
@@ -7,3 +8,17 @@ test('signed report waits for independent order evidence and exact amounts befor
 test('invalid signatures and cross-website referrals never enter the verification queue',async()=>{const f=await fixture();await assert.rejects(f.merchant.receive(f.integration.id,Buffer.from(JSON.stringify(f.event)),{timestamp:'1',signature:'0'.repeat(64)}),/signature/);await assert.rejects(f.report({...f.event,reference:'0'.repeat(64)}),/unknown|expired/);assert.equal((await f.merchant.snapshot()).events.some(e=>e.integrationId===f.integration.id),false);});
 
 test('browser conversion hints are origin bound and cannot accrue commission',async()=>{const f=await fixture(),input={reference:f.event.reference,orderId:f.event.orderId};await assert.rejects(f.merchant.candidate(f.integration.id,input,'https://attacker.example'),e=>e.status===403);assert.equal((await f.merchant.candidate(f.integration.id,input,f.url)).commissionRecorded,false);assert.equal((await f.merchant.candidate(f.integration.id,input,f.url)).duplicate,true);assert.equal((await f.accounts.page(f.id,'orders',f.owner)).items.length,0);});
+
+test('signed paid and partial/full refund reports require exact authoritative proof and replay without duplicate commission',async()=>{
+ const f=await fixture(),paid=await f.report(f.event);
+ f.proof({schemaVersion:'agentibe-order-confirmation-v1',eventType:f.event.type,reference:f.event.reference,order:{...f.event,paymentStatus:'paid'}});await f.merchant.verify(f.integration.id,paid.id);
+ assert.equal((await f.accounts.summary(f.id,f.owner)).currencies[0].commissionMinor,'500');
+ const refund={eventId:'partial-refund-1',type:'sale.refunded',reference:f.event.reference,orderId:f.event.orderId,transactionId:'refund-transaction-1',eligibleRefundMinor:5000},reported=await f.report(refund);
+ f.proof({schemaVersion:'agentibe-order-confirmation-v1',eventType:refund.type,reference:refund.reference,order:{...refund,eligibleRefundMinor:1,paymentStatus:'refunded'}});await assert.rejects(f.merchant.verify(f.integration.id,reported.id),/differ/);
+ assert.equal((await f.accounts.summary(f.id,f.owner)).currencies[0].commissionMinor,'500');
+ f.proof({schemaVersion:'agentibe-order-confirmation-v1',eventType:refund.type,reference:refund.reference,order:{...refund,paymentStatus:'refunded'}});await f.merchant.verify(f.integration.id,reported.id);
+ assert.equal((await f.accounts.summary(f.id,f.owner)).currencies[0].commissionMinor,'250');assert.equal((await f.report(refund)).duplicate,true);assert.equal((await f.merchant.verify(f.integration.id,reported.id)).duplicate,true);
+ const final={...refund,eventId:'final-refund-2',transactionId:'refund-transaction-2'},last=await f.report(final);f.proof({schemaVersion:'agentibe-order-confirmation-v1',eventType:final.type,reference:final.reference,order:{...final,paymentStatus:'refunded'}});await f.merchant.verify(f.integration.id,last.id);
+ assert.equal((await f.accounts.summary(f.id,f.owner)).currencies[0].commissionMinor,'0');assert.equal((await f.accounts.page(f.id,'commissionLedger',f.owner)).items.length,3);const client=await store.pool.connect();try{const report=await inspectSharedPilot(client,new URL(f.url).hostname);assert.equal(report.observedRecords.paidOrders,'1');assert.equal(report.observedRecords.ledgerEntries,'3');}finally{client.release();}
+ assert.equal((await f.report(f.event)).duplicate,true);assert.equal((await f.merchant.verify(f.integration.id,paid.id)).duplicate,true);assert.equal((await f.accounts.summary(f.id,f.owner)).currencies[0].commissionMinor,'0');
+});

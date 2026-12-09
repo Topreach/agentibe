@@ -35,7 +35,9 @@
     "shared:import:suppliers": "node scripts/shared-operations.mjs import-suppliers",
     "start:shared": "node scripts/shared-server.mjs",
     "shared:business-worker": "node scripts/shared-business-worker.mjs",
-    "test:load:routing:shared": "node scripts/benchmark-shared-routing.mjs"
+    "test:load:routing:shared": "node scripts/benchmark-shared-routing.mjs",
+    "shared:pilot:status": "node scripts/shared-pilot-status.mjs",
+    "seo:audit": "node scripts/audit-public-discovery.mjs"
   },
   "dependencies": {
     "firebase-admin": "14.5.1",

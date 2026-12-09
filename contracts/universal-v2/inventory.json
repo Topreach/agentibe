@@ -463,7 +463,7 @@
     },
     {
       "path": "backend/src/page-metadata.mjs",
-      "sha256": "3ee5aecc2732437d8fb010913a7d701612c956f07eccb2db4cc7bfc2ca15e446"
+      "sha256": "85656fc1e9dc946168fb6aa5a5bd0b7ea004d0a529b6f0b103b6f27a0985857b"
     },
     {
       "path": "backend/src/static-delivery.mjs",
@@ -576,6 +576,18 @@
     {
       "path": "backend/src/social-links.mjs",
       "sha256": "ad69fd36ce5fedd07ebfce45b4807322797830fd9f8c326eb276ac073af406b3"
+    },
+    {
+      "path": "scripts/audit-public-discovery.mjs",
+      "sha256": "53d14209eea0ed158c1436621329442b273add2a27ed79f1b2601f32c7011a22"
+    },
+    {
+      "path": "scripts/shared-pilot-status.mjs",
+      "sha256": "446d69c46e5d1bc5210b84af5b690477a9cea1fedb650b2597ccdd7a79e88ee2"
+    },
+    {
+      "path": "backend/src/shared/pilot-readiness.mjs",
+      "sha256": "8851cc80174120905001657da6b7a805d919bbd6e92af1226d6419c9c796a1f7"
     }
   ],
   "runtime_mutations": false,

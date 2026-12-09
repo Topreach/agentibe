@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {SharedPostgres} from '../src/shared/postgres.mjs';import {migrateSharedSchema} from '../src/shared/schema.mjs';import {inspectSharedPilot,pilotHostname} from '../src/shared/pilot-readiness.mjs';import {registryFixture} from './registry-fixture.mjs';
+const store=new SharedPostgres({connectionString:process.env.AGENTIBE_TEST_PG_URL});await migrateSharedSchema(store);test.after(()=>store.close());
+test('pilot inspection rejects URLs, tokens and malformed hostnames',()=>{for(const value of ['https://store.example','store.example/path','user@store.example','store.example?token=x',undefined])assert.throws(()=>pilotHostname(value));assert.equal(pilotHostname('WWW.Shop.Example'),'shop.example');});
+test('read-only pilot report distinguishes a registered website from a tested published API without exposing secrets',async()=>{
+ const f=await registryFixture(store),client=await store.pool.connect(),host=new URL(f.url).hostname;
+ try{let report=await inspectSharedPilot(client,host);assert.equal(report.checks[0].status,'recorded');assert.equal(report.connections.length,0);assert.equal(report.liveAcceptanceVerified,false);await f.test();await f.publish();report=await inspectSharedPilot(client,host);assert.equal(report.connections[0].published,true);assert.equal(report.connections[0].latestMatchingCatalogueTest,'passed');assert.equal(report.externalRequests,0);assert.equal(report.credentialsDecrypted,false);assert.ok(!JSON.stringify(report).includes(f.secret));assert.ok(!JSON.stringify(report).includes(f.email));assert.equal(report.observedRecords.paidOrders,'0');const missing=await inspectSharedPilot(client,'unregistered.example');assert.equal(missing.checks[0].status,'action_required');assert.equal(missing.connections.length,0);}finally{client.release();}
+});
+test('PostgreSQL enforces read-only inspection and a failed inspection leaves the connection reusable',async()=>{
+ const client=await store.pool.connect();let attempted=false;
+ try{const guarded={query:async(sql,args)=>{if(!attempted&&sql.startsWith('SELECT version')){attempted=true;await client.query("INSERT INTO agentibe_schema_migrations(version,fingerprint) VALUES(999,'not-allowed')");}return client.query(sql,args);}};await assert.rejects(inspectSharedPilot(guarded,'store.example'),e=>e.code==='25006');assert.equal((await client.query('SELECT 1 AS n')).rows[0].n,1);assert.equal((await client.query('SELECT 1 FROM agentibe_schema_migrations WHERE version=999')).rowCount,0);}finally{client.release();}
+});

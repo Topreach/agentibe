@@ -38,6 +38,12 @@ export function applyPageMetadata(html,path,origin){
  if(m.private)tags+='<meta name="robots" content="noindex, nofollow">';
  else tags+='<link rel="canonical" href="'+escape(url)+'"><meta property="og:type" content="website"><meta property="og:site_name" content="Agentibe"><meta property="og:title" content="'+escape(m.title)+'"><meta property="og:description" content="'+escape(m.description)+'"><meta property="og:url" content="'+escape(url)+'"><meta property="og:image" content="'+escape(image)+'"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Agentibe — Your AI global market hub"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+escape(m.title)+'"><meta name="twitter:description" content="'+escape(m.description)+'"><meta name="twitter:image" content="'+escape(image)+'"><meta name="twitter:image:alt" content="Agentibe — Your AI global market hub">';
  if(!m.private&&(m.canonical||path)==='/')tags+=homepageStructuredData(origin);
+ // Public role headings are readable before JavaScript starts, with the same role copy as the app.
+ // The client replaces this main content when it mounts; authenticated/private routes are untouched.
+ if(['/buy','/supply'].includes(path)){
+  const seller=path==='/supply',heading=seller?'Agentibe Seller Bot':'Agentibe Buyer Bot',kicker=seller?'SELLING, MADE SMARTER':'BUYING, MADE EASIER',intro=seller?'Stop paying for clicks that don’t convert. Start with your website—Agentibe researches your business and guides your connection to buyer demand.':'One conversation. More options. Describe what you need, add a picture or use a template—we’ll work out the details together.';
+  result=result.replace('<main id="main"></main>','<main id="main"><div class="pagehead" data-public-entry><div><div class="eyebrow">'+escape(kicker)+'</div><h1>'+escape(heading)+'</h1><p>'+escape(intro)+'</p></div></div><noscript><p>Enable JavaScript to use your '+(seller?'Seller':'Buyer')+' Bot. <a href="/">Learn how Agentibe works</a>.</p></noscript></main>');
+ }
  return result.replace('</head>',tags+'</head>');
 }
 
