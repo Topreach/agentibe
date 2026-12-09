@@ -183,3 +183,18 @@ Admin ? All settings ? Email templates includes editable verification, password-
 Delivery requires the private server email switch, verified SMTP, the saved SMTP connection and the shared worker. Disabled email does not block support-case creation or password changes. Provider acceptance is recorded separately from confirmed delivery. Automatic messages respect recipient suppression and current verified account identity before sending; they are transactional, not marketing subscriptions.
 
 The shared admin screen uses connection actions instead of delivery switches: save SMTP to connect outgoing mail, and save receiving-mailbox/signing-secret details to connect an available inbound relay. Incoming configuration preserves outgoing permission. Private server opt-outs remain enforced and are never bypassed by the interface.
+
+### SMTP configuration review (9 December 2026)
+
+The setup screen follows sender identity ? outgoing server/login ? save and verify ? delivery test. Required fields are sender email/name, public SMTP hostname, port/encryption, SMTP username and an initial password. A saved encrypted password can be retained by leaving its replacement blank. Provider-issued SMTP usernames need not be email addresses. Reply-to is optional and does not configure incoming access.
+
+The connection action validates the complete settings before saving or contacting the provider. TLS uses implicit encryption on port 465 or required STARTTLS on port 587, certificate verification, public DNS pinning and bounded timeouts. Diagnostics distinguish authentication, DNS, hostname policy, TLS, connectivity and timeout errors without returning raw provider responses or credentials. Existing server email opt-outs remain enforced; a verified login can coexist with a hosting delivery restriction, which the screen reports explicitly.
+
+The test form remains unavailable until the saved connection can send, and is locked when the SMTP form contains unsaved edits. Its private status endpoint reports queued, sending, accepted, delivered, bounced, failed, suppressed, cancelled and uncertain outcomes. A test is tied to the verified SMTP revision and cannot silently use changed credentials or a different sender. Definite provider rejections are reported as failures; an ambiguous interrupted submission is not blindly retried. Status refresh stops when the page is left. Provider acceptance is not inbox-delivery proof.
+
+Research used primary documentation:
+
+- [Nodemailer SMTP transport](https://nodemailer.com/smtp): authentication, TLS modes, verification and the limits of verification.
+- [Nodemailer error reference](https://nodemailer.com/errors): connection, authentication, TLS and SMTP response classifications.
+- [Google app-password guidance](https://support.google.com/accounts/answer/185833): eligible accounts, two-step verification and app-password constraints. Google recommends OAuth where available; this form currently supports SMTP username/password authentication, not a Gmail OAuth connection.
+- [Amazon SES SMTP requirements](https://docs.aws.amazon.com/ses/latest/dg/send-email-smtp.html): authenticated SMTP and authorised sender identities. Provider policies and sending quotas still apply.
