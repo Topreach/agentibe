@@ -165,7 +165,7 @@ Security reference: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Passwo
 
 ### Guided SMTP setup and test
 
-Saving SMTP through the shared admin screen automatically verifies public DNS, TLS and authentication. The selected outgoing permission enables delivery after a successful check, subject to the private server mail switch. Failure preserves the saved settings but leaves outgoing delivery disabled. No email is sent by saving or verifying.
+Saving SMTP through the shared admin screen automatically verifies public DNS, TLS and authentication. Saving the SMTP connection authorises outgoing delivery after a successful check, subject to the private server mail switch. No separate on/off control is shown. Failure preserves the saved settings but leaves outgoing delivery disabled. No email is sent by saving or verifying.
 
 The test-recipient form explicitly queues a fixed test message through the durable email worker. Owner access and recent MFA are required; recipients are validated and tests are capped at three per minute. Email operations records queued, accepted, uncertain and provider-event outcomes. SMTP acceptance does not prove inbox delivery.
 
@@ -180,4 +180,6 @@ Admin ? All settings ? Email templates includes editable verification, password-
 - A successful buyer or supplier password change/reset queues a security confirmation for a verified account email, in the same database transaction. Incorrect passwords and invalid reset links produce no notice. Google-only sign-in does not generate a password-changed notice.
 - Opening a buyer support/complaint or supplier support case queues one acknowledgement for the verified account email. Replaying the same request does not queue another message. The acknowledgement includes its case reference and private support link, without copying the submitted private message. Raw incoming relay messages do not trigger automatic replies to unknown senders.
 
-Delivery requires the private server email switch, verified SMTP, saved outgoing permission and the shared worker. Disabled email does not block support-case creation or password changes. Provider acceptance is recorded separately from confirmed delivery. Automatic messages respect recipient suppression and current verified account identity before sending; they are transactional, not marketing subscriptions.
+Delivery requires the private server email switch, verified SMTP, the saved SMTP connection and the shared worker. Disabled email does not block support-case creation or password changes. Provider acceptance is recorded separately from confirmed delivery. Automatic messages respect recipient suppression and current verified account identity before sending; they are transactional, not marketing subscriptions.
+
+The shared admin screen uses connection actions instead of delivery switches: save SMTP to connect outgoing mail, and save receiving-mailbox/signing-secret details to connect an available inbound relay. Incoming configuration preserves outgoing permission. Private server opt-outs remain enforced and are never bypassed by the interface.

@@ -351,7 +351,7 @@
     },
     {
       "path": "backend/src/shared/configuration.mjs",
-      "sha256": "3018c27904aff34c5df1a68d981db793d18bf298d98ce458befbaa85b19b4f92"
+      "sha256": "8c83bb8ecaa5ec9527336f2e41aff3fe1c54528c9067cb4c462cf18bce87fddf"
     },
     {
       "path": "backend/src/shared/google-login.mjs",
@@ -363,7 +363,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "6b30998219a3d069dab739a66de0d2dba01e20e89ce035847f8c8684d60ffc96"
+      "sha256": "760366f5fc20cdcb68def6dbc614fc0a351175f2593643d3d50e89712df5edaa"
     },
     {
       "path": "public/admin-auth-ui.js",
