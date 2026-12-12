@@ -363,7 +363,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "9efd9a5f96aee101539a482231bc3812063bd6dbcbdaa1a68e42a4423889169a"
+      "sha256": "ca2e47362540beefd60a630c4ed1894bc93fdce14ec6de590a0da5d7d5cd558f"
     },
     {
       "path": "public/admin-auth-ui.js",
@@ -595,11 +595,11 @@
     },
     {
       "path": "public/company-social.js",
-      "sha256": "897829ca9fea5f5540de1cb7e9ec9961b1c0a6498b6337ff6de7da11e2b21562"
+      "sha256": "2ee301f10b902d3ae5aa6228bdb3f614fd1728b91aad4130e34301a5e123d976"
     },
     {
       "path": "public/company-social.css",
-      "sha256": "eb28b3f4c87b612097df2efb3c69eebc1c82a8aa44bf7c233f90a2b352d605ca"
+      "sha256": "a79a900695f577e2a109394a80cb4cce110948fa06fbd261b5f9c6f82995f188"
     }
   ],
   "runtime_mutations": false,
