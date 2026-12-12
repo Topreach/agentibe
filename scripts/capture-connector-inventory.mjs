@@ -107,6 +107,7 @@ approved.add('backend/src/shared/pilot-readiness.mjs');
 approved.add('backend/src/shared/supplier-lifecycle.mjs');
 approved.add('backend/src/static-delivery.mjs');
 approved.add('public/account-deletion.html');
+approved.add('public/company-social.js');approved.add('public/company-social.css');
 const args=process.argv.slice(2);if(args.some(arg=>arg!=='--check'))throw Error('Use --check or no arguments');
 if(args.includes('--check')&&inventory.sourceEncoding!=='utf8-lf')throw Error('Refresh the source inventory with canonical UTF-8/LF hashing');inventory.sourceEncoding='utf8-lf';
 const mismatches=[];

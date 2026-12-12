@@ -219,7 +219,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "47e16c5ad4022b0c202bc68c0842fc192beb6a6c456c38b17b0108947cfd0c84"
+      "sha256": "a831c0349f06f271f1bb8deaa5aaa45438888b505ba9cd6aee89a576f0a80701"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -363,7 +363,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "b2a0e6c6ea4113c8b92af0144d53db621c2ff7a4d8f1f7b91b7430790a092d1b"
+      "sha256": "9efd9a5f96aee101539a482231bc3812063bd6dbcbdaa1a68e42a4423889169a"
     },
     {
       "path": "public/admin-auth-ui.js",
@@ -407,11 +407,11 @@
     },
     {
       "path": "public/showcase.html",
-      "sha256": "babcd4384376473fc01d9ea0a8407a18af2626b4e27b62dc40e42bef08ef8011"
+      "sha256": "557c398496d31e7baf1a8ad709215023847ab49fbccc8d843b272dbb18aeda52"
     },
     {
       "path": "public/showcase.js",
-      "sha256": "a6c6a43d5bfdf331b978d994b2d5620fd49a8ffd59ec7ce70f2a22129cb95d8a"
+      "sha256": "342621fbd3cbc83ba57ba4ab77d807857e389ea02e27d7d8ad5ca3d9d7e1a68d"
     },
     {
       "path": "public/showcase.css",
@@ -419,7 +419,7 @@
     },
     {
       "path": "public/app.html",
-      "sha256": "40b20b2f5f1ee16b552d8240920d0417cc703a219ba6a4c527017a51457ba835"
+      "sha256": "a6a2ed0b460a3d009e60c86bad4c4d6d538d54f714357c3fe27bfd9ecdbd9e09"
     },
     {
       "path": "public/role-workspace.js",
@@ -592,6 +592,14 @@
     {
       "path": "backend/src/shared/supplier-lifecycle.mjs",
       "sha256": "0dc1e50bdc51039cedf855af76aab59a8ffed6d5f2e1a4cb84272e6715d4b0bd"
+    },
+    {
+      "path": "public/company-social.js",
+      "sha256": "897829ca9fea5f5540de1cb7e9ec9961b1c0a6498b6337ff6de7da11e2b21562"
+    },
+    {
+      "path": "public/company-social.css",
+      "sha256": "eb28b3f4c87b612097df2efb3c69eebc1c82a8aa44bf7c233f90a2b352d605ca"
     }
   ],
   "runtime_mutations": false,
