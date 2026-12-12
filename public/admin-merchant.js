@@ -91,6 +91,14 @@ async function loadMerchantOperations(target) {
       option.textContent = who(c.supplierId) + " · " + c.origin;
       select.append(option);
     }
+    if (!state.connections.length || adminUser?.readOnly) {
+      form.querySelectorAll('input,select,button').forEach(field => field.disabled = true);
+      const note = document.createElement('p');
+      note.className = 'settings-info';
+      note.textContent = adminUser?.readOnly ? 'Read-only access. Reporting settings cannot be changed by your operator role.' : 'A published website connection is required before sale reporting can be configured.';
+      form.before(note);
+    }
+    if (adminUser?.readOnly) target.querySelectorAll('[data-merchant-enable],[data-merchant-source],[data-merchant-activate],[data-merchant-verify],[data-merchant-evidence]').forEach(button => { button.disabled = true; button.title = 'Read-only operator access'; });
     form.onsubmit = async (event) => {
       event.preventDefault();
       const button = form.querySelector("button");
