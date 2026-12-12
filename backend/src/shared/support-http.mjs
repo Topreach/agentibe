@@ -17,14 +17,14 @@ export class SharedSupportHttp {
    if(request.headers['sec-fetch-site']==='cross-site'||request.headers.origin&&request.headers.origin!==origin)deny('Same-origin request required.',403);
    if(admin&&!origin.startsWith('https://'))deny('Use HTTPS for private administrator access.',403);
    if(request.method==='POST'&&!request.headers['content-type']?.startsWith('application/json'))deny('JSON required.',415);
-   if([...url.searchParams.keys()].some(key=>!['area','cursor','role','q','supplierId','supplierEmail'].includes(key)))deny('Unsupported inbox option.',400);
+   if([...url.searchParams.keys()].some(key=>!['area','cursor','role','q','supplierId','supplierEmail','activity'].includes(key)))deny('Unsupported inbox option.',400);
    const options={cursor:url.searchParams.get('cursor')};
    if(admin){
     const token=cookieValue(request,'agentibe_admin_session');
     if(path==='/api/admin/interests'){if(!this.interests)deny('Interest inbox unavailable.',503);if(request.method==='GET')json(response,200,await this.interests.adminPage(token,options));else json(response,200,{result:await this.interests.adminAction(token,await supportBody(request))});}
     else if(path==='/api/admin/commission-rates'){if(!this.commissionRates)deny('Commission rate management is unavailable.',503);if(request.method==='GET')json(response,200,await this.commissionRates.snapshot(token,Object.fromEntries(url.searchParams)));else json(response,200,{result:await this.commissionRates.apply(token,await supportBody(request))});}
     else if(path==='/api/admin/directory'&&request.method==='GET')json(response,200,await this.support.directory(token,url.searchParams.get('role'),{...options,q:url.searchParams.get('q')||''}));
-    else if(path==='/api/admin/inbox'&&request.method==='GET')json(response,200,await this.support.adminPage(token,url.searchParams.get('area'),options));
+    else if(path==='/api/admin/inbox'&&request.method==='GET')json(response,200,await this.support.adminPage(token,url.searchParams.get('area'),{...options,...(url.searchParams.has('activity')?{activity:url.searchParams.get('activity')}:{})}));
     else if(path==='/api/admin/action'&&request.method==='POST'){const input=await supportBody(request);json(response,200,{result:this.operations?.handles(input)?await this.operations.action(token,input):await this.support.adminAction(token,input)});}
     else deny('Use the supported inbox method.',405);
    }else{

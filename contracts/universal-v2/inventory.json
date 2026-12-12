@@ -363,7 +363,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "c3e941d5e358fa77a0081b89ae5a5a5eab0579a3b0b604d640344e148b5930d0"
+      "sha256": "b2a0e6c6ea4113c8b92af0144d53db621c2ff7a4d8f1f7b91b7430790a092d1b"
     },
     {
       "path": "public/admin-auth-ui.js",
@@ -371,11 +371,11 @@
     },
     {
       "path": "backend/src/shared/support.mjs",
-      "sha256": "63ea49cf8c7e675a0468ffa7c1e68aa0010509369203134e888214e2fe7448d3"
+      "sha256": "8f795cb13e7b7febc130b1b4aaf64eaca5eb74d2ca7fc07de3d68c5bc85d28ec"
     },
     {
       "path": "backend/src/shared/support-http.mjs",
-      "sha256": "dab9f3e2cd57f2a1a65f9b5c5e99547a5fd8999256cc39f2fa7ebf2d22c5c11a"
+      "sha256": "c9dbe46f9aec9637cac46580719326b36d4c354359325f806ea84418713feda9"
     },
     {
       "path": "backend/src/shared/retention.mjs",
@@ -399,7 +399,7 @@
     },
     {
       "path": "public/operations.css",
-      "sha256": "658e948103c9d1b69efea6260f1f31ef3c966e4fd72fb30acae984c13391a754"
+      "sha256": "7e953fe98bd3cd5b65f6ca4399cbdded0dcc9de9b9e731bf32263a8116ef9673"
     },
     {
       "path": "public/homepage-brief.js",
