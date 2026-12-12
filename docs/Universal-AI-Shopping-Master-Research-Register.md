@@ -1,6 +1,18 @@
 # Universal AI Shopping Platform — Living Master Research Register
 
-Version: 0.55 · Updated: 10 November 2026 (Asia/Bahrain)
+Version: 0.56 · Updated: 13 December 2026 (Asia/Bahrain)
+
+
+## Seller connections and buyer search review - version 0.56
+
+STG-062 | 13 December 2026. REV-056.
+SRC-136: User requests renewed review of easy seller connection across website technologies, buyer search, receiving structure, result presentation and million-scale workload.
+SRC-137: Current source inspection, isolated PostgreSQL integration tests, browser result-renderer checks and one-million-record routing benchmark; full evidence and current official platform sources in [connection review](seller-buyer-connection-review-2026-12-13.md).
+DEC-065: Retain API-first, per-website-isolated connections and bounded federated search. Website framework detection does not establish catalogue schema or authorisation. Custom-framework scaffolds are not universally automatic no-code connectors.
+FIND-056: One million synthetic registry records yielded p95 4.69 ms across 200 lookups; this excludes supplier APIs, AI and complete HTTP throughput. Current shared search and AI admission limits remain materially below million-request concurrency. Mixed-load target and real supplier validation remain open.
+REV-056: Corrected per-offer unsupported requirement propagation, five-result truncation disclosure, failed/empty result presentation and snapshot freshness/availability evidence. No public deployment or external provider calls were performed. Earlier sections below remain historical; this entry does not claim a full consolidation of every intervening development stage.
+Q-056: Complete maintained no-code connectors beyond supported native/plugin families; resolve query-budget mismatch, geographic routing, shortlist fairness, context-preserving handoff and end-to-end production capacity. Prioritised release gates are recorded in the linked review.
+
 
 ## Product-led homepage reference and refinement — version 0.55
 

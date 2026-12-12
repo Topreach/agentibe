@@ -1,0 +1,14 @@
+{
+  "scope": "Synthetic PostgreSQL registry routing only; excludes supplier HTTP, AI, enquiry throughput and production networking",
+  "suppliers": 1000000,
+  "queries": 200,
+  "selected": 100,
+  "insertedMs": 52246,
+  "p50Ms": 3.2142000000021653,
+  "p95Ms": 4.686900000000605,
+  "p99Ms": 6.939100000003236,
+  "routingIndexVerified": true,
+  "executionMs": 0.635,
+  "reviewDate": "2026-12-13",
+  "environment": "Isolated local WSL PostgreSQL 16, Windows Node client; synthetic data only."
+}

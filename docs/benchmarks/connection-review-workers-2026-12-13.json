@@ -1,0 +1,16 @@
+{
+  "scope": "Local PostgreSQL component test; excludes application HTTP, external suppliers, AI and production network",
+  "documents": 5000,
+  "writeConcurrency": 32,
+  "writesMs": 3559,
+  "writeP50Ms": 22.017200000000003,
+  "writeP95Ms": 29.652599999999893,
+  "writeP99Ms": 33.303499999999985,
+  "workerProcesses": 4,
+  "jobs": 1000,
+  "completed": 1000,
+  "uniqueEffects": 1000,
+  "jobsMs": 5384,
+  "reviewDate": "2026-12-13",
+  "environment": "Isolated local PostgreSQL lab; four worker processes; no external effects."
+}

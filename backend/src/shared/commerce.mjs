@@ -76,6 +76,7 @@ if(options.signal?.aborted)throw fail('Supplier search cancelled.');
             const listings=Array.isArray(raw)?raw:raw?.listings;if(!Array.isArray(listings)||listings.length>100)throw Object.assign(Error('Invalid supplier response.'),{code:'invalid_response'});
             const kept=listings.slice(0,5);try{for(const offer of kept)encoded(offer,65536);}catch{throw Object.assign(Error('Oversized supplier evidence.'),{code:'invalid_response'});}
             let coverage=raw?.coverage||null;try{encoded(coverage,4096);}catch{coverage=null;}
+            coverage={...(coverage&&typeof coverage==='object'&&!Array.isArray(coverage)?coverage:{}),exhaustive:false,returnedByAdapter:listings.length,retainedForComparison:kept.length,applicationTruncated:listings.length>kept.length,hasMore:listings.length>kept.length||coverage?.hasMore===true};
             return {listings:kept,coverage,unsupportedFilters:Array.isArray(raw?.unsupportedFilters)?raw.unsupportedFilters.filter(value=>typeof value==='string'&&value.length<=200).slice(0,50):[]};
             }catch(error){if(isStorageFailure(error)||error.code==='admission_lost')internalFailures.add(item.row.id);throw error;}
             finally{await this.admission.release(supplierLease);}

@@ -61,7 +61,7 @@ export function presentListing(listing) {
   return {
     id: listing.id, description:listing.description||'', service:listing.service||null, actions:listing.actions||[], unsupportedFilters:listing.unsupportedFilters||[], missingSourceFields:listing.missingSourceFields||[], category: listing.category, serviceGroupIds:listing.category==='services'?serviceListingGroups(listing):[], productGroupIds:listing.category==='goods'?productListingGroups(listing):[], title: listing.title, supplier: listing.supplier,
     transaction: listing.transaction, assetLocation: listing.assetLocation ?? null, price: listing.price,
-    identity: listing.identity ?? null, purchaseEligibility: listing.purchaseEligibility ?? 'not_confirmed',
+    identity: listing.identity ?? null, availabilityRequiresConfirmation: listing.availabilityRequiresConfirmation===true||['feed_snapshot','cache'].includes(listing.source?.sourceType), purchaseEligibility: listing.purchaseEligibility ?? 'not_confirmed',
     specifications:Object.fromEntries(Object.entries(listing.attributes).filter(([key,value])=>value&&value.status!=='unknown'&&value.value!==null&&safeLink(value.sourceUrl)).slice(0,60).map(([key,value])=>[key,{value:value.value,status:'supplier_claim',sourceUrl:safeLink(value.sourceUrl)}])), source: listing.source, supplierPolicies:listing.supplierPolicies||{}, rows, media, missingFields: rows.filter(row => row.value === null || row.status === 'unknown').map(row => row.key),
     nextAction: profile.next, outgoingActionRequiresApproval: true,
     warning: 'Listing statements are source claims. Photos/video do not verify condition, ownership, legal title or boundaries.'
@@ -106,7 +106,9 @@ export async function retrieve(request, drivers, { timeoutMs = 4000 } = {}) {
       const result = await Promise.race([driver.search(request, { signal: controller.signal }), timeout]);
       const listings = Array.isArray(result) ? result : result?.listings;
       if (!Array.isArray(listings) || listings.length > 100) throw new Error('Invalid supplier response');
-      return { driver: driver.id, status: 'success', listings: listings.map(validateListing), coverage: result.coverage ?? null, unsupportedFilters: result.unsupportedFilters ?? [] };
+      const warnings = [...new Set((Array.isArray(result?.unsupportedFilters) ? result.unsupportedFilters : []).filter(value => typeof value === 'string' && value.length <= 200))].slice(0, 50);
+      const checked = listings.map(validateListing).map(listing => ({...listing, unsupportedFilters: [...new Set([...(Array.isArray(listing.unsupportedFilters) ? listing.unsupportedFilters : []), ...warnings])].filter(value => typeof value === 'string' && value.length <= 200).slice(0, 100)}));
+      return { driver: driver.id, status: 'success', listings: checked, coverage: result?.coverage ?? null, unsupportedFilters: warnings };
     } catch (error) {
       const allowed=['timeout','unauthorized','rate_limited','invalid_response','blocked_endpoint','redirect_blocked','transport_error','supplier_error','unsupported','invalid_request'];
       return { driver: driver.id, status: error.message === 'timeout' ? 'timeout' : allowed.includes(error.code) ? error.code : 'failed', listings: [] };

@@ -106,3 +106,16 @@ test('buyer HTTP search, evidence, focus and supplier handoff share state across
 
   }finally{await Promise.all([new Promise(resolve=>one.close(resolve)),new Promise(resolve=>two.close(resolve))]);}
 });
+
+test('shared result limits disclose truncation and preserve source-level unconfirmed requirements',async()=>{
+ const f=await fixture(),original=f.registry.http;
+ f.registry.http=async(...args)=>{const response=await original(...args),listing=response.data.listings[0];return {...response,data:{...response.data,listings:Array.from({length:6},(_,i)=>({...listing,id:'chair-'+i,title:'Office chair '+i})),coverage:{hasMore:false,exhaustive:true}}};};
+ const result=await f.one.search(request,owner());
+ assert.equal(result.comparisons.flatMap(g=>g.offers).length,5);
+ assert.equal(result.attempts[0].coverage.applicationTruncated,true);
+ assert.equal(result.attempts[0].coverage.returnedByAdapter,6);
+ assert.equal(result.attempts[0].coverage.retainedForComparison,5);
+ assert.equal(result.attempts[0].coverage.hasMore,true);
+ assert.equal(result.attempts[0].coverage.exhaustive,false);
+ assert.ok(result.comparisons[0].offers[0].unsupportedFilters.includes('delivery_quote'));
+});

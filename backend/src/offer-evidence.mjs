@@ -3,13 +3,15 @@ import {approvedUrl} from './connections/transport.mjs';
 const source=value=>{try{const url=new URL(value);url.hash='';return approvedUrl(url.href).href;}catch{return null;}};
 export const unconfirmedAnswer='Not confirmed by the supplier—verify on their product page before ordering.';
 export function offerEvidence(offer){
- const facts=[];const add=(field,value,url=offer.source?.url)=>{if(value===null||value===undefined||value===''||!source(url)||facts.length>=70)return;let text=typeof value==='string'?value:JSON.stringify(value);if(text.length>6000)text=text.slice(0,6000)+' [truncated]';facts.push({id:'e'+facts.length,field,value:text,sourceUrl:source(url),retrievedAt:offer.source?.retrievedAt||null});};
+ const snapshot=offer.availabilityRequiresConfirmation===true||['feed_snapshot','cache'].includes(offer.source?.sourceType),availabilityField=field=>/^(stock|availability|available_for_sale|quantity_available)$/i.test(field);
+ const facts=[];const add=(field,value,url=offer.source?.url)=>{if(value===null||value===undefined||value===''||!source(url)||facts.length>=70)return;let text=typeof value==='string'?value:JSON.stringify(value);if(text.length>6000)text=text.slice(0,6000)+' [truncated]';facts.push({id:'e'+facts.length,field,value:text,sourceUrl:source(url),retrievedAt:offer.source?.supplierRetrievedAt||offer.source?.retrievedAt||null});};
  add('title',offer.title);add('description',offer.description);add('supplier name',offer.supplier?.name);add('supplier country',offer.supplier?.country);add('supplier area',offer.supplier?.area);
+ if(snapshot)add('catalogue freshness','Saved catalogue information; current stock, appointment availability and final price require supplier confirmation.');
  for(const fact of offer.supplierKnowledge||[])if(fact?.status==='supplier_claim'&&Number.isFinite(Date.parse(fact.retrievedAt))&&Date.now()-Date.parse(fact.retrievedAt)<=7*86400000&&Date.parse(fact.retrievedAt)<=Date.now()+300000&&(!fact.validUntil||Date.parse(fact.validUntil)>Date.now())){const index=facts.length;add('supplier '+fact.topic+': '+fact.label,fact.text,fact.sourceUrl);if(facts.length>index)facts[index].retrievedAt=fact.retrievedAt;}
 
  if(offer.price?.amount!==null&&offer.price?.amount!==undefined)add('listed price',offer.price);add('cost comparison',offer.costComparison);
- for(const [field,entry]of Object.entries(offer.specifications||{}))if(entry?.status==='supplier_claim')add(field,entry.value,entry.sourceUrl);
- for(const row of offer.rows||[])if(row.status!=='unknown')add(row.key,row.value,row.evidence);
+ for(const [field,entry]of Object.entries(offer.specifications||{}))if(entry?.status==='supplier_claim'&&!(snapshot&&availabilityField(field)))add(field,entry.value,entry.sourceUrl);
+ for(const row of offer.rows||[])if(row.status!=='unknown'&&!(snapshot&&availabilityField(row.key)))add(row.key,row.value,row.evidence);
  // Only normalized, explicitly sourced policies are eligible. No homepage assertions are fetched here.
  for(const [key,entry]of Object.entries(offer.supplierPolicies||{}))if(entry?.status==='supplier_claim')add('policy '+key,entry.value,entry.sourceUrl);
  return facts;
