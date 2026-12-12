@@ -7,8 +7,8 @@ const ident=value=>{if(typeof value!=='string'||!/^[-a-zA-Z0-9_:.]{1,160}$/.test
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
 const closed=value=>['closed','resolved','cancelled'].includes(value);
-const areas={support:['supplier_support','buyer_support'],complaints:['buyer_support'],queries:['supplier_admin_case'],audit:['admin_audit']};
-const permission={support:'support',complaints:'complaints',queries:'queries',audit:'audit'};
+const areas={support:['supplier_support','buyer_support'],complaints:['buyer_support'],queries:['supplier_admin_case'],audit:['admin_audit'],supplier_audit:[]};
+const permission={support:'support',complaints:'complaints',queries:'queries',audit:'audit',supplier_audit:'audit'};
 function paging({cursor=null,limit=25}={}){if(!Number.isInteger(limit)||limit<1||limit>50||cursor!==null&&(!/^[1-9]\d{0,18}$/.test(cursor)||BigInt(cursor)>9223372036854775807n))throw fail('Invalid support page.');return {cursor,limit};}
 /** Shared in-app support only. No email delivery or private chat forwarding. */
 export class SharedSupport {
@@ -31,9 +31,13 @@ export class SharedSupport {
  }
  async adminPage(token,area,options={}){
   if(!Object.hasOwn(areas,area))throw fail('Choose a supported inbox.');await this.operator(token,permission[area]);const {cursor,limit}=paging(options);
+  if(area==='supplier_audit')return this.supplierAuditPage({cursor,limit});
   const rows=(await this.store.pool.query("SELECT sequence,domain,tenant_id,id,revision,data FROM agentibe_shared_documents WHERE domain=ANY($1::text[]) AND ($2::bigint IS NULL OR sequence<$2) AND ($3::text IS NULL OR COALESCE(data->>'type'='complaint',false)=$3::boolean) ORDER BY sequence DESC LIMIT $4",[areas[area],cursor,area==='complaints'?'true':area==='support'?'false':null,limit+1])).rows;
+  if(area==='audit'){const actors=await this.auditActors(rows.slice(0,limit));return {items:rows.slice(0,limit).map(row=>({id:row.id,at:row.data.at,action:row.data.action,actorId:row.data.actorId,actorLabel:actors.get(row.data.actorId)||'Recorded administrator',target:row.data.target,source:'administrator'})),page:{hasMore:rows.length>limit,nextCursor:rows.length>limit?rows[limit-1].sequence:null,limit}};}
   return {items:rows.slice(0,limit).map(row=>({...row.data,id:row.id,tenantId:row.tenant_id,revision:row.revision,channel:row.domain==='buyer_support'?'buyer':'supplier',supplierId:row.domain==='supplier_support'?row.tenant_id:row.data.supplierId||null,supplierAccountId:row.domain==='supplier_admin_case'?row.tenant_id:undefined})),page:{hasMore:rows.length>limit,nextCursor:rows.length>limit?rows[limit-1].sequence:null,limit}};
  }
+ async auditActors(rows){const ids=[...new Set(rows.map(row=>row.data.actorId).filter(value=>typeof value==='string'))];if(!ids.length)return new Map();const result=await this.store.pool.query("SELECT id,data->>'email' AS email FROM agentibe_shared_documents WHERE domain='admin_identity' AND tenant_id='admin' AND id=ANY($1::text[])",[ids]);return new Map(result.rows.map(row=>[row.id,row.email]));}
+ async supplierAuditPage({cursor,limit}){const rows=(await this.store.pool.query("SELECT a.id,a.sequence,a.supplier_id,a.data,s.data->'profile'->>'businessName' AS company_name FROM agentibe_account_audit a LEFT JOIN agentibe_supplier_accounts s ON s.id=a.supplier_id WHERE ($1::bigint IS NULL OR a.sequence<$1) ORDER BY a.sequence DESC LIMIT $2",[cursor,limit+1])).rows,actors=await this.auditActors(rows.slice(0,limit));return {items:rows.slice(0,limit).map(row=>({id:row.id,at:row.data.at,action:row.data.action,actorId:row.data.actorId,actorRole:row.data.role,actorLabel:actors.get(row.data.actorId)||(row.data.role==='supplier'?row.company_name:null)||'Recorded '+(row.data.role||'actor'),supplierId:row.supplier_id,supplierName:row.company_name||'Supplier account',source:'supplier_account'})),page:{hasMore:rows.length>limit,nextCursor:rows.length>limit?rows[limit-1].sequence:null,limit}};}
  async directory(token,role,{cursor=null,q='',limit=25}={}){
   if(!['supplier','buyer'].includes(role))throw fail('Choose a supplier or buyer directory.');await this.operator(token,role==='supplier'?'suppliers':'buyers');
   if(!Number.isInteger(limit)||limit<1||limit>50||cursor!==null&&(typeof cursor!=='string'||cursor.length>254||cursor.includes('\0'))||typeof q!=='string'||q.length>254||q.includes('\0'))throw fail('Invalid directory page.');q=q.trim().toLowerCase();

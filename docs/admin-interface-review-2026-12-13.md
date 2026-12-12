@@ -29,7 +29,7 @@ This review covers the PostgreSQL admin website. It refines the existing applica
 | Commission rates | Existing server supplier lookup and revision safeguards; consistent tables and editor spacing |
 | Sale confirmation | Consistent reporting tables; empty-connection provisioning and read-only controls are disabled accurately |
 | Email operations | Separate message and suppression tables; only supported cancellation/reconciliation actions; read-only message inspection |
-| Audit trail | Scoped table search and readable records; existing paging and permissions |
+| Audit trail | Separate administrator and supplier-account histories, readable actor labels, safe metadata and independent cursor pagination |
 | Application health | Existing health checks retained within the shared visual hierarchy |
 | Admin security | Existing authenticator, recovery, password, session and operator forms retained with consistent table/dialog styling |
 | General, buyer Google, SMTP, templates, billing, social and supplier policy settings | Compact focused layout, complete mobile section selection, consistent fields/actions; no secrets exposed |
@@ -41,3 +41,7 @@ Isolated browser tests use PostgreSQL fixtures and synthetic accounts, support c
 Provider configuration, real delivery, actual bank/provider reconciliation and target-load/failover acceptance remain deployment checks.
 
 Design references: [Carbon data-table usage](https://v10.carbondesignsystem.com/components/data-table/usage/) for table toolbars and scoped search, and [WAI table captions](https://www.w3.org/WAI/tutorials/tables/caption-summary/) for accessible table identification. These references guide components; this review does not claim a formal accessibility certification.
+
+## Audit trail follow-up
+
+The Audit trail uses a dedicated view rather than the support-inbox renderer. Administrator events come from `admin_audit`; supplier-account changes come from `agentibe_account_audit`. Both sources use existing tables and retain independent 25-record cursors. Requests require the audit permission. Only event metadata is returned; raw payloads, secrets, correction reasons and private conversations are excluded. Administrator identity labels are resolved from the recorded operator identity when available; original actor and affected-record references remain visible for traceability. Each history has its own loading, retry, empty, search and pagination state, so one unavailable source does not erase the other. No schema migration is required.

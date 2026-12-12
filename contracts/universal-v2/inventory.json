@@ -363,7 +363,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "fa21166a5db05ba34ac9b9c4f1fa004cc125f31eb92a733734bd42a1fa33af0d"
+      "sha256": "c3e941d5e358fa77a0081b89ae5a5a5eab0579a3b0b604d640344e148b5930d0"
     },
     {
       "path": "public/admin-auth-ui.js",
@@ -371,7 +371,7 @@
     },
     {
       "path": "backend/src/shared/support.mjs",
-      "sha256": "9edf27c26e759f811c1554eca4c7c441d35e2d9ad42b65428d049cc139d8a1ee"
+      "sha256": "63ea49cf8c7e675a0468ffa7c1e68aa0010509369203134e888214e2fe7448d3"
     },
     {
       "path": "backend/src/shared/support-http.mjs",
