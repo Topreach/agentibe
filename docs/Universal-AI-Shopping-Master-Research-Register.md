@@ -1,7 +1,18 @@
 # Universal AI Shopping Platform — Living Master Research Register
 
-Version: 0.57 · Updated: 13 December 2026 (Asia/Bahrain)
+Version: 0.58 · Updated: 13 December 2026 (Asia/Bahrain)
 
+
+
+
+## Separate Buyer Bot and Seller Bot iPhone projects - version 0.58
+
+STG-064 | 13 December 2026. REV-058.
+SRC-139: User clarifies the iPhone applications must be separate like Android: Buyer Bot and Seller Bot.
+DEC-067: Supersede the combined Expo preview from REV-057. Keep two independent Expo project definitions with fixed roles, separate names, icons, slugs, schemes, preview bundle identifiers, entry points and servers. Reuse shared implementation code without exposing a role switch. Native Capacitor Buyer/Seller projects retain their distinct production identities.
+REV-058: Remove the combined root Expo entry/config and tabs; block navigation into the opposite role. Buyer runs on 8087, Seller on 8088. Local Expo CLI mode avoids requiring the laptop's account on the iPhone without changing its stored credentials.
+FIND-058: Four policy/identity tests pass; both projects pass dependency compatibility checks and independent iOS JavaScript export. Both running manifests report correct role-specific identity without a developer-account requirement. npm audit reports zero known vulnerabilities. Physical-device and signed native release validation remain separate.
+Evidence and setup: [separate iPhone projects](../expo-preview/README.md). Expo Go continues to host previews; it does not install two standalone signed apps or provide separate OS storage containers.
 
 
 ## iPhone preview and Chrome/Firefox companions - version 0.57

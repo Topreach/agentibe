@@ -1,46 +1,55 @@
-﻿# iPhone Expo Go preview
+﻿# Separate iPhone Expo Go projects
 
-This is a separate test harness for Agentibe Buyer Bot and Agentibe Seller Bot. The existing production/native projects remain Capacitor projects in `mobile/`; Expo Go cannot execute their native plugins.
+Agentibe Buyer Bot and Agentibe Seller Bot are independent Expo projects, matching the separate Android/native iOS application names. There is no combined app or role-switching screen.
+
+| Project | Name | Local port | Preview native identifier |
+|---|---|---|---|
+| `buyer/` | Agentibe Buyer Bot | 8087 | `com.agentibe.buyer.preview` |
+| `seller/` | Agentibe Seller Bot | 8088 | `com.agentibe.seller.preview` |
+
+Each has its own configuration, entry point, icon, slug, URL scheme and Metro server. Shared interface code lives in `App.js`; a fixed role in each project configuration determines its workspace. The app blocks links into the other role and asks the user to open that other app separately. Shared code does not create a shared role-switching experience.
 
 ## Start on Windows, macOS or Linux
+
+Install dependencies once:
 
 ```sh
 cd expo-preview
 npm ci
+```
+
+Start Buyer Bot:
+
+```sh
 npm run buyer
 ```
 
-Or start with Seller selected:
+In a second terminal in the same directory, start Seller Bot:
 
 ```sh
 npm run seller
 ```
 
-Install Expo Go for SDK 58 on the iPhone. Keep it on the laptop's Wi-Fi and scan the terminal QR using the iPhone Camera app. The preview has Buyer/Seller tabs, Back, Home, Reload and Test info. Stop Metro with Ctrl+C.
+Install Expo Go for SDK 58 on the iPhone. Keep it on the laptop's Wi-Fi and scan each project's terminal QR with the iPhone Camera app. Each QR opens its respective app. Stop each Metro server with Ctrl+C.
 
-If another Metro instance is running, stop it or use `npm run buyer -- --port 8087`. The scripts use a Node launcher, so no operating-system-specific environment-variable syntax is required.
+The launcher uses local/offline Expo CLI mode by default, so it does not require changing or sharing the laptop's Expo account login. The hosted Agentibe application still needs internet access. `npm run buyer -- --port 8090` can override the default port. Role is determined by the project, not an environment switch. The two projects can run simultaneously.
 
-The backend defaults to `https://agentibe.com`. A developer can set `EXPO_PUBLIC_AGENTIBE_ORIGIN` to an authorised HTTPS staging origin before starting Metro. This is a public URL, never an OpenAI key or credential. `.env` files are excluded from Git. Loopback on the laptop is not the iPhone's loopback.
+The backend defaults to `https://agentibe.com`. A developer can set `EXPO_PUBLIC_AGENTIBE_ORIGIN` to an authorised HTTPS staging origin before starting Metro. This is a public URL, never an OpenAI key or credential. `.env` files are excluded from Git. Laptop localhost is not the iPhone's localhost.
 
-## What this validates
+## Preview and real app boundaries
 
-- The current hosted mobile web interface, layout, keyboard, forms, navigation and email sign-in.
-- Both role workspaces, using the same backend as the website.
-- Supplier links open outside the preview after confirmation. Unsupported URL schemes and admin navigation are blocked by the preview navigation policy.
-- Safe-area layout, recoverable load errors and role-specific starting screens.
+Expo Go hosts each test project inside Expo Go. It does not install two signed home-screen applications or provide independent OS credential containers. The real native apps already live separately in `mobile/buyer` and `mobile/seller`, with production identifiers `com.agentibe.buyer` and `com.agentibe.seller`; the Expo preview identifiers use `.preview` to avoid confusing them with production builds.
 
-It requires internet access and does not provide offline catalogue/search. It does not install two independent native apps; the two roles are selectable in one Expo preview project.
+This previews the hosted role-specific mobile interface, keyboard, forms, email sign-in and navigation. Native push/APNs, the native camera bridge, production Google OAuth/session handoff, deep links, native permissions, signing and App Store distribution require tests of the real native iOS applications. Use email sign-in in the Expo preview. Opening Google login in Safari does not automatically transfer a Safari session into the WebView.
 
-## Separate native release tests
+API authentication remains server-side and role-scoped. The navigation policy is not a replacement for server authorisation. No credentials or account databases are bundled. There is no offline catalogue/search.
 
-Expo Go is not a substitute for running the signed Capacitor iOS apps on an iPhone. Native push/APNs, native camera bridge, production Google OAuth/session handoff, deep links, native permissions, App Store signing and store distribution require the actual iOS build. Use email sign-in for this preview. Opening Google login in Safari does not automatically transfer a Safari session into this WebView.
+## Verification
 
-The navigation policy is not server authorisation; private admin routes still require server-side admin credentials. No API keys or account databases are bundled. The test harness loads the hosted web application rather than declaring it a standalone production native release.
+`npm test` verifies role identities, distinct config/entry/icon files, removal of the combined entry, native-name alignment, HTTPS origins and cross-role navigation blocking. `npm run check` verifies dependency compatibility in both projects. `npm run export:ios` compiles two independent iOS JavaScript exports into `dist-ios/buyer` and `dist-ios/seller`; it does not build/sign IPAs.
 
-## Developer verification
+Both live local manifest endpoints were checked for correct names, roles and slugs with no Expo-account requirement. Physical iPhone appearance, keyboard, permissions and login still need device confirmation.
 
-`npm test` validates role/origin/navigation rules. `npm run check` verifies Expo-compatible dependencies. `npm run export:ios` compiles the real iOS JavaScript bundle; it does not build/sign an IPA or validate a physical iPhone.
+SDK 58 dependencies are pinned by `package-lock.json`. A scoped `@expo/fingerprint` override uses patched minimatch 11.0.13; audit reports zero known vulnerabilities during this stage.
 
-SDK 58 dependencies are pinned by `package-lock.json`. A scoped `@expo/fingerprint` override uses patched minimatch 11.0.13. Fingerprint generation and iOS bundle export are checked after that override; audit reported zero known vulnerabilities during this stage.
-
-Sources checked 13 December 2026: [Expo Go limitations](https://docs.expo.dev/faq/), [WebView included in Expo Go](https://docs.expo.dev/versions/latest/sdk/webview/), [current Expo Go SDK](https://expo.dev/go).
+Sources checked 13 December 2026: [Expo Go limitations](https://docs.expo.dev/faq/), [Expo monorepos](https://docs.expo.dev/guides/monorepos/), [app identity/configuration](https://docs.expo.dev/workflow/configuration/), [WebView in Expo Go](https://docs.expo.dev/versions/latest/sdk/webview/).

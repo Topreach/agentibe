@@ -8,4 +8,4 @@ No provider keys, signing secrets, account databases or remote web code belong i
 
 Android icon/accessibility/signing setup: [release configuration](../docs/android-release-configuration.md). Production upload keys and store approval are not supplied by the engineering test builds.
 
-For an iPhone interface preview through Expo Go, use the separate [Expo test project](../expo-preview/README.md). It does not replace or execute these Capacitor native projects.
+For separate Buyer Bot and Seller Bot iPhone interface previews through Expo Go, use the [two Expo test projects](../expo-preview/README.md). They do not replace or execute these separate Capacitor native projects.

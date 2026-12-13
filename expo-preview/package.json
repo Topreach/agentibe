@@ -2,14 +2,13 @@
   "name": "agentibe-expo-preview",
   "version": "0.1.0",
   "private": true,
-  "main": "index.js",
   "scripts": {
-    "start": "expo start --go",
+    "start": "node scripts/start.cjs buyer",
     "buyer": "node scripts/start.cjs buyer",
     "seller": "node scripts/start.cjs seller",
     "test": "node --test test/*.test.cjs",
-    "check": "expo install --check",
-    "export:ios": "expo export --platform ios --output-dir dist-ios"
+    "check": "node scripts/check.cjs",
+    "export:ios": "node scripts/export-ios.cjs"
   },
   "dependencies": {
     "expo": "~58.1.3",
@@ -27,5 +26,9 @@
     "@expo/fingerprint": {
       "minimatch": "11.0.13"
     }
-  }
+  },
+  "workspaces": [
+    "buyer",
+    "seller"
+  ]
 }
