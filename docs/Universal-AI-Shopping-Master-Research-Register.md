@@ -1,8 +1,18 @@
 # Universal AI Shopping Platform — Living Master Research Register
 
-Version: 0.58 · Updated: 13 December 2026 (Asia/Bahrain)
+Version: 0.59 · Updated: 13 December 2026 (Asia/Bahrain)
 
 
+
+
+
+## Expo Go account matching correction - version 0.59
+
+STG-065 | 13 December 2026. REV-059.
+SRC-140: User reports QR opens Expo Go but produces an error after the separate-app adjustment. Both development-server logs explicitly report signed-in Expo Go versus signed-out Expo CLI identity mismatch.
+DEC-068: Supersede REV-058's offline CLI workaround. Preserve normal Expo authentication and require matching Expo Go/CLI accounts. Do not force anonymous/offline manifests or change stored credentials.
+REV-059: Remove forced EXPO_OFFLINE from the launcher and --offline from both workspace start commands. Restart independent Buyer/Seller servers on 8087/8088 using the existing CLI login.
+FIND-059: Both LAN manifest endpoints return HTTP 200, correct role and the matching phone/CLI username. Four role/navigation tests pass. The absence of a username in a manifest was not proof that Expo Go would accept it; the earlier no-account claim is corrected. Physical iPhone retry remains user-verified.
 
 
 ## Separate Buyer Bot and Seller Bot iPhone projects - version 0.58

@@ -4,7 +4,7 @@
   "private": true,
   "main": "index.js",
   "scripts": {
-    "start": "expo start --go --offline --port 8087",
+    "start": "expo start --go --port 8087",
     "export:ios": "expo export --platform ios --output-dir ../dist-ios/buyer"
   },
   "dependencies": {
