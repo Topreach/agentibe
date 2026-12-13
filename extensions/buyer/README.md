@@ -1,3 +1,3 @@
-# Agentibe Buyer Bot extension
-
-Load this folder with Chrome/Edge Developer mode → Load unpacked. Set the Agentibe website origin in the popup. Buyer requests open in your hosted Buyer Bot; nothing is searched until you submit there.
+﻿Agentibe Buyer Bot for Chrome/Edge. Default website: https://agentibe.com.
+Build Chrome and Firefox packages with npm run extensions:build from the repository root.
+See ../../docs/browser-extensions-chrome-firefox-2026-12-13.md for setup and test boundaries.

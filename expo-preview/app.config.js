@@ -1,0 +1,2 @@
+const {originOf}=require('./policy.cjs');
+module.exports={expo:{name:'Agentibe Preview',slug:'agentibe-preview',version:'0.1.0',orientation:'portrait',userInterfaceStyle:'light',scheme:'agentibe-preview',ios:{supportsTablet:true},extra:{agentibeOrigin:originOf(process.env.EXPO_PUBLIC_AGENTIBE_ORIGIN||'https://agentibe.com'),agentibeRole:process.env.EXPO_PUBLIC_AGENTIBE_ROLE==='seller'?'seller':'buyer'}}};

@@ -1,0 +1,31 @@
+{
+  "name": "agentibe-expo-preview",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start --go",
+    "buyer": "node scripts/start.cjs buyer",
+    "seller": "node scripts/start.cjs seller",
+    "test": "node --test test/*.test.cjs",
+    "check": "expo install --check",
+    "export:ios": "expo export --platform ios --output-dir dist-ios"
+  },
+  "dependencies": {
+    "expo": "~58.1.3",
+    "expo-constants": "~58.0.16",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-webview": "14.0.1"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "11.0.13"
+    }
+  }
+}

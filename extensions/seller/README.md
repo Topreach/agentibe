@@ -1,3 +1,4 @@
-# Agentibe Seller Bot extension
-
-Load this folder with Chrome/Edge Developer mode → Load unpacked. Set the Agentibe website origin in the popup. Sign in to /supplier/devices, create a five-minute one-use code and paste it in the popup. Alerts use a scoped revocable token, not your password. Polls about every minute while the browser runs; OS/browser notification controls apply. No catalogue, payment or buyer-chat access is granted.
+﻿Agentibe Seller Bot for Chrome/Edge. Default website: https://agentibe.com.
+Pair read-only alerts using a one-time code from /supplier/devices.
+Build both browser families with npm run extensions:build.
+See ../../docs/browser-extensions-chrome-firefox-2026-12-13.md for setup and release checks.

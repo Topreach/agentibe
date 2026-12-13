@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Agentibe Buyer Bot",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Start buyer requests and continue in your separate Agentibe Buyer Bot.",
   "icons": {
     "16": "icons/icon16.png",

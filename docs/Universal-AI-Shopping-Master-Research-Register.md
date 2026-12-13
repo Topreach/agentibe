@@ -1,6 +1,17 @@
 # Universal AI Shopping Platform — Living Master Research Register
 
-Version: 0.56 · Updated: 13 December 2026 (Asia/Bahrain)
+Version: 0.57 · Updated: 13 December 2026 (Asia/Bahrain)
+
+
+
+## iPhone preview and Chrome/Firefox companions - version 0.57
+
+STG-063 | 13 December 2026. REV-057.
+SRC-138: User requests Expo Go iPhone testing plus Chrome and Firefox applications, and confirms a physical iPhone can use Expo Go.
+DEC-066: Preserve existing Capacitor native projects. Add an isolated Expo SDK 58 WebView test harness for hosted Buyer/Seller interfaces; do not claim Expo Go runs the existing native plugins or produces a signed App Store app.
+REV-057: Add browser-specific Buyer/Seller extension packages and PostgreSQL-backed seller device pairing/alerts. Firefox installation origins and stable add-on IDs are separate. Tokens remain read-only, revocable, hashed in server storage and scoped to their supplier. Fix stale-response disconnect races and default extensions to the production origin.
+FIND-057: Expo iOS JavaScript export, dependency compatibility and two policy tests pass; audit reports zero known vulnerabilities. Both Firefox packages lint clean and install in temporary Firefox profiles. Actual Chrome popup/handoff checks pass. Application regression: 644 pass, four existing PHP skips; targeted PostgreSQL suites: 19 pass. Physical iPhone, native permissions/push/sign-in and store signing/publication remain separate validation gates.
+Evidence and setup: [Expo preview](../expo-preview/README.md), [browser extensions](browser-extensions-chrome-firefox-2026-12-13.md). No production deployment, store submission, live seller message or payment was performed.
 
 
 ## Seller connections and buyer search review - version 0.56

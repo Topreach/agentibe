@@ -2,6 +2,7 @@ import {requireSharedSchema} from './schema.mjs';
 // An explicit allowlist of disposable authentication state. Business records,
 // financial ledgers, webhook deduplication and command journals are never pruned.
 const targets=[
+ ['extensionAuthorization','agentibe_shared_documents',"domain IN('extension_pair','extension_pair_current','extension_device','extension_device_lookup') AND CASE WHEN jsonb_typeof(data->'expiresAt')='number' THEN (data->>'expiresAt')::numeric ELSE NULL END < extract(epoch FROM clock_timestamp()-interval '1 day')*1000"],
  ['sessions','agentibe_sessions',"expires_at<clock_timestamp()-interval '1 day'"],
  ['rateLimits','agentibe_auth_limits','until_at<clock_timestamp()'],
  ['passwordResets','agentibe_password_resets',"expires_at<clock_timestamp()-interval '1 day'"],

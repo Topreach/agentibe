@@ -20,3 +20,6 @@ account-store*.json
 *.pfx
 .DS_Store
 Thumbs.db
+
+# Generated browser-specific unpacked builds
+/extensions/dist/

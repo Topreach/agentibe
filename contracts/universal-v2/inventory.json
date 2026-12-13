@@ -219,7 +219,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "a831c0349f06f271f1bb8deaa5aaa45438888b505ba9cd6aee89a576f0a80701"
+      "sha256": "92e571b02878955ba8ba220a90438c3156da70a76f9a22303de640699b84f53c"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -311,7 +311,7 @@
     },
     {
       "path": "backend/src/shared/services.mjs",
-      "sha256": "d935fc9b5016baedc1652a583509a278de875dc92be5a5c2fbcb716e643e6e70"
+      "sha256": "5e5be43e4eb0337622be8d2cce3fda7e946407c058ec8d28da2c375a4cfbfa61"
     },
     {
       "path": "backend/integration/run-shared.mjs",
@@ -379,7 +379,7 @@
     },
     {
       "path": "backend/src/shared/retention.mjs",
-      "sha256": "4b0cf4ab6026e6f6a438506e44884abb49452324007c2bfe927d90c1f07cbe9e"
+      "sha256": "f4228b17876c73e5e79e47c6b5e633d6b03113858a4a634664844a2b3ba28e6f"
     },
     {
       "path": "backend/src/commission-management.mjs",
@@ -600,6 +600,14 @@
     {
       "path": "public/company-social.css",
       "sha256": "a79a900695f577e2a109394a80cb4cce110948fa06fbd261b5f9c6f82995f188"
+    },
+    {
+      "path": "backend/src/extension-origin.mjs",
+      "sha256": "9eb1c3d5adcd4c93d6100fca0b6c017fe9c5250434ea04772fe0f19cecb0555e"
+    },
+    {
+      "path": "backend/src/shared/extension-devices.mjs",
+      "sha256": "89a8928f922fd02f0d99e23afb3e7fa202268da35ab05d895736c7c1939fa619"
     }
   ],
   "runtime_mutations": false,
