@@ -33,7 +33,9 @@ test("verified account conversion preserves passwords, registration and history,
     const password = "migration-fixture-only-password-long-enough",
       email = randomUUID() + "@example.com";
     const buyer = await buyers.enter("signup", { email, password });
-    buyers.recordSearch({ searchPhrase: "office chair" }, buyer.user, null);
+    buyers.db
+      .prepare("INSERT INTO buyer_history VALUES(?,?,?,?)")
+      .run("legacy-history-1", buyer.user.id, JSON.stringify({ searchPhrase: "office chair" }), 1700000000000);
     await new BuyerRecommendations({auth:buyers}).save(buyer.user.id,{enabled:true,confirm:true,expectedRevision:0,frequency:'daily',time:'09:00',timezone:'UTC',favouritesOnly:false,interests:[{query:'office chairs',category:'goods',scope:'local',buyerCountry:'BH',searchArea:'Manama'}]});
     await new BuyerFavourites(buyers).save(buyer.user.id,{supplierId:"migration-supplier",name:"Migration supplier",website:"https://supplier.example",nickname:"Saved shop"});
     const guest = randomBytes(32).toString("hex");

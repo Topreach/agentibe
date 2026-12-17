@@ -514,23 +514,39 @@ export class SharedAuth {
       )
     ).rowCount;
   }
+  // Search request content is not persisted: history lives on the buyer
+  // device. Guests keep only an opaque one-search marker.
   async recordSearch(request, user, guestToken) {
     if (this.role !== "buyer") throw fail("Buyer account required.", 403);
-    const json = safeJson(request);
     if (user) {
       if (!(await this.user(user.id))) throw denied();
-      await this.store.pool.query(
-        "INSERT INTO agentibe_buyer_history(id,user_id,request) VALUES($1,$2,$3::jsonb)",
-        [randomBytes(16).toString("hex"), user.id, json],
-      );
       return;
     }
     if (!tokenValid(guestToken)) throw fail("A guest session is required.");
     const { rowCount } = await this.store.pool.query(
-      "INSERT INTO agentibe_buyer_guests(token_hash,request) VALUES($1,$2::jsonb) ON CONFLICT DO NOTHING",
-      [digest(guestToken), json],
+      "INSERT INTO agentibe_buyer_guests(token_hash,request) VALUES($1,'{}'::jsonb) ON CONFLICT DO NOTHING",
+      [digest(guestToken)],
     );
     if (!rowCount) throw fail("Sign in to continue searching.", 401);
+  }
+  async clearSearchData({ userId, guest }) {
+    const removed = userId
+      ? (
+          await this.store.pool.query(
+            "DELETE FROM agentibe_buyer_history WHERE user_id=$1",
+            [userId],
+          )
+        ).rowCount
+      : 0;
+    const scrubbed = tokenValid(guest)
+      ? (
+          await this.store.pool.query(
+            "UPDATE agentibe_buyer_guests SET request='{}'::jsonb WHERE token_hash=$1",
+            [digest(guest)],
+          )
+        ).rowCount
+      : 0;
+    return { history: removed, guestContent: scrubbed };
   }
   async claimGuest(token, userId) {
     if (this.role !== "buyer" || !tokenValid(token)) return;
@@ -540,7 +556,7 @@ export class SharedAuth {
         "UPDATE agentibe_buyer_guests SET claimed=true WHERE token_hash=$1 AND claimed=false RETURNING request,created_at",
         [digest(token)],
       );
-      if (rows.length)
+      if (rows.length && rows[0].request?.searchPhrase)
         await client.query(
           "INSERT INTO agentibe_buyer_history(id,user_id,request,created_at) VALUES($1,$2,$3::jsonb,$4)",
           [

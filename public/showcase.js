@@ -126,7 +126,7 @@ function demoIsSupplier(){return tryMode==='supplier'||tabs.find(tab=>tab.getAtt
 function updateDemoNextStep(){
  const area=document.querySelector('.demo-next-step');if(!area)return;const supplier=demoIsSupplier(),primary=area.querySelector('[data-demo-continue]'),account=area.querySelector('[data-demo-account]');
  area.querySelector('h3').textContent=supplier?'Bring your business to Agentibe.':'Ready to make your own request?';
- area.querySelector('p').textContent=supplier?'Start with your company and website. Review the connection and commission terms in your supplier journey.':'Open Buyer Bot with this brief ready to review. You choose when to send it. Create an account to continue searching and keep your search history.';
+ area.querySelector('p').textContent=supplier?'Start with your company and website. Review the connection and commission terms in your supplier journey.':'Open Buyer Bot with this brief ready to review. You choose when to send it. Create an account to continue searching — your search history stays on your device.';
  primary.href=supplier?'/supply':'/buy';primary.textContent=supplier?'Connect Your Business ↗':'Start a Buying Request ↗';account.href=supplier?'/supplier/login':'/buyer/login?mode=signup';account.textContent=supplier?'Supplier sign in ↗':'Create a buyer account ↗';
 }
 document.querySelectorAll('[data-demo-continue],[data-demo-account]').forEach(link=>link.addEventListener('click',event=>{

@@ -30,7 +30,10 @@ export class BuyerAuth{
  }
 
  guestUsed(token){return /^[a-f0-9]{64}$/.test(token||'')&&!!this.db.prepare('SELECT token_hash FROM buyer_guest_searches WHERE token_hash=?').get(hash(token));}
- recordSearch(request,user,guestToken){const value=JSON.stringify(request);if(user){this.db.prepare('INSERT INTO buyer_history VALUES(?,?,?,?)').run(randomBytes(16).toString('hex'),user.id,value,this.clock());return;}if(!/^[a-f0-9]{64}$/.test(guestToken||''))throw error('A guest session is required.');try{this.db.prepare('INSERT INTO buyer_guest_searches VALUES(?,?,?)').run(hash(guestToken),value,this.clock());}catch{throw error('Sign in to continue searching.',401);}}
+ // Search request content is not persisted: history lives on the buyer device.
+ // Guests keep only an opaque one-search marker; signed-in buyers keep nothing.
+ recordSearch(request,user,guestToken){if(user)return;if(!/^[a-f0-9]{64}$/.test(guestToken||''))throw error('A guest session is required.');try{this.db.prepare('INSERT INTO buyer_guest_searches VALUES(?,?,?)').run(hash(guestToken),'{}',this.clock());}catch{throw error('Sign in to continue searching.',401);}}
+ clearSearchData({userId,guest}){const removed=userId?this.db.prepare('DELETE FROM buyer_history WHERE user_id=?').run(userId).changes:0;const scrubbed=/^[a-f0-9]{64}$/.test(guest||'')?this.db.prepare('UPDATE buyer_guest_searches SET request=? WHERE token_hash=?').run('{}',hash(guest)).changes:0;return {history:removed,guestContent:scrubbed};}
  claimGuest(token,userId){if(!/^[a-f0-9]{64}$/.test(token||''))return;const row=this.db.prepare('SELECT * FROM buyer_guest_searches WHERE token_hash=?').get(hash(token));if(!row||row.request==='{}')return;this.db.exec('BEGIN IMMEDIATE');try{this.db.prepare('INSERT INTO buyer_history VALUES(?,?,?,?)').run(randomBytes(16).toString('hex'),userId,row.request,row.created_at);this.db.prepare('UPDATE buyer_guest_searches SET request=? WHERE token_hash=?').run('{}',hash(token));this.db.exec('COMMIT');}catch(e){this.db.exec('ROLLBACK');throw e;}}
  history(userId){return this.db.prepare('SELECT id,request,created_at FROM buyer_history WHERE user_id=? ORDER BY created_at DESC LIMIT 30').all(userId).map(row=>({id:row.id,request:JSON.parse(row.request),createdAt:row.created_at})).filter(row=>row.request.searchPhrase);}
 }

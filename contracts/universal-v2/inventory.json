@@ -203,7 +203,7 @@
     },
     {
       "path": "backend/src/shared/auth.mjs",
-      "sha256": "510f5f9ec74c5b06526d1662ed258a20dbf6ae2d3e2158da75661544754cfd9d"
+      "sha256": "15229de336a43ca4c30190963e9838789696a70b36ad4f17171a4cd48ecf26fb"
     },
     {
       "path": "backend/src/shared/auth-import.mjs",
@@ -215,7 +215,7 @@
     },
     {
       "path": "backend/src/role-access.mjs",
-      "sha256": "2078488bc652fee5fbf400acab006abd485fd03d5af21a6317ca9b392746e49f"
+      "sha256": "cb9dae3999916a0c3d7638420a6b5d8750267d9acbcc76e36c016d13a8157040"
     },
     {
       "path": "backend/src/admin-http.mjs",
@@ -223,7 +223,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "fa4415b86b2975e54cbb01c723b8c144473796bbb00f3ab6a5f451bcfe8bddf4"
+      "sha256": "aa8232d5fdcf0dcfaf04b19e3e342b46899ecc9ad475c0831be71b8fd2b0227f"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -275,7 +275,7 @@
     },
     {
       "path": "backend/src/shared/commerce.mjs",
-      "sha256": "cd04e158814809a6734b3610d5a9126353924f720f4ae086fd33eeb387ab5c55"
+      "sha256": "87e723b16ebb070464e641035f4855f2b1ab6cd7ce309f45b9c76385fedcec22"
     },
     {
       "path": "backend/src/shared/quotations.mjs",
@@ -283,7 +283,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "57c13bdbfcb67c08761b0c8be0d8e3c9664f1c27173a13affdec7a05516ec402"
+      "sha256": "f5ec84a12fc099ceb7d4d98add134dcbe412cef02c55ad21c9d43c2c62662783"
     },
     {
       "path": "public/buyer-chat.js",
@@ -367,7 +367,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "ca2e47362540beefd60a630c4ed1894bc93fdce14ec6de590a0da5d7d5cd558f"
+      "sha256": "7bdfc718ea96c44a068d7c7d106a894c377425a18d93e6b7a2317fcc1d7c27ef"
     },
     {
       "path": "public/admin-auth-ui.js",
@@ -415,7 +415,7 @@
     },
     {
       "path": "public/showcase.js",
-      "sha256": "342621fbd3cbc83ba57ba4ab77d807857e389ea02e27d7d8ad5ca3d9d7e1a68d"
+      "sha256": "a51dcc3041600b444ccc2f1ba70aecf92687e2fa967fae57b2dfbfd1ef36332e"
     },
     {
       "path": "public/showcase.css",
@@ -427,7 +427,7 @@
     },
     {
       "path": "public/role-workspace.js",
-      "sha256": "008dad2cec2358d66bb0b7e270592bdcebd916f0a960b5ab37f7b9ed4079f8ad"
+      "sha256": "d0d98d50782302317a8e7e204701024cc754683134bf5c1b67bd8df37c96926d"
     },
     {
       "path": "backend/src/interests.mjs",

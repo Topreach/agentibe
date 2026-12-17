@@ -119,6 +119,9 @@ if(options.signal?.aborted)throw fail('Supplier search cancelled.');
     return {...saved,offerHash:tokenHash};
   }
   async offer(value,owner){if(!token(value))throw fail('Offer not found.',404);return this.lookupHash(hash(value),owner);}
+  // Buyer-controlled purge: live offer snapshots only — the focus table cascades
+  // by key, and referrals/orders keep their own frozen evidence and stay untouched.
+  async clearOwnerSearchData(owner){if(!token(owner))return {offers:0};const result=await this.store.pool.query('DELETE FROM agentibe_search_offers WHERE owner=$1',[owner]);return {offers:result.rowCount};}
   async questionContext(saved){
     const row=await this.registry.row(saved.rowId);if(!row||row.generation!==saved.generation)throw fail('Supplier connection changed.',409);
     const driver=await this.registry.driver(row);if(!driver)throw fail('Supplier connection is no longer available.',409);

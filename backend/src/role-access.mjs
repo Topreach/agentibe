@@ -7,8 +7,8 @@ export const buyerStore=()=>defaultBuyers||(defaultBuyers=new BuyerAuth({file:pr
 export const cookieValue=(request,name)=>String(request.headers?.cookie||'').split(';').map(p=>p.trim()).find(p=>p.startsWith(name+'='))?.slice(name.length+1)||null;
 export const roleCookie=(name,value,request,maxAge=28800,sameSite='Strict')=>name+'='+value+'; HttpOnly; SameSite='+sameSite+'; Path=/; Max-Age='+maxAge+(secureRequest(request)?'; Secure':'');
 export async function buyerContext(request,store=buyerStore()){return {user:await store.session(cookieValue(request,'agentibe_buyer_session')),guest:cookieValue(request,'agentibe_buyer_guest')};}
-export async function recordBuyerSearch(request,input,store=buyerStore()){const{user,guest}=await buyerContext(request,store);if(!user&&await store.guestUsed(guest))throw Object.assign(Error('Sign in to continue searching and keep your history.'),{status:401,loginRequired:true});const token=guest||randomBytes(32).toString('hex');await store.recordSearch(input,user,token);return {requiresLoginNext:!user,headers:user?{}:{'Set-Cookie':roleCookie('agentibe_buyer_guest',token,request,2592000)}};}
-export async function handleRoleAccess(request,response,{json,body,supplierAuth,draftTokenFor,draftReader,buyers,googleService=google,clientAddress=requestClientAddress}={}){
+export async function recordBuyerSearch(request,input,store=buyerStore()){const{user,guest}=await buyerContext(request,store);if(!user&&await store.guestUsed(guest))throw Object.assign(Error('Sign in to continue searching.'),{status:401,loginRequired:true});const token=guest||randomBytes(32).toString('hex');await store.recordSearch(input,user,token);return {requiresLoginNext:!user,headers:user?{}:{'Set-Cookie':roleCookie('agentibe_buyer_guest',token,request,2592000)}};}
+export async function handleRoleAccess(request,response,{json,body,supplierAuth,draftTokenFor,draftReader,buyers,googleService=google,clientAddress=requestClientAddress,purgeSearchData}={}){
  const url=new URL(request.url,'http://local'),path=url.pathname;const isBuyer=['/api/buyer-session','/api/buyer-signup','/api/buyer-login','/api/buyer-logout','/api/buyer-history'].includes(path);const isGoogle=path.startsWith('/api/auth/google/');if(!isBuyer&&!isGoogle&&path!=='/api/auth/config')return false;
  const redirect=(target,cookies=[])=>{response.writeHead(303,{'Cache-Control':'no-store','Location':target,...(cookies.length?{'Set-Cookie':cookies}:{})});response.end();};
  if(path==='/api/auth/config'){if(request.method!=='GET'){json(response,405,{error:'Use GET'});return true;}try{const c=await googleService.config();json(response,200,{googleAvailable:c.configured,emailLoginAvailable:true});}catch{json(response,503,{error:'Sign-in configuration is temporarily unavailable. Please retry.',googleAvailable:false,emailLoginAvailable:true});}return true;}
@@ -16,6 +16,13 @@ export async function handleRoleAccess(request,response,{json,body,supplierAuth,
  const store=buyers||buyerStore();const{user,guest}=await buyerContext(request,store);
  if(path==='/api/buyer-session'&&request.method==='GET'){json(response,200,{user:store.publicUser(user),guestUsed:await store.guestUsed(guest)});return true;}
  if(path==='/api/buyer-history'&&request.method==='GET'){if(!user){json(response,401,{error:'Buyer sign-in required'});return true;}json(response,200,{history:await store.history(user.id)});return true;}
+ if(path==='/api/buyer-history'&&request.method==='POST'){
+  if(request.headers?.['sec-fetch-site']==='cross-site'||(request.headers?.origin&&request.headers.origin!==requestOrigin(request))){json(response,403,{error:'Same-origin request required'});return true;}
+  if(!request.headers?.['content-type']?.startsWith('application/json')){json(response,415,{error:'JSON content type required'});return true;}
+  try{const input=await body(request);if(input?.action!=='clear')throw Error('Choose a supported history action.');
+   await store.clearSearchData({userId:user?.id,guest});
+   const extra=typeof purgeSearchData==='function'?await purgeSearchData(request):{};
+   json(response,200,{cleared:true},extra.cookie?{'Set-Cookie':extra.cookie}:{});}catch(error){const unavailable=isStorageFailure(error);json(response,unavailable?503:400,{error:unavailable?'Your search data could not be cleared right now. Please retry.':error.message});}return true;}
  if(!['/api/buyer-signup','/api/buyer-login','/api/buyer-logout'].includes(path)||request.method!=='POST'){json(response,405,{error:'Use the supported account method'});return true;}
  if(request.headers?.['sec-fetch-site']==='cross-site'||(request.headers?.origin&&request.headers.origin!==requestOrigin(request))){json(response,403,{error:'Same-origin request required'});return true;}
  if(!request.headers?.['content-type']?.startsWith('application/json')){json(response,415,{error:'JSON content type required'});return true;}
