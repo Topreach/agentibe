@@ -37,7 +37,7 @@ test('rate limiting and unconfigured credentials record honest categories',async
   const summary=await f.services.aiTelemetry.summary();assert.equal(summary.totals['brief:rate_limited'],1);
  }finally{await f.close();}
  const bad=ai();bad.options.keyProvider=async()=>{throw Object.assign(Error('Buyer AI is not configured for the shared service. Configure its existing OpenAI credential.'),{status:503});};const g=await server(b,bad);try{
-  assert.equal((await g.call('/api/buyer-brief',{text:'chairs'})).status,503);
+  const unavailable=await g.call('/api/buyer-brief',{text:'chairs'});assert.equal(unavailable.status,503);assert.equal(unavailable.body.aiUnavailable,true,'disclosed degraded mode marks AI outages for client fallback');
   const summary=await g.services.aiTelemetry.summary();assert.equal(summary.totals['brief:ai_unavailable'],1);
  }finally{await g.close();}
 });

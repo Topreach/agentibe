@@ -161,10 +161,17 @@ register conventions.
 |---|---|---|---|
 | P-01 | Adopted (implemented) | `.github/workflows/shared-runtime.yml` provisions a Postgres service and runs `npm run test:shared`; the loopback/port/privilege gates in `backend/integration/run-shared.mjs` were left unchanged. Remote execution is not observable from the development machine — recorded as defined, pending first hosted run | 2026-12-17 |
 | P-02 | Adopted (implemented) | `attribution.php` added to the plugin (v0.3.0): `__Host-agentibe_ref` capture inside the accepted window only, `woocommerce_checkout_order_created` metadata attach with conflict preservation, signed `referral.captured`/`sale.paid`/`sale.refunded` events via `Lifecycle::http` (HMAC over `timestamp.body`, ≤64 KB, 3 bounded inline attempts, ≤50-entry queue, 8-attempt backoff, permanent-failure state). `order.fulfilled` is deliberately not emitted — WooCommerce 'completed' is a claim, not verified evidence. Admin consent plus provisioned ID/secret required; the secret is never re-rendered. The PHP harness gained fixture doubles covering capture, conflict, signed transport, retry and contract-field limits; PHP executes in CI (PHP 8.4) per the documented local-skip model — not recorded as a local pass | 2026-12-17 |
-| P-03 | Pending | — | — |
+| P-03 | Adopted (recorded) | Owner decision: search-offer snapshots are **evidence** and are retained. Table growth is an operations/planning item (partitioning when volume demands), not a pruning target. Ledgers, orders and journals remain permanently untouchable; no code change required or made | 2026-12-17 |
 | P-04 | Adopted (implemented) | Nested copy verified to hold nothing unique (no `.git`, empty `work/`, stale 2026-11-09 snapshot, no deliverables, nothing referencing it); relocated to `C:\Users\DELL\archived-2026-12-17-nested-Agentify-VSCode` outside the active tree. Reversible | 2026-12-17 |
 | P-05 | Adopted (implemented) | `backend/src/ai-telemetry.mjs` + `backend/src/shared/ai-telemetry.mjs`: bounded category counts only (`ai_unavailable`, `storage_unavailable`, `contract_rejected`, `refusal`, `success`); no buyer text, no free-form keys. Wired at the real call sites in `scripts/dev-server.mjs` (conversation + offer-answer, scoped per path) and `SharedBuyerAssistant`; shared store uses `SharedPostgres.put` JSONB upsert — no schema change. Unit and shared integration tests added; full regression 648 pass / 0 fail / 4 pre-existing PHP skips | 2026-12-17 |
-| P-06 | Pending | — | — |
+| P-06 | Adopted (implemented) | Owner decision: **disclosed degraded mode**. All four buyer AI surfaces now return `aiUnavailable:true` with 503 when the outcome classifies as `ai_unavailable` (credential absent or AI transport failure) — typed, never string-matched. `api()` propagates the flag; `app.js` and `buyer-chat.js` then disclose the outage and open the existing manual brief form (`state.manual` path — full review/consent flow unchanged, nothing re-sent to AI). Shared runtime asserts the flag in `shared-ai-telemetry.test.mjs`. Refusals and contract rejections are deliberately **not** flagged — the AI responded; they are not outages | 2026-12-17 |
+
+Revision 2.1 (17 December 2026): P-03 and P-06 resolved by owner decision.
+P-03: snapshots classified as evidence — retained; partitioning is a future
+operations decision, not a pruning trigger. P-06: disclosed degraded mode
+implemented as described above; the degraded path reuses the existing manual
+brief flow so no second UX was invented. Deployed commit 168d9aa predates this
+revision — the degraded mode rides the next deploy.
 
 Revision 2.0 (17 December 2026): P-01, P-02, P-04 and P-05 implemented after the
 owner's approval, under the same convention as Revision 1.0 — no supplier

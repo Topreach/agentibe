@@ -223,7 +223,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "beee43aa434c38e76e53a0d66d9240a1286e86210011f37a3f6ff33a52f29bb9"
+      "sha256": "fa4415b86b2975e54cbb01c723b8c144473796bbb00f3ab6a5f451bcfe8bddf4"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -283,11 +283,11 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "3fbea1fe558c5ee64a1cbdf4a761f1e22d66b4879e05ee4814f65cd86e5d3996"
+      "sha256": "57c13bdbfcb67c08761b0c8be0d8e3c9664f1c27173a13affdec7a05516ec402"
     },
     {
       "path": "public/buyer-chat.js",
-      "sha256": "7cf711748486e005426ec83a16f1e39fa060390a911d83138ddefb6c38d83cb4"
+      "sha256": "3a486e6162117c64da116191ea2e73a18ad6dea1cca88533a3ec7f4af8cb962a"
     },
     {
       "path": "backend/src/shared/supplier-http.mjs",
@@ -507,7 +507,7 @@
     },
     {
       "path": "backend/src/shared/buyer-assistant.mjs",
-      "sha256": "d2908b8ebc1115ea882ab5aaa7c369c1c03e70897fe69e2e24384ed90f07d8a0"
+      "sha256": "4ed97f05967b51e3a0a5f7909285a379b4ad1aec0553fed837699f7b50b851ca"
     },
     {
       "path": "backend/src/shared/connector-bridge.mjs",
