@@ -75,6 +75,17 @@ export class SharedOnboarding {
       ).rows[0],
     );
   }
+  async findPreparedConnection(connectionId) {
+    if (typeof connectionId !== "string" || !/^[-a-zA-Z0-9_]{1,80}$/.test(connectionId))
+      return null;
+    const { rows } = await this.store.pool.query(
+      "SELECT d.owner_id AS supplier_id,site.value->>'id' AS website_id,site.value->'setup'->'connectionDraft' AS config FROM agentibe_onboarding_drafts d,jsonb_array_elements(d.data->'websites') site WHERE d.owner_id IS NOT NULL AND site.value->'setup'->'connectionDraft'->>'id'=$1 AND site.value->'setup'->'connectionDraft'->>'type'='webhook-catalog'",
+      [connectionId],
+    );
+    const row = rows[0];
+    if (!row?.config || row.config.ownerAccountId !== row.supplier_id) return null;
+    return { supplierId: row.supplier_id, websiteId: row.website_id, config: row.config };
+  }
   async readOwned(token, supplierId) {
     if (typeof supplierId !== 'string' || !supplierId || supplierId.length > 160)
       throw fail('Invalid supplier identity.');

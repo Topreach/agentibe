@@ -25,6 +25,15 @@ CREATE TABLE IF NOT EXISTS agentibe_shared_referrals(
  connection_id TEXT NOT NULL REFERENCES agentibe_supplier_connections(id),data JSON NOT NULL,
  expires_at TIMESTAMPTZ NOT NULL DEFAULT(clock_timestamp()+interval '30 days'));
 CREATE INDEX IF NOT EXISTS agentibe_shared_referrals_expiry ON agentibe_shared_referrals(expires_at);
+CREATE TABLE IF NOT EXISTS agentibe_supplier_catalog(
+ connection_id TEXT NOT NULL,offer_id TEXT NOT NULL,data JSONB NOT NULL,search_text TEXT NOT NULL,
+ pushed_at TIMESTAMPTZ NOT NULL,expires_at TIMESTAMPTZ NOT NULL,PRIMARY KEY(connection_id,offer_id));
+CREATE INDEX IF NOT EXISTS agentibe_supplier_catalog_expiry ON agentibe_supplier_catalog(connection_id,expires_at);
+CREATE TABLE IF NOT EXISTS agentibe_supplier_knowledge(
+ connection_id TEXT PRIMARY KEY,data JSONB NOT NULL,pushed_at TIMESTAMPTZ NOT NULL,expires_at TIMESTAMPTZ NOT NULL);
+CREATE TABLE IF NOT EXISTS agentibe_supplier_webhook_events(
+ connection_id TEXT NOT NULL,event_id TEXT NOT NULL,payload_hash TEXT NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),PRIMARY KEY(connection_id,event_id));
 `;
 export async function migrateSharedCommerce(store){return store.transaction(async client=>{await client.query("SELECT pg_advisory_xact_lock(hashtext('agentibe-commerce-schema-v1'))");await client.query(COMMERCE_SCHEMA);});}
 class SharedFocus {

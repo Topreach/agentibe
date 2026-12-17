@@ -8,7 +8,7 @@ import {websiteIdentity} from '../website-identity.mjs';
 import {apiUseAuthorization} from '../api-authorization.mjs';
 import {approvedUrl} from '../connections/transport.mjs';
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
-const platforms=['shopify','woocommerce','bigcommerce','adobe','universal','custom'];
+const platforms=['shopify','woocommerce','bigcommerce','adobe','universal','push_feed','custom'];
 const locked=site=>['needs_admin_review','blocked','rejected'].includes(site.assessment?.status);
 const researched=site=>site.assessment?.ai?.status==='completed'&&site.assessment.ai.categories?.length;
 /** Supplier-owned configuration only. No endpoint is deployed or published here. */
@@ -62,12 +62,12 @@ export class SharedWebsiteSetup {
   const allowed=input.action==='confirm_platform'?['action','websiteId','platform','confirm']:['action','websiteId','platform','confirm','category','productGroupIds','serviceGroupIds'];
   if(!input||Object.keys(input).some(k=>!allowed.includes(k))||input.confirm!==true||!platforms.includes(input.platform))throw fail('Confirm the offering type and supported platform.');
   const confirm=input.action==='confirm_platform',products=validateProductGroups(input.productGroupIds||[]),services=validateServiceGroups(input.serviceGroupIds||[]);
-  if(!confirm&&(!['goods','services'].includes(input.category)||input.category==='goods'&&services.length||input.category==='services'&&(products.length||!['universal','custom'].includes(input.platform))))throw fail('Choose groups and a platform matching the offering type.');
+  if(!confirm&&(!['goods','services'].includes(input.category)||input.category==='goods'&&services.length||input.category==='services'&&(products.length||!['universal','push_feed','custom'].includes(input.platform))))throw fail('Choose groups and a platform matching the offering type.');
   return this.update(user,site=>site.id===input.websiteId,async site=>{
    if(locked(site))throw fail('Security concerns require operator review.',403);
    if(confirm){
     if(!researched(site))throw fail('Confirm the offering declaration first.',409);
-    if(site.assessment.ai.categories.some(c=>c.category==='services')&&!['universal','custom'].includes(input.platform)||site.assessment.ai.categories.some(c=>!['goods','services'].includes(c.category))&&input.platform!=='custom')throw fail('These categories require a mapped service or custom adapter.');
+    if(site.assessment.ai.categories.some(c=>c.category==='services')&&!['universal','push_feed','custom'].includes(input.platform)||site.assessment.ai.categories.some(c=>!['goods','services'].includes(c.category))&&input.platform!=='custom')throw fail('These categories require a mapped service or custom adapter.');
     const changed=site.productSystem!==input.platform;
     if(!changed)return {websiteId:site.id,platform:site.productSystem,configurationChanged:false,researchChanged:false,activated:false};
     site.productSystem=input.platform;delete site.setup;site.progress='company_summary';site.platformConfirmation={platform:input.platform,confirmedBy:user.id,confirmedAt:new Date().toISOString()};

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { approvedUrl } from './transport.mjs';
 import {resolveSupplierRegion} from '../subdivisions.mjs';
 
-const systems=['woocommerce','shopify','bigcommerce','adobe','universal','custom','unknown'];
+const systems=['woocommerce','shopify','bigcommerce','adobe','universal','push_feed','custom','unknown'];
 export function prepareSupplierSetup(input) {
   if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Supplier profile required');
   const allowed=['id','name','accountId','website','productSystem','supplierCountry','supplierArea','supplierRegionCode','supplierRegionName','categories','productGroupIds','serviceGroupIds','connectionMethod','apiBaseUrl','searchPath','frontend'];
@@ -19,14 +19,14 @@ export function prepareSupplierSetup(input) {
   const categories=input.categories||['goods'];
   if(!Array.isArray(categories)||!categories.length||categories.some(c=>!['goods','vehicle','property','land','services'].includes(c)))throw new Error('Declare the category mapping');
   if(!/^[A-Z]{2}$/.test(input.supplierCountry||''))throw new Error('Supplier business country required');
-  const categoryNeedsMapping=!['custom','universal'].includes(system)&&categories.some(c=>c!=='goods');
-  const route=system==='unknown'?'identify_product_backend':categoryNeedsMapping?'custom_category_mapping':system==='custom'?(input.connectionMethod==='existing_api'?'connect_standard_api':'generate_connector'):system==='shopify'?'authorize_storefront_api':['bigcommerce','adobe','universal'].includes(system)?'connect_supported_catalogue_api':'connect_public_product_search';
+  const categoryNeedsMapping=!['custom','universal','push_feed'].includes(system)&&categories.some(c=>c!=='goods');
+  const route=system==='unknown'?'identify_product_backend':system==='push_feed'?'publish_catalog_feed':categoryNeedsMapping?'custom_category_mapping':system==='custom'?(input.connectionMethod==='existing_api'?'connect_standard_api':'generate_connector'):system==='shopify'?'authorize_storefront_api':['bigcommerce','adobe','universal'].includes(system)?'connect_supported_catalogue_api':'connect_public_product_search';
   const tokenEnv='AGENTIBE_'+input.id.replace(/-/g,'_').toUpperCase()+'_SEARCH_TOKEN';
-  const config={id:input.id,ownerAccountId:input.accountId,name:input.name.trim(),type:system==='woocommerce'&&!categoryNeedsMapping?'woocommerce':system==='shopify'&&!categoryNeedsMapping?'shopify':system==='universal'?'agentibe-v2':['bigcommerce','adobe'].includes(system)&&!categoryNeedsMapping?system:'agentify-search',baseUrl:apiBase.href.replace(/\/$/,''),enabled:false,supplierCountry:input.supplierCountry,supplierArea:input.supplierArea||'',categories,mediaDisplayApproved:false,authorization:{approved:false,approvedBy:null,evidenceRef:null}};
+  const config={id:input.id,ownerAccountId:input.accountId,name:input.name.trim(),type:system==='woocommerce'&&!categoryNeedsMapping?'woocommerce':system==='shopify'&&!categoryNeedsMapping?'shopify':system==='universal'?'agentibe-v2':system==='push_feed'?'webhook-catalog':['bigcommerce','adobe'].includes(system)&&!categoryNeedsMapping?system:'agentify-search',baseUrl:apiBase.href.replace(/\/$/,''),enabled:false,supplierCountry:input.supplierCountry,supplierArea:input.supplierArea||'',categories,mediaDisplayApproved:false,authorization:{approved:false,approvedBy:null,evidenceRef:null}};
   if(input.productGroupIds!==undefined){validateProductGroups(input.productGroupIds);if(!categories.includes('goods')&&input.productGroupIds.length)throw Error('Product groups require goods');config.productGroupIds=input.productGroupIds;}
   if(input.serviceGroupIds!==undefined){validateServiceGroups(input.serviceGroupIds);if(!categories.includes('services')&&input.serviceGroupIds.length)throw Error('Service groups require a service category');config.serviceGroupIds=input.serviceGroupIds;}
   if(config.type==='shopify'){config.apiVersion='2026-10';config.tokenEnv=tokenEnv;}
-  if(['bigcommerce','agentibe-v2'].includes(config.type))config.tokenEnv=tokenEnv;
+  if(['bigcommerce','agentibe-v2','webhook-catalog'].includes(config.type))config.tokenEnv=tokenEnv;
   if(['bigcommerce','adobe'].includes(config.type)){config.graphqlPath='/graphql';if(config.type==='adobe')config.deployment='paas';}
   if(config.type==='agentibe-v2')config.searchPath=input.searchPath&&input.searchPath!=='/agentify/v1/search'?input.searchPath:'/agentibe/v2/search';
   if(config.type==='agentibe-v2'&&config.searchPath.endsWith('/search')){const prefix=config.searchPath.slice(0,-7);config.lookupPath=prefix+'/offer-lookup';config.policiesPath=prefix+'/policies';config.knowledgePath=prefix+'/knowledge';}
@@ -46,6 +46,11 @@ export function prepareSupplierSetup(input) {
     'For BigCommerce provide an authorised Storefront token; for the universal adapter implement the documented product/service search response and dedicated credential.',
     'Configure the approved API origin and search path. Search responses must preserve variants, source evidence, price basis and unsupported requirements.',
     'Run a representative read test. Product-parent prices are not exact variant quotes; booking slots are not reservations.'
+  ]:system==='push_feed'?[
+    'Store this website’s dedicated signing credential through the secure credential flow; the website signs every catalog event with it.',
+    'Publish offers to the signed catalog webhook (POST /api/supplier-webhook/<connection-id>) whenever products or services change; pushed data expires after 7 days without a refresh.',
+    'Offers and supplier knowledge must follow the universal 2.0-draft contract and keep source URLs on the connected website origin.',
+    'Run a read-only sample search after the first feed publish; prices and stock are feed snapshots, not live values.'
   ]:system==='custom'?[
     'Preferred: follow the guided connector setup and provision supplier-controlled search access; an existing compatible API remains an optional route.',
     'Map the supplier product search function to the shared request/response contract; do not create a duplicate catalog.',
@@ -58,7 +63,7 @@ export function prepareSupplierSetup(input) {
   const supplierRegion=resolveSupplierRegion(input.supplierCountry,input.supplierRegionCode,input.supplierRegionName);if(supplierRegion)config.supplierRegion=supplierRegion;
   return {setupVersion:'1.1',id:input.id,ownerAccountId:input.accountId,state:'awaiting_supplier_access',website:website.href,productSystem:system,route,preferredMethod:'supplier_controlled_guided_setup',choices:['get_connector_or_setup_guide','connect_existing_api'],permissionScope:['product_search_read'],steps,connectionDraft:config,
     activationGates:['business_and_domain_authority','approved_endpoint_and_scopes','secure_credential_reference_if_required','representative_search_test','field_and_media_review','supplier_preview_confirmation','operator_capability_acceptance'],
-    notices:[...(categoryNeedsMapping?['This category needs custom mapping; the goods storefront driver is not sufficient.']:[]),...(input.connectionMethod==='existing_api'?['An existing API must match the shared contract or be mapped by an adapter; submitting its URL alone does not establish compatibility.']:[]),'The draft is disabled. No remote API, key or website change has been created.','Account ownership must be enforced by the authenticated application service; this local module is not that service.']};
+    notices:[...(categoryNeedsMapping?['This category needs custom mapping; the goods storefront driver is not sufficient.']:[]),...(input.connectionMethod==='existing_api'?['An existing API must match the shared contract or be mapped by an adapter; submitting its URL alone does not establish compatibility.']:[]),...(system==='push_feed'?['The website pushes catalog snapshots to Agentibe; prices and availability shown to buyers are supplier-pushed snapshots, not live reads.']:[]),'The draft is disabled. No remote API, key or website change has been created.','Account ownership must be enforced by the authenticated application service; this local module is not that service.']};
 }
 
 /** Creates package CONTENTS only. No deployment, key creation, or filesystem writes. */

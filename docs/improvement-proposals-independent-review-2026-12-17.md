@@ -166,6 +166,35 @@ register conventions.
 | P-05 | Adopted (implemented) | `backend/src/ai-telemetry.mjs` + `backend/src/shared/ai-telemetry.mjs`: bounded category counts only (`ai_unavailable`, `storage_unavailable`, `contract_rejected`, `refusal`, `success`); no buyer text, no free-form keys. Wired at the real call sites in `scripts/dev-server.mjs` (conversation + offer-answer, scoped per path) and `SharedBuyerAssistant`; shared store uses `SharedPostgres.put` JSONB upsert — no schema change. Unit and shared integration tests added; full regression 648 pass / 0 fail / 4 pre-existing PHP skips | 2026-12-17 |
 | P-06 | Adopted (implemented) | Owner decision: **disclosed degraded mode**. All four buyer AI surfaces now return `aiUnavailable:true` with 503 when the outcome classifies as `ai_unavailable` (credential absent or AI transport failure) — typed, never string-matched. `api()` propagates the flag; `app.js` and `buyer-chat.js` then disclose the outage and open the existing manual brief form (`state.manual` path — full review/consent flow unchanged, nothing re-sent to AI). Shared runtime asserts the flag in `shared-ai-telemetry.test.mjs`. Refusals and contract rejections are deliberately **not** flagged — the AI responded; they are not outages | 2026-12-17 |
 
+Revision 2.2 (17 December 2026): owner-directed feature — **push-feed supplier
+connection** (webhook catalog). Suppliers can connect without hosting a live
+search API: the website POSTs signed catalog events to
+`POST /api/supplier-webhook/<connection-id>` (HMAC-SHA256 over `timestamp.body`
+with `X-Agentibe-Timestamp`/`X-Agentibe-Signature` — the P-02 envelope) and
+buyers search the stored snapshot. Events: `ping`, `catalog.upsert` (≤200),
+`catalog.replace` (≤500), `catalog.remove`, `knowledge.set`; 128 KB body bound,
+±300 s timestamp window, 48 h event-id idempotency (duplicate vs conflict on
+payload hash). Every offer is validated against the universal 2.0-draft
+contract at ingest and **must** declare `source_type:'feed_snapshot'` — a feed
+can never claim to be a live read. Snapshots expire 7 days after last push.
+New driver type `webhook-catalog` (snapshot driver) is produced by the shared
+`makeDriver` factory, so both runtimes route it through the existing
+search/knowledge/test paths unchanged; `health` reports `no_data` until the
+first publish. New tables: `supplier_catalog`/`supplier_knowledge`/
+`supplier_webhook_events` (SQLite) and `agentibe_supplier_catalog`/
+`agentibe_supplier_knowledge`/`agentibe_supplier_webhook_events` (Postgres
+COMMERCE_SCHEMA — additive `CREATE TABLE IF NOT EXISTS`, `verify-schema`
+compatible). Pre-activation pushes resolve the connection from the prepared
+draft (`SharedOnboarding.findPreparedConnection` JSONB lookup; dev scans
+supplier drafts) so the feed→test→activation ordering has no deadlock.
+Platform id `push_feed` added to both draft validators, both declaration
+gates and the connection wizard (method card, step-1 option, webhook address +
+event documentation in step 2, ≥32-char signing credential, `no_data` test
+message). Regression 654 pass / 0 fail / 4 PHP skips; inventory 144 files
+green. Remaining phases recorded for later sessions: (2) outbound event
+webhooks to suppliers (`enquiry.created`, `sale.attributed`), (3) WooCommerce/
+Shopify native webhook pairing without the plugin.
+
 Revision 2.1 (17 December 2026): P-03 and P-06 resolved by owner decision.
 P-03: snapshots classified as evidence — retained; partitioning is a future
 operations decision, not a pruning trigger. P-06: disclosed degraded mode

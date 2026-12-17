@@ -35,9 +35,9 @@ CREATE TABLE IF NOT EXISTS agentibe_connection_health(
 `;
 export async function migrateSharedRegistry(store){await store.migrate();return store.transaction(async client=>{await client.query("SELECT pg_advisory_xact_lock(hashtext('agentibe-registry-schema-v1'))");await client.query(REGISTRY_SCHEMA);});}
 export class SharedRegistry {
-  constructor({store,accounts,auth,drafts,credentials,driverFactory=makeDriver,http,deadlineMs=4000,verifyAttribution=null,healthRetryMs=300000}){
+  constructor({store,accounts,auth,drafts,credentials,driverFactory=makeDriver,http,deadlineMs=4000,verifyAttribution=null,healthRetryMs=300000,catalog=null}){
     if(!store||!accounts||!auth||!drafts||!credentials||!Number.isInteger(deadlineMs)||deadlineMs<100||deadlineMs>10000||!Number.isInteger(healthRetryMs)||healthRetryMs<100||healthRetryMs>1800000)throw fail('Valid shared registry services and deadlines are required.');
-    Object.assign(this,{store,accounts,auth,drafts,credentials,driverFactory,http,deadlineMs,verifyAttribution,healthRetryMs});this.notices=new SharedNotifications(store);
+    Object.assign(this,{store,accounts,auth,drafts,credentials,driverFactory,http,deadlineMs,verifyAttribution,healthRetryMs,catalog});this.notices=new SharedNotifications(store);
   }
   async migrate(){return migrateSharedRegistry(this.store);}
   actor(supplierId){return {id:'supplier-connection-service',role:'integration',accountId:supplierId};}
@@ -60,7 +60,7 @@ export class SharedRegistry {
   }
   async createDriver(snapshot,config,accountAccess){
     const secret=config.tokenEnv?await this.credentials.read(config.ownerAccountId,snapshot.site.id,this.actor(config.ownerAccountId),{expectedVersion:snapshot.meta.version}):null;
-    return this.driverFactory(config,{http:this.http,env:config.tokenEnv?{[config.tokenEnv]:secret}:{},accountAccess});
+    return this.driverFactory(config,{http:this.http,env:config.tokenEnv?{[config.tokenEnv]:secret}:{},accountAccess,catalog:this.catalog});
   }
   async runTest(supplierId,websiteId,{query,confirmReadOnly,previewMedia=false},actor){
     if(actor?.role!=='supplier'||actor.accountId!==supplierId||!actor.id)throw fail('Supplier access denied.',403);
