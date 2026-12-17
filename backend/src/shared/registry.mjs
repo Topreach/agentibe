@@ -4,7 +4,7 @@ import {makeDriver} from '../connections/drivers.mjs';
 import {approvedUrl} from '../connections/transport.mjs';
 import {connectionRevision} from '../connection-revision.mjs';
 import {apiUseAuthorization} from '../api-authorization.mjs';
-import {routingGroups} from '../supplier-routing.mjs';
+import {routingGroups,coordinateBox} from '../supplier-routing.mjs';
 import {validateRequest} from '../engine.mjs';
 import {SharedNotifications} from './notifications.mjs';
 import {isStorageFailure} from '../storage-errors.mjs';
@@ -23,12 +23,15 @@ CREATE TABLE IF NOT EXISTS agentibe_supplier_connections(
  enabled BOOLEAN NOT NULL,revision TEXT NOT NULL,generation UUID NOT NULL,config JSON NOT NULL,approved_by TEXT NOT NULL,evidence TEXT NOT NULL,published_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp());
 CREATE UNIQUE INDEX IF NOT EXISTS agentibe_supplier_connections_active_site ON agentibe_supplier_connections(supplier_id,website_id) WHERE enabled;
 CREATE TABLE IF NOT EXISTS agentibe_supplier_routing(
- connection_id TEXT NOT NULL REFERENCES agentibe_supplier_connections(id),category TEXT NOT NULL,group_id TEXT NOT NULL,country TEXT NOT NULL,area TEXT NOT NULL,enabled BOOLEAN NOT NULL,
+ connection_id TEXT NOT NULL REFERENCES agentibe_supplier_connections(id),category TEXT NOT NULL,group_id TEXT NOT NULL,country TEXT NOT NULL,area TEXT NOT NULL,enabled BOOLEAN NOT NULL,lat DOUBLE PRECISION,lng DOUBLE PRECISION,
  PRIMARY KEY(connection_id,category,group_id));
+ALTER TABLE agentibe_supplier_routing ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION;
+ALTER TABLE agentibe_supplier_routing ADD COLUMN IF NOT EXISTS lng DOUBLE PRECISION;
 CREATE INDEX IF NOT EXISTS agentibe_supplier_routing_local ON agentibe_supplier_routing(enabled,country,category,area,group_id,connection_id);
 CREATE INDEX IF NOT EXISTS agentibe_supplier_routing_foreign ON agentibe_supplier_routing(enabled,country,category,group_id,connection_id);
 CREATE INDEX IF NOT EXISTS agentibe_supplier_routing_local_window ON agentibe_supplier_routing(enabled,country,category,area,connection_id);
 CREATE INDEX IF NOT EXISTS agentibe_supplier_routing_foreign_window ON agentibe_supplier_routing(enabled,country,category,connection_id);
+CREATE INDEX IF NOT EXISTS agentibe_supplier_routing_geo ON agentibe_supplier_routing(enabled,category,lat,lng);
 CREATE TABLE IF NOT EXISTS agentibe_connection_health(
  id TEXT PRIMARY KEY REFERENCES agentibe_supplier_connections(id),revision TEXT NOT NULL,state TEXT NOT NULL,code TEXT NOT NULL,failures INTEGER NOT NULL,
  observed_at TIMESTAMPTZ NOT NULL,last_success TIMESTAMPTZ,paused_until TIMESTAMPTZ);
@@ -54,6 +57,7 @@ export class SharedRegistry {
     if(config.ownerAccountId!==supplierId||approvedUrl(config.baseUrl).origin!==approvedUrl(site.url).origin)throw fail('Website and connection ownership do not match.',403);
     if(!Array.isArray(config.categories)||!config.categories.length||config.categories.length>8||config.categories.some(value=>!['goods','services','vehicle','property','land'].includes(value)))throw fail('Confirmed connection categories are required.');
     if(!/^[A-Z]{2}$/.test(config.supplierCountry||'')||typeof config.supplierArea!=='string'||config.supplierArea.length>200)throw fail('Confirm the supplier country and service area.');
+    if(config.supplierLat!==undefined||config.supplierLng!==undefined){if(typeof config.supplierLat!=='number'||!Number.isFinite(config.supplierLat)||config.supplierLat<-90||config.supplierLat>90||typeof config.supplierLng!=='number'||!Number.isFinite(config.supplierLng)||config.supplierLng<-180||config.supplierLng>180)throw fail('Supplier latitude and longitude are required together in valid ranges.');}
     const meta=await this.credentials.meta(supplierId,websiteId,this.actor(supplierId),{client:database});
     if(config.tokenEnv&&!meta.stored)throw fail('Store this website’s dedicated read-only credential.',409);
     return {user,draftId,site,config,meta,revision:connectionRevision({...site,accountId:supplierId},meta.version).id};
@@ -131,7 +135,7 @@ export class SharedRegistry {
       await client.query('DELETE FROM agentibe_supplier_routing WHERE connection_id=$1',[config.id]);
       for(const category of config.categories){
         const values=category==='goods'?config.productGroupIds:category==='services'?config.serviceGroupIds:null;
-        for(const group of values?.length?[...new Set(values)]:['*'])await client.query('INSERT INTO agentibe_supplier_routing(connection_id,category,group_id,country,area,enabled) VALUES($1,$2,$3,$4,$5,true)',[config.id,category,group,config.supplierCountry,normal(config.supplierArea)]);
+        for(const group of values?.length?[...new Set(values)]:['*'])await client.query('INSERT INTO agentibe_supplier_routing(connection_id,category,group_id,country,area,enabled,lat,lng) VALUES($1,$2,$3,$4,$5,true,$6,$7)',[config.id,category,group,config.supplierCountry,normal(config.supplierArea),typeof config.supplierLat==='number'?config.supplierLat:null,typeof config.supplierLng==='number'?config.supplierLng:null]);
       }
       await client.query('DELETE FROM agentibe_connection_health WHERE id=$1',[config.id]);
       await this.notices.schedule(supplierId,'published-'+randomUUID(),{title:'Website connection published',message:'Your approved catalogue connection is available to matching buyer requests.',websiteId},{client});
@@ -158,10 +162,13 @@ export class SharedRegistry {
   async candidates(request,{supplierId=null}={}){
     validateRequest(request);if(supplierId){identity(supplierId);const {rows}=await this.store.pool.query('SELECT c.* FROM agentibe_supplier_connections c LEFT JOIN agentibe_connection_health h ON h.id=c.id AND h.revision=c.revision WHERE c.supplier_id=$1 AND c.enabled AND (h.paused_until IS NULL OR h.paused_until<=clock_timestamp()) ORDER BY c.id LIMIT 100',[supplierId]);return {rows:rows.filter(row=>row.config.categories.includes(request.category)),groups:{mode:'favourite_supplier',ids:[]}};}const groups=routingGroups(request),local=request.scope==='local',global=request.scope==='global',country=global?null:local?request.buyerCountry:request.supplierCountry;
     if(groups.lookup.length>1000)throw fail('Routing taxonomy exceeds the supported query budget.',409);
-    const values=[country,request.category,local?normal(request.searchArea):null,groups.lookup,global?request.buyerCountry:null,global?normal(request.searchArea||''):null],order=global?'CASE WHEN country=$5 AND area=$6 THEN 0 WHEN country=$5 THEN 1 ELSE 2 END, connection_id':'connection_id';
+    const geo=typeof request.searchLat==='number'&&typeof request.searchLng==='number'?coordinateBox(request.searchLat,request.searchLng,request.searchRadiusKm||50):null;
+    const values=[country,request.category,local?normal(request.searchArea):null,groups.lookup,global?request.buyerCountry:null,global?normal(request.searchArea||''):null,geo?.latMin??null,geo?.latMax??null,geo?.lngMin??null,geo?.lngMax??null];
+    const within='($7::float8 IS NOT NULL AND lat BETWEEN $7 AND $8 AND lng BETWEEN $9 AND $10)';
+    const order=global?(geo?`CASE WHEN country=$5 AND (area=$6 OR ${within}) THEN 0 WHEN country=$5 THEN 1 ELSE 2 END, connection_id`:'CASE WHEN country=$5 AND area=$6 THEN 0 WHEN country=$5 THEN 1 ELSE 2 END, connection_id'):'connection_id';
     const source=groups.lookup.length?
-      `SELECT r.connection_id FROM unnest($4::text[]) g(group_id) CROSS JOIN LATERAL(SELECT connection_id FROM agentibe_supplier_routing WHERE enabled AND ($1::text IS NULL OR country=$1) AND category=$2 AND ($3::text IS NULL OR area=$3) AND group_id=g.group_id ORDER BY ${order} LIMIT 100) r`:
-      `SELECT DISTINCT connection_id FROM agentibe_supplier_routing WHERE enabled AND ($1::text IS NULL OR country=$1) AND category=$2 AND ($3::text IS NULL OR area=$3) AND cardinality($4::text[])=0 ORDER BY ${order} LIMIT 100`;
+      `SELECT r.connection_id FROM unnest($4::text[]) g(group_id) CROSS JOIN LATERAL(SELECT connection_id FROM agentibe_supplier_routing WHERE enabled AND ($1::text IS NULL OR country=$1) AND category=$2 AND ($3::text IS NULL OR area=$3 OR ${within}) AND group_id=g.group_id ORDER BY ${order} LIMIT 100) r`:
+      `SELECT DISTINCT connection_id FROM agentibe_supplier_routing WHERE enabled AND ($1::text IS NULL OR country=$1) AND category=$2 AND ($3::text IS NULL OR area=$3 OR ${within}) AND cardinality($4::text[])=0 ORDER BY ${order} LIMIT 100`;
     const {rows}=await this.store.pool.query(`WITH candidates AS MATERIALIZED(${source}),shortlist AS MATERIALIZED(SELECT DISTINCT connection_id FROM candidates ORDER BY connection_id LIMIT 100) SELECT c.* FROM shortlist s JOIN agentibe_supplier_connections c ON c.id=s.connection_id LEFT JOIN agentibe_connection_health h ON h.id=c.id AND h.revision=c.revision WHERE c.enabled AND (h.paused_until IS NULL OR h.paused_until<=clock_timestamp()) ORDER BY c.id`,values);
     return {rows,groups};
   }

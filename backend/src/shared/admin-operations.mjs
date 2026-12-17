@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {evaluateAlerts} from '../monitoring.mjs';
 const fail=(m,status=400)=>Object.assign(Error(m),{status});
 const actions=new Set(['pilot_approve','pilot_activate','pilot_pause','receipt','review_moderate','reported_sale_resolve']);
 export class SharedAdminOperations {
@@ -17,4 +18,27 @@ export class SharedAdminOperations {
  else {if(input.confirm!==true||!Number.isSafeInteger(input.amountMinor)||input.amountMinor<1||typeof input.transactionRef!=='string'||!input.transactionRef||typeof input.evidenceRef!=='string'||!input.evidenceRef)throw fail('Confirm the independently verified commission receipt.');result=await this.accounts.recordCommissionPayment(input.supplierId,input.orderId,{orderKey:input.orderKey,eventId:'verified-receipt:'+createHash('sha256').update(input.transactionRef).digest('hex'),type:'collection',currency:input.currency,amountMinor:input.amountMinor,provider:'operator_verified_receipt',transactionRef:input.transactionRef,evidenceRef:input.evidenceRef},{role:'integration',id:'operator:'+user.id,accountId:input.supplierId});}
  await this.store.transaction(client=>this.auth.audit(client,user.id,input.action,input.id||input.orderKey));return result;}
  handles(input){return actions.has(input?.action);}
+ async monitoring(token){await this.support.operator(token,'configuration');const q=(sql,args=[])=>this.store.pool.query(sql,args),metrics={checkedAt:new Date().toISOString(),runtime:'postgres_shared'};
+  const [conns,health,jobs,feeds,notify,ai,orders,invoices,accounts,worker]=await Promise.all([
+   q("SELECT count(*)::int AS total,count(*) FILTER(WHERE enabled)::int AS enabled FROM agentibe_supplier_connections"),
+   q("SELECT count(*) FILTER(WHERE state='unavailable')::int AS unavailable,count(*) FILTER(WHERE paused_until>clock_timestamp())::int AS paused FROM agentibe_connection_health"),
+   q("SELECT count(*) FILTER(WHERE state='queued')::int AS queued,count(*) FILTER(WHERE state='running')::int AS running,count(*) FILTER(WHERE state='dead')::int AS dead,COALESCE(EXTRACT(EPOCH FROM clock_timestamp()-min(ready_at) FILTER(WHERE state IN('queued','running') AND ready_at<=clock_timestamp())),0)::int AS oldest_ready_age FROM agentibe_shared_jobs"),
+   q("SELECT count(DISTINCT c.id)::int AS push_connections,count(DISTINCT c.id) FILTER(WHERE latest.ts IS NULL OR latest.ts<clock_timestamp()-interval '2 days')::int AS stale,COALESCE(EXTRACT(EPOCH FROM clock_timestamp()-min(latest.ts)),0)::int AS oldest_age,count(*) FILTER(WHERE cat.expires_at BETWEEN clock_timestamp() AND clock_timestamp()+interval '1 day')::int AS expiring FROM agentibe_supplier_connections c LEFT JOIN LATERAL(SELECT max(t) AS ts FROM (SELECT max(pushed_at) t FROM agentibe_supplier_catalog WHERE connection_id=c.id UNION ALL SELECT max(created_at) FROM agentibe_supplier_webhook_events WHERE connection_id=c.id) s) latest ON true LEFT JOIN agentibe_supplier_catalog cat ON cat.connection_id=c.id WHERE c.enabled AND c.config->>'type'='webhook-catalog'"),
+   q("SELECT count(*)::int AS queued FROM agentibe_shared_jobs WHERE queue='supplier_notify' AND state='queued'"),
+   q("SELECT id,(data->>'count')::bigint AS n FROM agentibe_shared_documents WHERE domain='ai_outcome' AND tenant_id='system' AND id LIKE $1",[new Date().toISOString().slice(0,10)+':%']),
+   q("SELECT count(*)::int AS total,count(*) FILTER(WHERE paid_at>clock_timestamp()-interval '1 day')::int AS last_day,count(*) FILTER(WHERE data->>'reportedBy'='buyer' AND status='buyer_reported' AND (data->>'reconcileBy')::timestamptz<=clock_timestamp())::int AS reports_overdue FROM agentibe_orders"),
+   q("SELECT count(*) FILTER(WHERE data->>'status'='open' AND (data->>'dueAt')::timestamptz<=clock_timestamp())::int AS overdue FROM agentibe_supplier_invoices"),
+   q("SELECT role,count(*)::int AS n FROM agentibe_users GROUP BY role"),
+   q("SELECT EXTRACT(EPOCH FROM clock_timestamp()-updated_at)::int AS age FROM agentibe_shared_documents WHERE domain='runtime_worker' AND tenant_id='system' ORDER BY updated_at DESC LIMIT 1"),
+  ]);
+  metrics.connections={total:conns.rows[0].total,enabled:conns.rows[0].enabled,unavailable:health.rows[0].unavailable,paused:health.rows[0].paused};
+  metrics.jobs={queued:jobs.rows[0].queued,running:jobs.rows[0].running,dead:jobs.rows[0].dead,oldestReadyAgeSeconds:jobs.rows[0].oldest_ready_age};
+  metrics.feed={pushConnections:feeds.rows[0].push_connections,stale:feeds.rows[0].stale,expiringWithin24h:feeds.rows[0].expiring,oldestEventAgeSeconds:feeds.rows[0].oldest_age};
+  metrics.notifications={queued:notify.rows[0].queued};
+  let aiTotal=0,aiErrors=0;for(const row of ai.rows){aiTotal+=Number(row.n);if(!row.id.endsWith(':accepted'))aiErrors+=Number(row.n);}metrics.ai={day:new Date().toISOString().slice(0,10),total:aiTotal,errors:aiErrors};
+  const totals=(await q('SELECT COALESCE(sum(commission),0)::text AS accrued,COALESCE(sum(collected),0)::text AS collected,COALESCE(sum(outstanding),0)::text AS outstanding FROM agentibe_account_totals')).rows[0];
+  metrics.commerce={ordersTotal:orders.rows[0].total,orders24h:orders.rows[0].last_day,buyerReportsOverdue:orders.rows[0].reports_overdue,invoicesOverdue:invoices.rows[0].overdue,accruedMinor:Number(totals.accrued),collectedMinor:Number(totals.collected),outstandingMinor:Number(totals.outstanding)};
+  metrics.accounts={suppliers:accounts.rows.find(r=>r.role==='supplier')?.n||0,buyers:accounts.rows.find(r=>r.role==='buyer')?.n||0};
+  metrics.worker={required:true,alive:worker.rows[0]!==undefined&&worker.rows[0].age<45,lastHeartbeatSecondsAgo:worker.rows[0]?.age??null};
+  metrics.alerts=evaluateAlerts(metrics);return metrics;}
 }

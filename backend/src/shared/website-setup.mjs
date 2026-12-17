@@ -95,7 +95,7 @@ export class SharedWebsiteSetup {
    const equal=(a,b)=>JSON.stringify([...new Set(a||[])].sort())===JSON.stringify([...new Set(b)].sort());
    if(!equal(input.categories,categories)||!equal(input.productGroupIds,productGroupIds)||!equal(input.serviceGroupIds,serviceGroupIds))throw fail('Configuration categories must match this website’s confirmed offerings.',409);
    if(input.apiBaseUrl&&approvedUrl(input.apiBaseUrl).origin!==approvedUrl(site.url).origin)throw fail('A separate API origin requires operator approval.',403);
-   const setup=prepareSupplierSetup({...input,accountId:user.id,website:site.url,name:draft.business.name,supplierCountry:draft.business.supplierCountry,supplierArea:draft.business.supplierArea||'',supplierRegionCode:draft.business.supplierRegionCode,supplierRegionName:draft.business.supplierRegionName,categories,productGroupIds,serviceGroupIds});
+   const setup=prepareSupplierSetup({...input,accountId:user.id,website:site.url,name:draft.business.name,supplierCountry:draft.business.supplierCountry,supplierArea:draft.business.supplierArea||'',supplierRegionCode:draft.business.supplierRegionCode,supplierRegionName:draft.business.supplierRegionName,supplierLat:draft.business.supplierLat||undefined,supplierLng:draft.business.supplierLng||undefined,serviceRadiusKm:draft.business.serviceRadiusKm||undefined,categories,productGroupIds,serviceGroupIds});
    await this.accounts.unit(user.id,{client,withPolicy:true},domain=>domain.requireCommissionAcceptance(user.id,{role:'supplier',id:user.id,accountId:user.id},site.id));
    if(JSON.stringify(site.setup)!==JSON.stringify(setup)){site.setup=setup;site.progress='connection_prepared';}
    return setup;

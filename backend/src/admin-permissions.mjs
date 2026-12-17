@@ -28,6 +28,7 @@ export function authorizeAdminRequest(user, path, method, input = {}) {
       "/api/admin/interests": "support",
       "/api/admin/configuration": "configuration",
       "/api/admin/readiness": "configuration",
+      "/api/admin/monitoring": "configuration",
       "/api/admin/collection": "finance",
       "/api/admin/commission-rates": "finance",
       "/api/admin/email": "email",

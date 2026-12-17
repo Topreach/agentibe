@@ -7,15 +7,15 @@ const reportEvent=(fingerprint,overrides={})=>({orderId:'buyer-report:1',website
 test('a buyer-confirmed purchase accrues commission and appears in policy enforcement',async()=>{const f=await fixture();
  const order=await f.accounts.reportBuyerPurchase('s1',reportEvent(f.fingerprint),buyer,{agreementSnapshot:f.agreement,agreementFingerprint:f.fingerprint});
  assert.equal(order.status,'buyer_reported');assert.equal(order.reportedBy,'buyer');assert.equal(order.commissionMinor,1000);assert.ok(Date.parse(order.reconcileBy)>Date.parse(order.reportedAt));
- const policy=f.accounts.commissionPolicy('s1');assert.equal(policy.enforcement.buyerReported,1);assert.deepEqual(policy.enforcement.unreconciledReports,[]);assert.deepEqual(policy.outstanding,[{currency:'USD',amountMinor:1000}]);assert.equal(policy.ready,true);
+ const policy=f.accounts.commissionPolicy('s1');assert.equal(policy.enforcement.buyerReported,1);assert.deepEqual(policy.enforcement.unreconciledReports,[]);assert.deepEqual(policy.outstanding,[]);assert.equal(policy.ready,true);
  const ledger=f.accounts.data.ledger.find(l=>l.orderKey===order.key);assert.equal(ledger.type,'accrual');assert.equal(ledger.amountMinor,1000);});
 test('unreconciled buyer reports past grace pause discovery until disputed or settled',async()=>{const f=await fixture({graceMs:1000});
  await f.accounts.reportBuyerPurchase('s1',reportEvent(f.fingerprint),buyer,{agreementSnapshot:f.agreement,agreementFingerprint:f.fingerprint});
  assert.equal(f.accounts.commissionPolicy('s1').ready,true);f.advance(2000);
- const policy=f.accounts.commissionPolicy('s1');assert.equal(policy.ready,false);assert.ok(policy.reasons.includes('buyer_reported_sales_unreconciled'));assert.equal(policy.enforcement.unreconciledReports.length,1);
+ const policy=f.accounts.commissionPolicy('s1');assert.equal(policy.ready,false);assert.ok(policy.reasons.includes('buyer_reported_sales_unreconciled'));assert.equal(policy.enforcement.unreconciledReports.length,1);assert.deepEqual(policy.outstanding,[{currency:'USD',amountMinor:1000}]);
  const disputed=await f.accounts.disputeBuyerReport('s1','buyer-report:1',{orderKey:Object.values(f.accounts.data.orders)[0].key,reason:'No such order exists on our system'},owner);
  assert.equal(disputed.order.status,'disputed');assert.equal(disputed.order.dispute.caseId,disputed.caseId);assert.equal(f.accounts.data.cases[disputed.caseId].status,'awaiting_admin_review');
- const after=f.accounts.commissionPolicy('s1');assert.equal(after.ready,true);assert.equal(after.enforcement.disputedReports,1);assert.deepEqual(after.outstanding,[{currency:'USD',amountMinor:1000}]);});
+ const after=f.accounts.commissionPolicy('s1');assert.equal(after.ready,true);assert.equal(after.enforcement.disputedReports,1);assert.deepEqual(after.outstanding,[]);});
 test('verified sale.paid supersedes a buyer report without double commission',async()=>{const f=await fixture();
  const reported=await f.accounts.reportBuyerPurchase('s1',reportEvent(f.fingerprint),buyer,{agreementSnapshot:f.agreement,agreementFingerprint:f.fingerprint});
  const paid=await f.accounts.recordPaidSale('s1',{orderId:'supplier-order-9',eventId:'sale-1',referralId:ref,buyerAccountId:'buyer-1',evidenceRef:'verified fixture',currency:'USD',eligibleMinor:10000,totalMinor:10000,lines:[{productId:'p1',title:'Item',quantity:1}]},integration);

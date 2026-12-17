@@ -166,6 +166,63 @@ register conventions.
 | P-05 | Adopted (implemented) | `backend/src/ai-telemetry.mjs` + `backend/src/shared/ai-telemetry.mjs`: bounded category counts only (`ai_unavailable`, `storage_unavailable`, `contract_rejected`, `refusal`, `success`); no buyer text, no free-form keys. Wired at the real call sites in `scripts/dev-server.mjs` (conversation + offer-answer, scoped per path) and `SharedBuyerAssistant`; shared store uses `SharedPostgres.put` JSONB upsert — no schema change. Unit and shared integration tests added; full regression 648 pass / 0 fail / 4 pre-existing PHP skips | 2026-12-17 |
 | P-06 | Adopted (implemented) | Owner decision: **disclosed degraded mode**. All four buyer AI surfaces now return `aiUnavailable:true` with 503 when the outcome classifies as `ai_unavailable` (credential absent or AI transport failure) — typed, never string-matched. `api()` propagates the flag; `app.js` and `buyer-chat.js` then disclose the outage and open the existing manual brief form (`state.manual` path — full review/consent flow unchanged, nothing re-sent to AI). Shared runtime asserts the flag in `shared-ai-telemetry.test.mjs`. Refusals and contract rejections are deliberately **not** flagged — the AI responded; they are not outages | 2026-12-17 |
 
+Revision 2.7 (17 December 2026): launch-gap implementation — **geographic
+radius search, operations monitoring, a gated production-release flag, a
+hosted failover drill, and a full buyer-loop rehearsal test**. Three real
+defects surfaced by the rehearsal are fixed and recorded below.
+
+- *Geo*: `validateRequest` accepts `searchLat`/`searchLng` (paired, nullable)
+  and `searchRadiusKm` (1–500). `localMatch` = area-label equality OR
+  haversine ≤ min(buyer radius, supplier `serviceRadiusKm`); `originGroup`
+  uses coordinates when present and falls back to the label. Offers carry
+  `distanceKm`. Driver metadata exposes `supplierLat`/`supplierLng`/
+  `serviceRadiusKm` (connections + snapshot/BigCommerce paths); both routing
+  layers gained indexed lat/lng columns (`supplier_routing` trigger + ALTER
+  migration; Postgres `agentibe_supplier_connections` equivalents) with a
+  bounding-box prefilter before exact haversine in `engine.retrieve`; global
+  ordering is bucket (local→domestic→foreign) then distance. Buyer UI gains
+  a "use my location" button + radius field; supplier setup gains optional
+  coordinates + service radius. `geo-search.test.mjs` (7).
+- *Monitoring*: `monitoring.mjs` — pure `evaluateAlerts` rule table
+  (worker heartbeat, dead letters, backlog age, connection health, feed
+  staleness, notify backlog, AI error rate, commission enforcement,
+  invoices) plus `prometheusText` gauge renderer. Dev collector in
+  `AdminOperations.monitoring`; shared collector in
+  `SharedAdminOperations.monitoring` over real `agentibe_*` columns.
+  `GET /api/admin/monitoring` on both runtimes, `?format=prometheus` emits
+  `text/plain; version=0.0.4`; permission-mapped to `configuration` (read)
+  on dev and via `support.operator(token,'configuration')` on shared.
+  `monitoring.test.mjs` (4).
+- *Production gate*: `productionReleaseApproved` is no longer hardcoded
+  false — `AGENTIBE_PRODUCTION_RELEASE=approved` flips the readiness report
+  and `/health/ready` flag on the shared runtime; default remains false.
+- *Failover*: `shared-runtime.yml` gained a `failover` job — standalone
+  PostgreSQL 16 binaries on ubuntu-latest run
+  `npm run test:failover:shared` (primary→standby base-backup, promote,
+  lease/idempotency assertions). Multi-node safety primitives already
+  existed (`pg_advisory_xact_lock`, capacity leases, event dedup).
+- *Rehearsal*: `end-to-end-rehearsal.test.mjs` drives the real HTTP surface
+  (`createPreviewServer`): search → enquiry → handoff →
+  `/api/buyer-orders` confirmations → `confirm_purchase` → commission
+  accrual → `sale.paid` supersede → `order.fulfilled` → buyer review.
+  It exposed three defects:
+  1. `CommerceRuntime.buyerReferrals` bound only `owner` to a two-
+     placeholder query (`expires>=?` got NULL) — confirmations were always
+     empty; fixed by binding `this.clock()`.
+  2. `SupplierAccounts.findOrder` could match a superseded/voided order
+     sharing `supplierOrderId`/`referralId` with the live record, failing
+     `order.fulfilled` as ambiguous; terminal statuses are now excluded.
+  3. A fresh buyer report flowed into `outstanding`, so `uncollected_
+     commission`/credit-limit reasons dropped the supplier **immediately**
+     — voiding the 21-day reconciliation grace and enabling a one-report
+     search-removal DoS. Dev policy now excludes `disputed` and in-window
+     `buyer_reported` orders from `outstanding` (past-window reports count
+     as established debt); shared `withPolicy` subtracts the same unverified
+     set from the pre-aggregated `agentibe_account_totals` synthesis.
+     `commission-enforcement.test.mjs` expectations updated to assert the
+     deferred-debt semantics (in-window `[]`, past-window counted,
+     disputed `[]`).
+
 Revision 2.6 (17 December 2026): owner-directed feature — **commission
 enforcement through buyer-confirmed purchases**, under the same convention.
 Acceptance stays at connection setup (registration alone is useless without a

@@ -11,6 +11,15 @@ const safeLink = value => {
   catch { return null; }
 };
 
+const validLat=value=>typeof value==='number'&&Number.isFinite(value)&&value>=-90&&value<=90;
+const validLng=value=>typeof value==='number'&&Number.isFinite(value)&&value>=-180&&value<=180;
+// Great-circle distance in km (haversine). Only supplier-declared coordinates
+// and buyer-provided coordinates are used — no geocoding is inferred.
+export function haversineKm(lat1,lng1,lat2,lng2){const rad=Math.PI/180,a=Math.sin((lat2-lat1)*rad/2)**2+Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin((lng2-lng1)*rad/2)**2;return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
+export function coordinatesValid(lat,lng){return validLat(lat)&&validLng(lng);}
+export function withinRadius(lat,lng,request,serviceRadiusKm){if(!coordinatesValid(lat,lng)||!coordinatesValid(request.searchLat,request.searchLng))return false;const limit=Number.isFinite(serviceRadiusKm)?Math.min(serviceRadiusKm,request.searchRadiusKm||50):(request.searchRadiusKm||50);return haversineKm(request.searchLat,request.searchLng,lat,lng)<=limit;}
+export function localMatch(area,lat,lng,request,serviceRadiusKm){return clean(area)===clean(request.searchArea)||withinRadius(lat,lng,request,serviceRadiusKm);}
+
 export function validateRequest(request) {
   categoryProfile(request.category);
   normalizeServiceDemand(request);
@@ -18,7 +27,10 @@ export function validateRequest(request) {
   if(request.serviceGroupIds!==undefined){validateServiceGroups(request.serviceGroupIds);if(request.category!=='services'&&request.serviceGroupIds.length)throw Error('Service groups apply only to services');}
   if (!['buy', 'rent', 'lease'].includes(request.transaction)) throw new Error('Clarify buy, rent or lease before comparison.');
   if (!['local', 'foreign', 'global'].includes(request.scope) || !/^[A-Z]{2}$/.test(request.buyerCountry || '')) throw new Error('Supply scope and buyer country.');
-  if (request.scope === 'local' && !clean(request.searchArea)) throw new Error('Confirm the local search area.');
+  const hasLat=request.searchLat!=null||request.searchLng!=null;
+  if(hasLat&&!coordinatesValid(request.searchLat,request.searchLng))throw new Error('Valid buyer latitude and longitude are required together.');
+  if(request.searchRadiusKm!=null&&(typeof request.searchRadiusKm!=='number'||!Number.isFinite(request.searchRadiusKm)||request.searchRadiusKm<1||request.searchRadiusKm>500))throw new Error('Search radius must be 1–500 km.');
+  if (request.scope === 'local' && !clean(request.searchArea)&&!hasLat) throw new Error('Confirm the local search area.');
   if (request.scope === 'foreign' && !/^[A-Z]{2}$/.test(request.supplierCountry || '')) throw new Error('Choose a supplier country.');
   return request;
 }
@@ -47,14 +59,14 @@ export function inSupplierScope(listing, request) {
   if(request.category==='services'&&request.serviceGroupIds?.length&&!groupMatches(request.serviceGroupIds,serviceListingGroups(listing)))return false;
   if (request.scope === 'foreign') return listing.supplier.country === request.supplierCountry;
   if (request.scope === 'global') return true;
-  return listing.supplier.country === request.buyerCountry && clean(listing.supplier.area) === clean(request.searchArea);
+  return listing.supplier.country === request.buyerCountry && localMatch(listing.supplier.area,listing.supplier.lat,listing.supplier.lng,request,listing.supplier.serviceRadiusKm);
 }
 
-// Origin bucket for global-scope searches: local (same country and area),
-// domestic (same country, other area), foreign (other country). Exact
-// normalized area label, not a radius — disclosed in scopeNotice.
+// Origin bucket for global-scope searches: local (same country and area label,
+// or within the buyer's stated radius when coordinates are declared), domestic
+// (same country, further away), foreign (other country).
 export function originGroup(supplier, request) {
-  if (supplier?.country === request.buyerCountry) return clean(supplier?.area) === clean(request.searchArea) ? 'local' : 'domestic';
+  if (supplier?.country === request.buyerCountry) return localMatch(supplier?.area,supplier?.lat,supplier?.lng,request,supplier?.serviceRadiusKm) ? 'local' : 'domestic';
   return 'foreign';
 }
 
@@ -68,7 +80,7 @@ export function presentListing(listing) {
   const media = (listing.media || []).filter(item => item.displayRights === true && ['image', 'video', 'floor_plan', 'survey', 'document'].includes(item.type) && mediaUrl(item.url))
     .map(item => ({ type: item.type, url: mediaUrl(item.url), previewUrl:mediaUrl(item.previewUrl), caption: item.caption || '', origin: item.origin || 'supplier', factualVerification: 'not_established_by_media' }));
   return {
-    id: listing.id, description:listing.description||'', service:listing.service||null, actions:listing.actions||[], unsupportedFilters:listing.unsupportedFilters||[], missingSourceFields:listing.missingSourceFields||[], category: listing.category, originGroup: listing.originGroup||null, serviceGroupIds:listing.category==='services'?serviceListingGroups(listing):[], productGroupIds:listing.category==='goods'?productListingGroups(listing):[], title: listing.title, supplier: listing.supplier,
+    id: listing.id, description:listing.description||'', service:listing.service||null, actions:listing.actions||[], unsupportedFilters:listing.unsupportedFilters||[], missingSourceFields:listing.missingSourceFields||[], category: listing.category, originGroup: listing.originGroup||null, distanceKm:listing.distanceKm??null, serviceGroupIds:listing.category==='services'?serviceListingGroups(listing):[], productGroupIds:listing.category==='goods'?productListingGroups(listing):[], title: listing.title, supplier: listing.supplier,
     transaction: listing.transaction, assetLocation: listing.assetLocation ?? null, price: listing.price,
     identity: listing.identity ?? null, availabilityRequiresConfirmation: listing.availabilityRequiresConfirmation===true||['feed_snapshot','cache'].includes(listing.source?.sourceType), purchaseEligibility: listing.purchaseEligibility ?? 'not_confirmed',
     specifications:Object.fromEntries(Object.entries(listing.attributes).filter(([key,value])=>value&&value.status!=='unknown'&&value.value!==null&&safeLink(value.sourceUrl)).slice(0,60).map(([key,value])=>[key,{value:value.value,status:'supplier_claim',sourceUrl:safeLink(value.sourceUrl)}])), source: listing.source, supplierPolicies:listing.supplierPolicies||{}, rows, media, missingFields: rows.filter(row => row.value === null || row.status === 'unknown').map(row => row.key),
@@ -104,10 +116,14 @@ export async function retrieve(request, drivers, { timeoutMs = 4000 } = {}) {
   const index=buildServiceIndex(drivers);
   const indexed=requested.length?[...new Set([...index.values()].flat())].filter(driver=>groupMatches(requested,driver.serviceGroupIds||[])):requestedProducts.length?[...new Set([...productIndex.values()].flat())].filter(driver=>productGroupMatches(requestedProducts,driver.productGroupIds||[])):drivers;
   const eligible = indexed.filter(driver => driver.authorized === true && driver.categories.includes(request.category)
-    && (request.scope === 'foreign' ? driver.supplierCountry === request.supplierCountry : request.scope === 'global' ? true : driver.supplierCountry === request.buyerCountry && clean(driver.supplierArea) === clean(request.searchArea)));
+    && (request.scope === 'foreign' ? driver.supplierCountry === request.supplierCountry : request.scope === 'global' ? true : driver.supplierCountry === request.buyerCountry && localMatch(driver.supplierArea,driver.supplierLat,driver.supplierLng,request,driver.serviceRadiusKm)));
   if (!eligible.length) return { status: 'no_connected_sources', productRouting:{requestedGroups:requestedProducts,selectedConnections:[],mode:requestedProducts.length?'confirmed_product_groups':'category_and_location'}, serviceRouting:{requestedGroups:requested,selectedConnections:[],mode:request.serviceInference?'suggested_from_description':requested.length?'confirmed_service_groups':'category_and_location',requiresBuyerReview:!!request.serviceInference}, attempts: [], comparisons: [], message: 'No authorized configured source for this category and supplier scope. No offers were invented.' };
   let truncated = 0;
-  if (request.scope === 'global') eligible.sort((a, b) => ({ local: 0, domestic: 1, foreign: 2 }[originGroup({ country: a.supplierCountry, area: a.supplierArea }, request)] ?? 2) - ({ local: 0, domestic: 1, foreign: 2 }[originGroup({ country: b.supplierCountry, area: b.supplierArea }, request)] ?? 2));
+  if (request.scope === 'global') {
+    const rank = driver => ({ local: 0, domestic: 1, foreign: 2 }[originGroup({ country: driver.supplierCountry, area: driver.supplierArea, lat: driver.supplierLat, lng: driver.supplierLng, serviceRadiusKm: driver.serviceRadiusKm }, request)] ?? 2);
+    const distance = driver => coordinatesValid(driver.supplierLat, driver.supplierLng) && coordinatesValid(request.searchLat, request.searchLng) ? haversineKm(request.searchLat, request.searchLng, driver.supplierLat, driver.supplierLng) : Number.MAX_SAFE_INTEGER;
+    eligible.sort((a, b) => rank(a) - rank(b) || distance(a) - distance(b));
+  }
   if (eligible.length > 12 && request.scope === 'global') { truncated = eligible.length - 12; eligible.length = 12; }
   else if (eligible.length > 12) throw new Error('Driver budget exceeded; configure at most twelve eligible connections per request.');
   const attempts = await Promise.all(eligible.map(async driver => {
@@ -119,7 +135,7 @@ export async function retrieve(request, drivers, { timeoutMs = 4000 } = {}) {
       const listings = Array.isArray(result) ? result : result?.listings;
       if (!Array.isArray(listings) || listings.length > 100) throw new Error('Invalid supplier response');
       const warnings = [...new Set((Array.isArray(result?.unsupportedFilters) ? result.unsupportedFilters : []).filter(value => typeof value === 'string' && value.length <= 200))].slice(0, 50);
-      const checked = listings.map(validateListing).map(listing => ({...listing, originGroup: originGroup(listing.supplier, request), unsupportedFilters: [...new Set([...(Array.isArray(listing.unsupportedFilters) ? listing.unsupportedFilters : []), ...warnings])].filter(value => typeof value === 'string' && value.length <= 200).slice(0, 100)}));
+      const checked = listings.map(validateListing).map(listing => ({...listing, originGroup: originGroup(listing.supplier, request), distanceKm:coordinatesValid(listing.supplier?.lat,listing.supplier?.lng)&&coordinatesValid(request.searchLat,request.searchLng)?Math.round(haversineKm(request.searchLat,request.searchLng,listing.supplier.lat,listing.supplier.lng)*10)/10:null, unsupportedFilters: [...new Set([...(Array.isArray(listing.unsupportedFilters) ? listing.unsupportedFilters : []), ...warnings])].filter(value => typeof value === 'string' && value.length <= 200).slice(0, 100)}));
       return { driver: driver.id, status: 'success', listings: checked, coverage: result?.coverage ?? null, unsupportedFilters: warnings };
     } catch (error) {
       const allowed=['timeout','unauthorized','rate_limited','invalid_response','blocked_endpoint','redirect_blocked','transport_error','supplier_error','unsupported','invalid_request'];
@@ -134,8 +150,11 @@ export async function retrieve(request, drivers, { timeoutMs = 4000 } = {}) {
     serviceRouting:{requestedGroups:requested,selectedConnections:eligible.map(d=>d.id),mode:request.serviceInference?'suggested_from_description':requested.length?'confirmed_service_groups':'category_and_location',requiresBuyerReview:!!request.serviceInference},
     status: !successes.length ? 'failed' : successes.length < attempts.length ? 'partial' : comparisons.length ? 'completed' : 'no_match',
     attempts: attempts.map(({ driver, status, coverage, unsupportedFilters }) => ({ driver, status, ...(status==='success'?{coverage,unsupportedFilters}:{}) })), comparisons,
-    scopeNotice: request.scope === 'global'
-      ? 'Local, domestic and worldwide connected suppliers were searched together — each offer is labelled by its supplier origin. Local area uses an exact normalized label in this foundation, not a radius or Maps calculation.' + (truncated ? ' ' + truncated + ' further connected suppliers were not contacted; local and domestic suppliers were searched first.' : '')
-      : 'Only configured authorized suppliers were searched. Local area uses an exact normalized label in this foundation, not a radius or Maps calculation.'
+    scopeNotice: (request.scope === 'global'
+      ? 'Local, domestic and worldwide connected suppliers were searched together — each offer is labelled by its supplier origin. ' + (truncated ? truncated + ' further connected suppliers were not contacted; local and domestic suppliers were searched first. ' : '')
+      : 'Only configured authorized suppliers were searched. ')
+      + (coordinatesValid(request.searchLat,request.searchLng)
+        ? 'Local matching uses the buyer-provided coordinates: suppliers within '+(request.searchRadiusKm||50)+' km by declared location count as local alongside the area label. Distances are approximate straight-line estimates, not travel or delivery guarantees.'
+        : 'Local area uses an exact normalized label in this foundation, not a radius or Maps calculation.')
   };
 }

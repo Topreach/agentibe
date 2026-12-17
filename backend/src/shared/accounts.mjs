@@ -219,13 +219,23 @@ export class SharedAccounts {
             )
           ).rows)
             domain.data.events[row.event_key] = row.data;
+        let unverified=new Map();
         if (withPolicy) {
+          const reportedRows=(await client.query("SELECT data FROM agentibe_orders WHERE supplier_id=$1 AND data->>'reportedBy'='buyer' AND data->>'status' IN('buyer_reported','disputed') ORDER BY key LIMIT 101",[id])).rows;
+          if(reportedRows.length>100)throw fail('Too many unreconciled buyer reports; reconcile billing before continuing.',409);
+          domain.data.reportedOrders=reportedRows.map(r=>r.data);
+          // Contested or still-grace-window reports are unverified attestations;
+          // they are kept out of the aggregated outstanding balance so a false
+          // report cannot silently breach billing limits before reconciliation.
+          const policyNow=Date.parse(now);
+          for(const r of reportedRows){const o=r.data;if(o.status==='disputed'||(o.status==='buyer_reported'&&Date.parse(o.reconcileBy||'')>policyNow))unverified.set(o.currency,(unverified.get(o.currency)||0)+(o.commissionMinor||0));}
           const balances = (
             await client.query(
               "SELECT currency,outstanding::text,reversal_due::text FROM agentibe_account_totals WHERE supplier_id=$1",
               [id],
             )
           ).rows;
+          for (const row of balances)if(unverified.get(row.currency))row.outstanding=String(Math.max(0,Number(row.outstanding)-unverified.get(row.currency)));
           for (const row of balances)
             for (const [field, sign] of [
               ["outstanding", 1],
@@ -250,9 +260,6 @@ export class SharedAccounts {
         }
         domain.data.commissionInvoices = [];
         if (withPolicy) {
-          const reported=(await client.query("SELECT data FROM agentibe_orders WHERE supplier_id=$1 AND data->>'reportedBy'='buyer' AND data->>'status' IN('buyer_reported','disputed') ORDER BY key LIMIT 101",[id])).rows;
-          if(reported.length>100)throw fail('Too many unreconciled buyer reports; reconcile billing before continuing.',409);
-          domain.data.reportedOrders=reported.map(r=>r.data);
           const due = (
             await client.query(
               "SELECT data FROM agentibe_supplier_invoices WHERE supplier_id=$1 AND status='open' AND remaining_minor>0 AND due_at<clock_timestamp() ORDER BY due_at LIMIT 101",

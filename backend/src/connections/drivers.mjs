@@ -9,7 +9,7 @@ import { validateListing,presentListing } from '../engine.mjs';
 const claim=(value,sourceUrl,unit=null)=>({value,unit,status:value===null?'unknown':'supplier_claim',sourceUrl});
 const text=value=>String(value??'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
 function amount(value,minor=0){if(!Number.isInteger(minor)||minor<0||minor>6||typeof value!=='string'||!/^\d+(?:\.\d+)?$/.test(value))return null;const n=Number(value);return Number.isFinite(n)&&n<=Number.MAX_SAFE_INTEGER?n/10**minor:null;}
-function listing(config,fields){return validateListing({category:'goods',transaction:'buy',supplier:{id:config.id,name:config.name,country:config.supplierCountry,area:config.supplierArea},assetLocation:null,media:[],attributes:{},...fields});}
+function listing(config,fields){return validateListing({category:'goods',transaction:'buy',supplier:{id:config.id,name:config.name,country:config.supplierCountry,area:config.supplierArea,lat:config.supplierLat??null,lng:config.supplierLng??null,serviceRadiusKm:config.serviceRadiusKm??null},assetLocation:null,media:[],attributes:{},...fields});}
 function context(config,request){
   if(!config.categories.includes(request.category))throw new ConnectionError('unsupported','Category is not mapped by this connection');
   if(request.transaction!=='buy'&&config.type!=='agentify-search')throw new ConnectionError('unsupported','This storefront driver supports product purchase only');
@@ -33,7 +33,7 @@ export function makeDriver(config,{http,env=process.env,now=()=>new Date().toISO
   const enabled=config.enabled===true;
   const send=http||createTransport({origin:base.origin});
   const secret=name=>{if(!/^[A-Z][A-Z0-9_]*$/.test(name||'')||!env[name])throw new ConnectionError('unauthorized','Configured supplier credential is unavailable');return env[name];};
-  const driver={id:config.id,authorized:enabled,categories:config.categories,serviceGroupIds:config.serviceGroupIds||[],productGroupIds:config.productGroupIds||[],supplierCountry:config.supplierCountry,supplierArea:config.supplierArea||'',capabilities:{search:true,writes:false,images:config.mediaDisplayApproved===true,deliveryQuotes:false,wholesale:false}};
+  const driver={id:config.id,authorized:enabled,categories:config.categories,serviceGroupIds:config.serviceGroupIds||[],productGroupIds:config.productGroupIds||[],supplierCountry:config.supplierCountry,supplierArea:config.supplierArea||'',supplierLat:config.supplierLat??null,supplierLng:config.supplierLng??null,serviceRadiusKm:config.serviceRadiusKm??null,capabilities:{search:true,writes:false,images:config.mediaDisplayApproved===true,deliveryQuotes:false,wholesale:false}};
   driver.search=async(request,{signal}={})=>{
     if(!enabled)throw new ConnectionError('unauthorized','Connection is disabled');context(config,request);
     if(typeof accountAccess!=='function')throw new ConnectionError('unauthorized','Supplier account policy is not configured');
@@ -77,7 +77,7 @@ export function makeDriver(config,{http,env=process.env,now=()=>new Date().toISO
     const headers=config.tokenEnv?{Authorization:'Bearer '+secret(config.tokenEnv)}:{};
     const {data}=await send(url.href,{method:'POST',signal,headers,body:{contractVersion:'1.0',category:request.category,transaction:request.transaction,query:request.searchPhrase,quantity:request.quantity??null,mode:request.mode??null,destination:destinationArea(request.destination),hardConstraints:request.hardConstraints||[],...(request.category==='services'?{serviceBrief:request.serviceBrief||null}:{}),page:{limit:10,cursor:null}}});
     if(!Array.isArray(data.listings)||data.listings.length>100)throw new ConnectionError('invalid_response','Invalid standard search response');
-    const listings=data.listings.map(item=>{if(!item.id||!Array.isArray(item.media||[]))throw new ConnectionError('invalid_response','Listing identity/media is invalid');return validateListing({...item,id:config.id+':'+item.id,supplier:{id:config.id,name:config.name,country:config.supplierCountry,area:config.supplierArea||''},source:{...item.source,connectionId:config.id,retrievedAt},media:(item.media||[]).map(media=>({...media,displayRights:config.mediaDisplayApproved===true&&media.displayRights===true}))});});
+    const listings=data.listings.map(item=>{if(!item.id||!Array.isArray(item.media||[]))throw new ConnectionError('invalid_response','Listing identity/media is invalid');return validateListing({...item,id:config.id+':'+item.id,supplier:{id:config.id,name:config.name,country:config.supplierCountry,area:config.supplierArea||'',lat:config.supplierLat??null,lng:config.supplierLng??null,serviceRadiusKm:config.serviceRadiusKm??null},source:{...item.source,connectionId:config.id,retrievedAt},media:(item.media||[]).map(media=>({...media,displayRights:config.mediaDisplayApproved===true&&media.displayRights===true}))});});
     if(listings.some(item=>item.category!==request.category||item.transaction!==request.transaction))throw new ConnectionError('invalid_response','Supplier response does not match category/transaction');
     return {listings,coverage:{exhaustive:false,hasMore:data.page?.hasMore===true},unsupportedFilters:Array.isArray(data.unsupportedFilters)?data.unsupportedFilters:[]};
   };
