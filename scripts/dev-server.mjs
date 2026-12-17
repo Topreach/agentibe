@@ -60,6 +60,7 @@ import {SupplierAccounts} from '../backend/src/accounts.mjs';
 import {SupplierDashboard} from '../backend/src/supplier-dashboard.mjs';
 import {defaultCatalog} from '../backend/src/supplier-catalog.mjs';
 import {SupplierWebhookService,SupplierWebhookHttp} from '../backend/src/supplier-webhook.mjs';
+import {SiteChatService,SiteChatHttp} from '../backend/src/website-chat.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -109,7 +110,7 @@ function sessionToken(request){const value=String(request.headers?.cookie||'').s
 const draftCookie=token=>'agentibe_supplier_draft='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000';
 const json=(res,status,data,extra={})=>{res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8',...extra});res.end(JSON.stringify(data));};
 async function body(req,maxBytes=16384){let size=0,parts=[];for await(const chunk of req){size+=Buffer.byteLength(chunk);if(size>maxBytes)throw Error(maxBytes===16384?'Request exceeds 16 KB':maxBytes===65536?'Request exceeds 64 KB':'Image request exceeds 8.5 MB');parts.push(chunk);}try{return JSON.parse(Buffer.concat(parts.map(p=>Buffer.from(p))).toString());}catch{throw Error('Valid JSON required');}}
-export async function handlePreview(request,response,{assessWebsite=assessSupplierWebsite,identifyPublicWebsite=identifyWebsite,dashboardService,accountService,extractBrief=extractBuyerBrief,buyerService,googleService,converseBuyer=converseWithBuyer,commerceService,merchantService,offerAnswer=answerOffer,offerImage=readOfferImage,passwordRecoveryService,mobileAccessService,enquiryService,quotationService,supplierHttpService,sharedRuntimeBoundary,adminAuthService,roleClientAddress,interestService,recommendationService,supplierWebhookService}={}){
+export async function handlePreview(request,response,{assessWebsite=assessSupplierWebsite,identifyPublicWebsite=identifyWebsite,dashboardService,accountService,extractBrief=extractBuyerBrief,buyerService,googleService,converseBuyer=converseWithBuyer,commerceService,merchantService,offerAnswer=answerOffer,offerImage=readOfferImage,passwordRecoveryService,mobileAccessService,enquiryService,quotationService,supplierHttpService,sharedRuntimeBoundary,adminAuthService,roleClientAddress,interestService,recommendationService,supplierWebhookService,siteChatService}={}){
  const path=request.url?.split('?')[0];
  if(path==='/sitemap.xml'||path==='/robots.txt'){
   if(!['GET','HEAD'].includes(request.method)){response.writeHead(405,{'Allow':'GET, HEAD','Cache-Control':'no-store'});response.end();return;}
@@ -158,6 +159,10 @@ export async function handlePreview(request,response,{assessWebsite=assessSuppli
  if(path?.startsWith('/api/supplier-webhook/')){
   const service=supplierWebhookService||new SupplierWebhookService({catalog:defaultCatalog(),connection:async id=>{const accounts=accountService||await accountStore(),dashboard=dashboardService||dashboardStore(),runtime=commerceService||commerceRuntime(accounts,dashboard);const activated=runtime.webhookConnection(id);if(activated)return activated;for(const user of auth().db.prepare('SELECT id,draft_token FROM supplier_users').all()){const site=onboarding().read(user.draft_token)?.websites.find(s=>s.setup?.connectionDraft?.id===id&&s.setup.connectionDraft.type==='webhook-catalog');if(site)return {supplierId:user.id,websiteId:site.id,config:site.setup.connectionDraft};}return null;},secret:async context=>(dashboardService||dashboardStore()).secret(context.supplierId,context.websiteId)});
   if(await new SupplierWebhookHttp({service}).handle(request,response,{json,body}))return;
+ }
+ if(path?.startsWith('/api/site-chat/')){
+  const service=siteChatService||new SiteChatService({connection:async id=>{const accounts=accountService||await accountStore(),dashboard=dashboardService||dashboardStore(),runtime=commerceService||commerceRuntime(accounts,dashboard),row=runtime.db.prepare('SELECT * FROM commerce_connections WHERE id=? AND enabled=1').get(id);return row?{supplierId:row.account_id,websiteId:row.website_id,config:JSON.parse(row.config),driver:runtime.driver(row)}:null;}});
+  if(await new SiteChatHttp({service}).handle(request,response,{json,body,limit:async id=>offerLimit('site-chat:'+id,'site-chat',120)&&offerLimit(request.socket?.remoteAddress||'unknown','site-chat-ip',30)}))return;
  }
  if(path?.startsWith('/api/attribution/merchant/')||path?.startsWith('/api/attribution/candidate/')){
   try{const integrationId=path.split('/').at(-1);if(!/^[a-f0-9-]{36}$/.test(integrationId))throw Object.assign(Error('Integration not found'),{status:404});const accounts=accountService||await accountStore(),runtime=commerceService||commerceRuntime(accounts,dashboardService||dashboardStore()),service=merchantService||merchantAttribution(runtime);

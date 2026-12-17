@@ -166,6 +166,47 @@ register conventions.
 | P-05 | Adopted (implemented) | `backend/src/ai-telemetry.mjs` + `backend/src/shared/ai-telemetry.mjs`: bounded category counts only (`ai_unavailable`, `storage_unavailable`, `contract_rejected`, `refusal`, `success`); no buyer text, no free-form keys. Wired at the real call sites in `scripts/dev-server.mjs` (conversation + offer-answer, scoped per path) and `SharedBuyerAssistant`; shared store uses `SharedPostgres.put` JSONB upsert — no schema change. Unit and shared integration tests added; full regression 648 pass / 0 fail / 4 pre-existing PHP skips | 2026-12-17 |
 | P-06 | Adopted (implemented) | Owner decision: **disclosed degraded mode**. All four buyer AI surfaces now return `aiUnavailable:true` with 503 when the outcome classifies as `ai_unavailable` (credential absent or AI transport failure) — typed, never string-matched. `api()` propagates the flag; `app.js` and `buyer-chat.js` then disclose the outage and open the existing manual brief form (`state.manual` path — full review/consent flow unchanged, nothing re-sent to AI). Shared runtime asserts the flag in `shared-ai-telemetry.test.mjs`. Refusals and contract rejections are deliberately **not** flagged — the AI responded; they are not outages | 2026-12-17 |
 
+Revision 2.5 (17 December 2026): owner-directed feature — **the connection as
+the supplier's own website assistant**, under the same convention (no live
+supplier contact, credential, deployment or store action performed).
+
+- *Service* (`backend/src/website-chat.mjs`): `SiteChatService` resolves an
+  enabled connection by id, assembles bounded supplier-provided facts
+  (business identity, pushed `knowledge.set` claims inside the 7-day evidence
+  window, up to 15 catalog offers via the same driver `search`), then makes a
+  single OpenAI structured call that may only compose a reply over supplied
+  fact ids — never free-text facts. Output is validated: reply string,
+  `grounded` boolean, ≤8 fact ids each verified against the assembled set;
+  sources returned are the source URLs of selected facts only (≤4). Refusal
+  → fixed honest fallback; empty fact set → honest fallback without an AI
+  call (no empty schema enum). Unconfirmed answers are marked `grounded:false`
+  and prices/availability are always qualified as needing confirmation.
+- *HTTP* (`SiteChatHttp`): `POST /api/site-chat/<id>` — id regex-gated,
+  opt-in `config.siteChat===true` required (404 otherwise), CORS pinned to
+  `approvedUrl(config.baseUrl).origin` (OPTIONS preflight + `Vary: Origin`;
+  mismatched origins rejected 403), JSON content-type enforced, 8 KB body,
+  1–500 char question, caller-supplied rate limit → 429.
+- *Wiring*: `config.siteChat` is opt-in only via `connections/setup.mjs`
+  (`siteChat` allowed field → `config.siteChat=true` when explicitly true).
+  Dev route in `scripts/dev-server.mjs` with in-process `offerLimit` buckets
+  (120/conn + 30/IP per minute); shared boundary in `shared/services.mjs`
+  with `agentibe_auth_limits` transaction counters (300/conn + 60/IP per
+  hour). Both resolve the live driver so feed, plugin and platform
+  connections all answer.
+- *Supplier surface*: `public/site-chat.js` — a self-contained embeddable
+  widget (one `<script>` tag, `data-connection` id, API origin derived from
+  its own `src`); dialog, aria-live log, ungrounded styling, source links,
+  standing "supplier-provided / confirm before purchase" notice, textContent-
+  only rendering (no HTML injection). Wizard gains an opt-in checkbox on all
+  known platforms plus a copyable embed snippet once a connection id exists;
+  resave triggers on checkbox change.
+- Tests: `website-chat.test.mjs` (5) — grounded reply + source mapping, opt-in
+  enforcement, empty-fact fallback without AI call, invented-id/refusal/
+  malformed-output rejection, CORS pin + preflight + 403/405/415/429/400 and
+  path-pass-through. Regression 670 pass / 0 fail / 4 PHP skips; inventory
+  144 files green. `website-chat.mjs` and `site-chat.js` are deliberately
+  **not** connector-contract inventory sources; the new test is.
+
 Revision 2.4 (17 December 2026): owner-directed features — **global search
 scope** and **wider answer grounding**, same convention (no live supplier
 contact, credential, deployment or store action).

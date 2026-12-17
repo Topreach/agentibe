@@ -45,6 +45,7 @@ import {SharedSupplierHttp} from './supplier-http.mjs';
 import {SharedSupplierCatalog} from './supplier-catalog.mjs';
 import {SupplierWebhookService,SupplierWebhookHttp} from '../supplier-webhook.mjs';
 import {SupplierNotifier} from '../supplier-notify.mjs';
+import {SiteChatService,SiteChatHttp} from '../website-chat.mjs';
 const supportedApis=new Set(['/api/buyer-recommendations','/api/buyer-favourites','/api/supplier-registration-terms','/api/auth/config','/api/buyer-session','/api/buyer-signup','/api/buyer-login','/api/buyer-logout','/api/buyer-history','/api/search','/api/handoff','/api/offer-details','/api/offer-image','/api/offer-question','/api/buyer-focus','/api/buyer-followup','/api/buyer-enquiries','/api/buyer-orders','/api/mobile-access','/api/runtime']);
 /** Explicit shared composition root. Incomplete routes must never silently
  * fall back to another identity store, a process-local vault or a JSON ledger. */
@@ -83,6 +84,8 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const merchantHttp=new SharedMerchantHttp({merchant,support,auth:administrators,publicOrigin,billing,enabled:adminWorkspaceEnabled});
  const supplierWebhook=new SupplierWebhookService({catalog:supplierCatalog,connection:async id=>{const row=await registry.row(id);if(row)return {supplierId:row.supplier_id,websiteId:row.website_id,config:row.config};return drafts.findPreparedConnection(id);},secret:async context=>credentials.read(context.supplierId,context.websiteId,{role:'supplier',id:context.supplierId,accountId:context.supplierId})}),webhookHttp=new SupplierWebhookHttp({service:supplierWebhook});
  const supplierNotifier=new SupplierNotifier();supplierNotifier.registry=registry;supplierNotifier.credentials=credentials;
+ const siteChat=new SiteChatService({connection:async id=>{const row=await registry.row(id);return row?{supplierId:row.supplier_id,websiteId:row.website_id,config:row.config,driver:await registry.driver(row)}:null;}}),siteChatHttp=new SiteChatHttp({service:siteChat});
+ const siteChatLimit=async(id,request)=>{const address=requestClientAddress(request,{publicOrigin});return store.transaction(async client=>{for(const [key,max]of[['site-ai:'+id,300],['site-ai-ip:'+address,60]]){const row=(await client.query("INSERT INTO agentibe_auth_limits(id,count,until_at) VALUES($1,1,clock_timestamp()+interval '1 hour') ON CONFLICT(id) DO UPDATE SET count=CASE WHEN agentibe_auth_limits.until_at<=clock_timestamp() THEN 1 ELSE LEAST(agentibe_auth_limits.count+1,1000000) END,until_at=CASE WHEN agentibe_auth_limits.until_at<=clock_timestamp() THEN clock_timestamp()+interval '1 hour' ELSE agentibe_auth_limits.until_at END RETURNING count",[key])).rows[0];if(row.count>max)return false;}return true;});};
  if(adminWorkspaceEnabled)administrators.availableSections=['overview','suppliers','buyers','support','complaints','queries','connections','finance','attribution','reviews','email','audit','leads','rates','configuration','security'];
  const adminOperations=new SharedAdminOperations({store,auth:administrators,support,accounts,registry,publicOrigin});supportHttp.operations=adminOperations;
  const adminWorkspace=adminWorkspaceEnabled?(token,options)=>adminOperations.snapshot(token,options):null;
@@ -97,6 +100,7 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   if(await billingHttp.handle(request,response,{json,body}))return true;
   if(await merchantHttp.handle(request,response,{json,body}))return true;
   if(await webhookHttp.handle(request,response,{json,body}))return true;
+  if(await siteChatHttp.handle(request,response,{json,body,limit:id=>siteChatLimit(id,request)}))return true;
   if(await connectors.handle(request,response,{json,body}))return true;
   if(await websiteResearch.handle(request,response,{json,body}))return true;
   if(await nativePush.handle(request,response,{json,body}))return true;

@@ -7,7 +7,7 @@ import {resolveSupplierRegion} from '../subdivisions.mjs';
 const systems=['woocommerce','shopify','bigcommerce','adobe','universal','push_feed','custom','unknown'];
 export function prepareSupplierSetup(input) {
   if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Supplier profile required');
-  const allowed=['id','name','accountId','website','productSystem','supplierCountry','supplierArea','supplierRegionCode','supplierRegionName','categories','productGroupIds','serviceGroupIds','connectionMethod','apiBaseUrl','searchPath','frontend','feedAdapter','feedCurrency','notifyUrl'];
+  const allowed=['id','name','accountId','website','productSystem','supplierCountry','supplierArea','supplierRegionCode','supplierRegionName','categories','productGroupIds','serviceGroupIds','connectionMethod','apiBaseUrl','searchPath','frontend','feedAdapter','feedCurrency','notifyUrl','siteChat'];
   if(Object.keys(input).some(key=>!allowed.includes(key)))throw new Error('Unsupported setup field; credentials must use a secure separate workflow');
   if(Object.keys(input).some(key=>/secret|password|api.?key|access.?token/i.test(key)))throw new Error('Do not put credentials in setup profiles. Use the secure credential workflow.');
   if(typeof input.id!=='string'||!/^[-a-zA-Z0-9_]{1,80}$/.test(input.id)||typeof input.name!=='string'||!input.name.trim())throw new Error('Supplier id/name required');
@@ -29,6 +29,7 @@ export function prepareSupplierSetup(input) {
   if(['bigcommerce','agentibe-v2','webhook-catalog'].includes(config.type))config.tokenEnv=tokenEnv;
   if(['bigcommerce','adobe'].includes(config.type)){config.graphqlPath='/graphql';if(config.type==='adobe')config.deployment='paas';}
   if(config.type==='webhook-catalog'){const adapter=['universal','woocommerce','shopify'].includes(input.feedAdapter)?input.feedAdapter:'universal';config.feedAdapter=adapter;if(adapter!=='universal'){if(!/^[A-Z]{3}$/.test(input.feedCurrency||''))throw new Error('Declare the store currency for the platform feed');config.feedCurrency=input.feedCurrency;}}
+  if(input.siteChat===true)config.siteChat=true;
   if(input.notifyUrl!==undefined){const notify=approvedUrl(input.notifyUrl);if(notify.origin!==apiBase.origin||notify.search)throw new Error('The notification endpoint must be an approved same-website HTTPS URL');config.notifyUrl=notify.href;}
   if(config.type==='agentibe-v2')config.searchPath=input.searchPath&&input.searchPath!=='/agentify/v1/search'?input.searchPath:'/agentibe/v2/search';
   if(config.type==='agentibe-v2'&&config.searchPath.endsWith('/search')){const prefix=config.searchPath.slice(0,-7);config.lookupPath=prefix+'/offer-lookup';config.policiesPath=prefix+'/policies';config.knowledgePath=prefix+'/knowledge';}
