@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Agentibe Read-Only Connector
  * Description: No-code public WooCommerce catalogue and selected WordPress service/business-information access for Agentibe.
- * Version: 0.2.1
+ * Version: 0.3.0
  * Update URI: https://connectors.agentibe.invalid/wordpress/agentibe-read-only-connector
  * Requires at least: 6.2
  * Requires PHP: 8.1
@@ -10,6 +10,7 @@
  */
 if (!defined('ABSPATH')) { exit; }
 require_once __DIR__ . '/lifecycle.php';
+require_once __DIR__ . '/attribution.php';
 
 final class Agentibe_Read_Only_Connector {
     const OPTION = 'agentibe_read_only_settings';
@@ -22,6 +23,7 @@ final class Agentibe_Read_Only_Connector {
         add_filter('rest_post_dispatch', [__CLASS__, 'no_cache'], 10, 3);
         add_filter('update_plugins_connectors.agentibe.invalid', ['Agentibe_Connector_Lifecycle', 'update_info'], 10, 4);
         add_filter('upgrader_pre_download', ['Agentibe_Connector_Lifecycle', 'verified_download'], 10, 4);
+        Agentibe_Attribution::boot();
     }
     public static function assets($hook) { if ($hook === 'settings_page_agentibe-connection') { wp_enqueue_script('agentibe-connection-admin', plugins_url('admin.js', __FILE__), [], '0.2.0', true); } }
     public static function settings() { return get_option(self::OPTION, []); }
@@ -36,6 +38,33 @@ final class Agentibe_Read_Only_Connector {
             check_admin_referer('agentibe_connection_settings');
             if (isset($_POST['pair'])) {
                 $result = Agentibe_Connector_Lifecycle::pair(wp_unslash($_POST['agentibe_origin'] ?? ''), trim(wp_unslash($_POST['installation_code'] ?? ''))); $s = self::settings(); $message = is_wp_error($result) ? $result->get_error_message() : 'Paired securely. Return to Agentibe to test a known product or service.';
+            } elseif (isset($_POST['attr_save'])) {
+                if (empty($_POST['attr_enabled'])) {
+                    $s['attr_enabled'] = false; update_option(self::OPTION, $s, false);
+                    $message = 'Order attribution reporting is disabled. Any queued reports are retained for review or a later re-enable.';
+                } elseif (empty($_POST['attr_consent'])) {
+                    $message = 'Please authorise the stated attribution purpose before enabling order reporting.';
+                } else {
+                    $id = trim(sanitize_text_field(wp_unslash($_POST['attr_integration_id'] ?? '')));
+                    $secret = trim((string) wp_unslash($_POST['attr_secret'] ?? ''));
+                    $days = absint($_POST['attr_window_days'] ?? 0);
+                    if (!preg_match('/^[a-f0-9-]{36}$/', $id)) {
+                        $message = 'Use the exact reporting integration identifier provisioned in Agentibe Sale confirmation.';
+                    } elseif ($days < 1 || $days > 30) {
+                        $message = 'Enter the accepted attribution window of 1–30 days.';
+                    } elseif ($secret !== '' && strlen($secret) < 32) {
+                        $message = 'The reporting signing secret is too short; use the full server-only secret shown once in Agentibe.';
+                    } elseif (empty($s['agentibe_origin'])) {
+                        $message = 'Pair the read-only connection first so the trusted Agentibe address is known.';
+                    } else {
+                        $s['attr_integration_id'] = $id; $s['attr_window_days'] = $days; $s['attr_origin'] = $s['agentibe_origin'];
+                        if ($secret !== '') { $s['attr_secret'] = $secret; }
+                        $s['attr_enabled'] = !empty($s['attr_secret']);
+                        $s['attr_consent'] = ['version' => Agentibe_Attribution::CONSENT_VERSION, 'by' => get_current_user_id(), 'at' => gmdate('c')];
+                        update_option(self::OPTION, $s, false);
+                        $message = $s['attr_enabled'] ? 'Attribution saved. Only orders carrying an Agentibe referral reference are reported.' : 'Attribution saved but inactive until the signing secret is provided.';
+                    }
+                }
             } elseif (isset($_POST['revoke'])) {
                 $confirmed = Agentibe_Connector_Lifecycle::disconnect(); $s = self::settings(); $message = $confirmed ? 'Disconnected locally and in Agentibe.' : 'Local access is disabled. If Agentibe was unreachable, also disconnect this website in its dashboard.';
             } elseif (empty($_POST['consent'])) {
@@ -83,7 +112,18 @@ final class Agentibe_Read_Only_Connector {
         }
         echo '<h2>Read-only permission</h2><p>Agentibe uses the approved products, services and public business information for comparisons and buyer questions about your business and buying terms. This does not authorise payments, website edits, orders/customer-account access or unrelated private records.</p><p><label><input required type="checkbox" name="consent"> I am authorised to enable this read-only connection and approve sharing the selected information for those purposes.</label></p>';
         submit_button('Save public information');
-        echo '</form><hr><form method="post">'; wp_nonce_field('agentibe_connection_settings'); submit_button('Revoke Agentibe access', 'delete', 'revoke'); echo '</form></div>';
+        echo '</form><h2>Order attribution (optional)</h2>';
+        $queue = is_array($s['attr_queue'] ?? null) ? $s['attr_queue'] : []; $queued = 0; $failed = 0;
+        foreach ($queue as $pending) { if (($pending['status'] ?? '') === 'failed') { $failed++; } else { $queued++; } }
+        echo '<p>Status: <strong>' . (Agentibe_Attribution::ready() ? 'Active' : 'Inactive') . '</strong>' . ($queue ? ' — ' . $queued . ' pending, ' . $failed . ' failed report(s)' : '') . '. When active, only orders carrying an Agentibe referral reference are reported to the provisioned integration for commission verification. Buyer personal details are never included and checkout stays on this website.</p>';
+        echo '<form method="post">'; wp_nonce_field('agentibe_connection_settings');
+        echo '<p><label>Reporting integration ID<br><input class="regular-text code" name="attr_integration_id" maxlength="36" value="' . esc_attr($s['attr_integration_id'] ?? '') . '" placeholder="Provisioned in Agentibe Sale confirmation"></label></p>';
+        echo '<p><label>Reporting signing secret<br><input class="regular-text code" type="password" name="attr_secret" autocomplete="new-password" value="" placeholder="' . (!empty($s['attr_secret']) ? 'Saved — enter a value to replace' : 'Shown once when the integration is created') . '"></label></p>';
+        echo '<p><label>Accepted attribution window (days)<br><input type="number" min="1" max="30" name="attr_window_days" value="' . esc_attr($s['attr_window_days'] ?? 30) . '"></label></p>';
+        echo '<p><label><input type="checkbox" name="attr_enabled" ' . checked(!empty($s['attr_enabled']), true, false) . '> Enable signed order reporting for attributed sales</label></p>';
+        echo '<p><label><input required type="checkbox" name="attr_consent"> I am authorised to report attributed order references, amounts and product identifiers to Agentibe for commission verification.</label></p>';
+        submit_button('Save attribution settings', 'secondary', 'attr_save'); echo '</form>';
+        echo '<hr><form method="post">'; wp_nonce_field('agentibe_connection_settings'); submit_button('Revoke Agentibe access', 'delete', 'revoke'); echo '</form></div>';
     }
     public static function routes() {
         foreach (['search' => 'POST', 'offer-lookup' => 'POST', 'policies' => 'GET', 'knowledge' => 'GET'] as $route => $method) {

@@ -83,11 +83,15 @@
     },
     {
       "path": "supplier-connectors/wordpress/agentibe-wordpress-connector/agentibe-wordpress-connector.php",
-      "sha256": "f0b2abd855bc813a9acbe44a976a73a3336d14a2b2dfe95422e1d59dee8ded5a"
+      "sha256": "d79a8bf7dab27bb0d5ae0769c5a00594f60f2365334dbdc13d8d914f0469f97c"
     },
     {
       "path": "supplier-connectors/wordpress/agentibe-wordpress-connector/lifecycle.php",
-      "sha256": "39a6027e5e3e71931366c5e38f5a2bd69de0c9eb146fdf0d5c68c225f2ef50b9"
+      "sha256": "d75325bbb86a25e72b9be4263ec62781114bbddbff0d9586da357b899a5d9488"
+    },
+    {
+      "path": "supplier-connectors/wordpress/agentibe-wordpress-connector/attribution.php",
+      "sha256": "6319cc6cf04364378c85db0c2cafdc77868605d0611297ffffd31622081786a6"
     },
     {
       "path": "supplier-connectors/php/src/Kernel.php",
@@ -219,7 +223,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "92e571b02878955ba8ba220a90438c3156da70a76f9a22303de640699b84f53c"
+      "sha256": "beee43aa434c38e76e53a0d66d9240a1286e86210011f37a3f6ff33a52f29bb9"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -311,7 +315,7 @@
     },
     {
       "path": "backend/src/shared/services.mjs",
-      "sha256": "5e5be43e4eb0337622be8d2cce3fda7e946407c058ec8d28da2c375a4cfbfa61"
+      "sha256": "cfafd4318c5b257194c90f46aaa3257fec57bb17d37b0407280115e05cae3b40"
     },
     {
       "path": "backend/integration/run-shared.mjs",
@@ -379,7 +383,7 @@
     },
     {
       "path": "backend/src/shared/retention.mjs",
-      "sha256": "f4228b17876c73e5e79e47c6b5e633d6b03113858a4a634664844a2b3ba28e6f"
+      "sha256": "399a5b490230ba3305e73b6b47e2881b8f9e86a7397d0e6fad9103130e6a5f4f"
     },
     {
       "path": "backend/src/commission-management.mjs",
@@ -503,7 +507,7 @@
     },
     {
       "path": "backend/src/shared/buyer-assistant.mjs",
-      "sha256": "d3f6dd6413d3bfe7e2784616c1a4583f43d9c820e2730823bfdea0acf524c745"
+      "sha256": "d2908b8ebc1115ea882ab5aaa7c369c1c03e70897fe69e2e24384ed90f07d8a0"
     },
     {
       "path": "backend/src/shared/connector-bridge.mjs",

@@ -10,6 +10,7 @@ const targets=[
  ['mobileAuthorizations','agentibe_mobile_authorizations',"expires_at<clock_timestamp()-interval '1 day'"],
  ['oauthStates','agentibe_shared_documents',"domain='buyer_google_state' AND tenant_id='public' AND CASE WHEN jsonb_typeof(data->'expiresAt')='number' THEN (data->>'expiresAt')::numeric ELSE NULL END < extract(epoch FROM clock_timestamp()-interval '1 day')*1000"],
  ['adminChallenges','agentibe_shared_documents',"domain='admin_challenge' AND tenant_id='admin' AND CASE WHEN jsonb_typeof(data->'expiresAt')='number' THEN (data->>'expiresAt')::numeric ELSE NULL END < extract(epoch FROM clock_timestamp()-interval '1 day')*1000"],
+ ['aiOutcomes','agentibe_shared_documents',"domain='ai_outcome' AND updated_at<clock_timestamp()-interval '400 days'"],
  ['adminSessions','agentibe_shared_documents',"domain='admin_session' AND tenant_id='admin' AND CASE WHEN jsonb_typeof(data->'expiresAt')='number' THEN (data->>'expiresAt')::numeric ELSE NULL END < extract(epoch FROM clock_timestamp()-interval '1 day')*1000"],
  ['orphanAdminSessionOwners','agentibe_shared_documents',"domain='admin_session_owner' AND NOT EXISTS(SELECT 1 FROM agentibe_shared_documents s WHERE s.domain='admin_session' AND s.tenant_id='admin' AND s.id=agentibe_shared_documents.id)"]
 ];

@@ -1,0 +1,39 @@
+name: Shared runtime (PostgreSQL)
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  shared:
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: agentibe_test
+          POSTGRES_PASSWORD: agentibe_test
+          POSTGRES_DB: agentibe_test
+        ports:
+          - 15432:5432
+        options: >-
+          --health-cmd "pg_isready -U agentibe_test -d agentibe_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AGENTIBE_TEST_PG_URL: postgres://agentibe_test:agentibe_test@127.0.0.1:15432/agentibe_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run test:shared

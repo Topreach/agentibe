@@ -1,0 +1,185 @@
+# Independent improvement proposals — external architecture review
+
+Prepared: 17 December 2026 · Status: **proposals only — no implementation, no code changed, no gate weakened**
+
+## Purpose and method
+
+An independent review of the workspace recorded candidate improvements. Each item is
+classified so a future reader does not mistake a proposal for an adopted decision,
+a verified defect, or a completed change. Nothing here authorises implementation.
+Items deliberately conflict with nothing already decided in ADR 0001, the Stage A
+baseline, the no-code connection research (D-NC01–D-NC04), the driver architecture
+review, or the PostgreSQL release register.
+
+Evidence classes used below, matching the existing register convention:
+
+- **V**: verified in current source/configuration (file or check cited).
+- **P**: proposal requiring an explicit decision before any implementation.
+- **U**: unverified — needs observation before any claim is made.
+
+## Items checked and found already decided
+
+These common suggestions were reviewed against existing documentation and are
+**not** proposed, because the project already made the contrary decision on
+record. Recording them here prevents them being re-raised as mistakes later.
+
+| Common suggestion | Existing decision |
+|---|---|
+| Convert mixed currencies for ranking | Rejected: "do not mix currencies without a sourced conversion"; comparison buckets stay per-currency |
+| Retire the SQLite runtime now | Rejected: `dev-server.mjs` is the authoritative production service; the PostgreSQL cutover follows its documented six-step gate sequence, not a schedule |
+| Limit adapters to WooCommerce/Shopify | Already decided (D-NC01): platform authorisation/installation is the primary route; framework templates are the developer-assisted fallback |
+| Seed supply with affiliate feeds | Rejected in the driver review: feeds are a distinct connection type with different freshness and access rights; they cannot be presented as supplier searches |
+| Prune business data for storage | Already decided in `shared/retention.mjs`: only disposable authentication state is pruned; ledgers, journals and dedup records are never pruned (see P-03 for the related open question) |
+
+## P-01 — Hosted CI coverage for the shared PostgreSQL runtime
+
+- **Verified (V):** `.github/workflows/` contains five workflows
+  (`android-release`, `application-regression`, `connector-contracts`,
+  `connector-portability`, `mobile`). None declares a PostgreSQL service, sets a
+  `PG` connection variable, or invokes `test:shared`. The shared-runtime suite is
+  exercised locally before each revision (211 tests / 41 isolated schemas recorded
+  8 December 2026) and is the only verification for the production-bound runtime.
+- **Proposal (P):** add one workflow (or extend `application-regression.yml`)
+  with a `postgres:16` service container on a high test port, and run
+  `npm run test:shared` with an isolated test URL. No schema, runtime or gate
+  change.
+- **Non-goals:** does not replace local pre-release suites; does not certify the
+  cutover; does not add a deployment step.
+- **Verification before adoption:** one observed green remote run; confirm the
+  suite creates and drops only its own schemas, matching the benchmark script's
+  isolation discipline.
+- **Residual risk if declined:** a regression reachable only in the Postgres
+  path could land between local suite runs.
+
+## P-02 — Attribution capture inside the installable WordPress connector
+
+- **Verified (V):** `supplier-connectors/wordpress` serves read-only catalogue,
+  policy and knowledge routes; no source there references `agentibe_ref`,
+  referral capture or order reporting. `supplier-site-checkout-and-commission.md`
+  requires a merchant-side reporting hook (HMAC-signed `sale.paid`/`sale.refunded`
+  plus immutable order metadata), and the merchant-integration README states the
+  helpers are "not an automatically installed native Shopify/WooCommerce webhook
+  app." Today the step between "read-only pilot connected" and "commission
+  earning" requires a developer at every supplier.
+- **Proposal (P):** an optional, separately enabled module in the existing
+  WordPress plugin that (a) captures `agentibe_ref` on landing into a host-only
+  cookie, (b) stores it in WooCommerce order metadata via the standard order
+  hooks, and (c) sends signed reports through the existing reporting-integration
+  protocol using its own provisioned secret. WooCommerce already fires the needed
+  server-side order events, so no merchant code is required.
+- **Non-goals:** no automatic enablement — the module stays off until the
+  operator provisions a reporting integration and the supplier accepts commercial
+  terms; read-only pilots unchanged; no claim for non-Woo orders, mixed baskets,
+  deposits or milestones (existing review rules still apply); browser-pixel-only
+  capture remains non-authoritative.
+- **Verification before adoption:** Stage B sandbox sequence from the
+  two-supplier pilot pack on an owned staging store — attributed order, refund
+  reversal, duplicate event, expired window, revocation. Then the standard
+  conformance and inventory-hash refresh.
+- **Why it is ranked first:** it converts the highest-friction documented step
+  into an administrator action on the lowest-friction platform, directly along
+  the D-NC01 preference order the project already chose.
+
+## P-03 — Decision record: classification of search-offer snapshots
+
+- **Verified (V):** `SharedRetention` prunes only disposable authentication state
+  and documents "business records… are never pruned." Search-offer snapshots
+  carry offer evidence (source URLs, `retrievedAt`, offer tokens). Under the
+  million-supplier target these grow without bound.
+- **Open question (U):** are per-search offer snapshots **evidence** (retain;
+  then plan table growth/partitioning) or **cache** (expire after a declared
+  window once the attribution-relevant fields are captured in the purchase
+  record)? The purchase path already freezes its own evidence, which suggests
+  part of the snapshot is cache — but that is a data-ownership decision, not a
+  defect.
+- **Proposal (P):** record the decision in the decisions register before any
+  pruning target is added; keep ledgers, orders and journals permanently
+  untouchable either way.
+
+## P-04 — Workspace hygiene: nested duplicate project copy
+
+- **Verified (V):** a nested `Agentify-VSCode/` directory exists inside the
+  working workspace containing its own `backend`, `docs`, `design-source` and a
+  workspace file. It is not the Git root; edits made inside it are invisible to
+  version control.
+- **Proposal (P):** confirm it holds no referenced backup or in-flight work,
+  then remove or relocate it outside the active tree. Environment action only;
+  no application code is involved.
+- **Residual risk if declined:** an edit applied to the wrong copy is silently
+  lost — a repeat of the failure mode this document exists to prevent.
+
+## P-05 — Metadata-only extraction telemetry
+
+- **Verified (V):** the buyer-brief contract rejects fields without exact
+  buyer-text evidence; rejection counts and reasons are not recorded anywhere
+  visible.
+- **Proposal (P):** count contract outcomes only — brief accepted, field
+  rejected (field name + rule), image observation rejected, rate-limited.
+  **Never** store buyer prose, quotes, images or identifiers; a counter row per
+  outcome category. This measures how often the evidence contract is doing its
+  job, which the accuracy scorecard in the pilot pack already asks for.
+- **Non-goals:** no prompt tuning, no retained buyer content, no new external
+  service, no per-buyer profiling.
+- **Verification before adoption:** confirm the counters cannot be joined back
+  to an identifiable buyer; add to the existing retention allowlist by design.
+
+## P-06 — Open question: AI continuity posture
+
+- **Verified (V):** shared AI features reuse "the one configured credential"
+  (documented in the PostgreSQL release register); the deployed server check on
+  4 December returned "OpenAI credentials are not configured," meaning every
+  AI-assisted path was unavailable until configured.
+- **Open question (U):** is a degraded mode wanted — e.g., when the AI
+  credential is absent, fall back to the existing structured brief form and
+  still allow supplier search — or is hard-fail the intended posture? Both are
+  defensible; the docs do not record a decision. Recording the choice prevents a
+  future "fix" that adds a fallback the design intentionally rejected.
+- No implementation is proposed here.
+
+## Items intentionally not proposed
+
+- **Framework/migration of `public/` to a component library:** the zero-build,
+  deploy-as-source model is load-bearing for the current single-writer release
+  process; rewriting would invalidate tested surface for aesthetic gain.
+- **Merging Capacitor and Expo paths:** they serve different constraints —
+  Capacitor is the product build; the Expo projects are the Windows-host iPhone
+  preview route. Removing either loses a capability.
+- **Loosening the 12-connection/2-per-company fan-out bounds:** these are
+  measured, indexed-routing decisions protecting supplier APIs and buyer
+  latency, not arbitrary limits.
+- **Supplier self-reported "mark as paid":** rejected by design — the
+  double-verification (signed report plus independent order source) is the
+  commission model's integrity core.
+
+## Decision and revision record
+
+Each proposal needs an explicit owner decision (adopt / defer / reject with
+reason) recorded here before implementation, matching the A01–A05 and DRIFT
+register conventions.
+
+| ID | Decision | Reason | Date |
+|---|---|---|---|
+| P-01 | Adopted (implemented) | `.github/workflows/shared-runtime.yml` provisions a Postgres service and runs `npm run test:shared`; the loopback/port/privilege gates in `backend/integration/run-shared.mjs` were left unchanged. Remote execution is not observable from the development machine — recorded as defined, pending first hosted run | 2026-12-17 |
+| P-02 | Adopted (implemented) | `attribution.php` added to the plugin (v0.3.0): `__Host-agentibe_ref` capture inside the accepted window only, `woocommerce_checkout_order_created` metadata attach with conflict preservation, signed `referral.captured`/`sale.paid`/`sale.refunded` events via `Lifecycle::http` (HMAC over `timestamp.body`, ≤64 KB, 3 bounded inline attempts, ≤50-entry queue, 8-attempt backoff, permanent-failure state). `order.fulfilled` is deliberately not emitted — WooCommerce 'completed' is a claim, not verified evidence. Admin consent plus provisioned ID/secret required; the secret is never re-rendered. The PHP harness gained fixture doubles covering capture, conflict, signed transport, retry and contract-field limits; PHP executes in CI (PHP 8.4) per the documented local-skip model — not recorded as a local pass | 2026-12-17 |
+| P-03 | Pending | — | — |
+| P-04 | Adopted (implemented) | Nested copy verified to hold nothing unique (no `.git`, empty `work/`, stale 2026-11-09 snapshot, no deliverables, nothing referencing it); relocated to `C:\Users\DELL\archived-2026-12-17-nested-Agentify-VSCode` outside the active tree. Reversible | 2026-12-17 |
+| P-05 | Adopted (implemented) | `backend/src/ai-telemetry.mjs` + `backend/src/shared/ai-telemetry.mjs`: bounded category counts only (`ai_unavailable`, `storage_unavailable`, `contract_rejected`, `refusal`, `success`); no buyer text, no free-form keys. Wired at the real call sites in `scripts/dev-server.mjs` (conversation + offer-answer, scoped per path) and `SharedBuyerAssistant`; shared store uses `SharedPostgres.put` JSONB upsert — no schema change. Unit and shared integration tests added; full regression 648 pass / 0 fail / 4 pre-existing PHP skips | 2026-12-17 |
+| P-06 | Pending | — | — |
+
+Revision 2.0 (17 December 2026): P-01, P-02, P-04 and P-05 implemented after the
+owner's approval, under the same convention as Revision 1.0 — no supplier
+record, credential, agreement, gate or runtime setting outside the items above
+was modified, and no live AI request, supplier contact, payment, deployment or
+store action was performed. The connector source inventory was refreshed via
+`contracts:inventory` after the plugin changes: `attribution.php` was added to
+the approved allowlist and all 144 inventoried files verified against canonical
+UTF-8/LF hashes. The new telemetry modules are intentionally **not**
+inventoried — they are not connector contract sources; the scope decision is
+recorded here so it is not later misread as an omission. Pending: first hosted
+run of the new shared-runtime workflow, CI PHP execution of the extended
+WordPress harness, and the P-03/P-06 decision records.
+
+Revision 1.0 (17 December 2026): proposals recorded from an independent
+read-only review of source and documentation. No supplier record, credential,
+agreement, gate, test or runtime setting was modified. No live AI request,
+supplier contact, payment, deployment or store action was performed.

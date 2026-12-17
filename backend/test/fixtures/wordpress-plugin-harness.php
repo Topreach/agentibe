@@ -18,6 +18,23 @@ function rest_do_request($r){if(strpos($r->route,'/wc/store/v1/products/')===0)r
 function is_wp_error($value){return $value instanceof WP_Error;} function wp_json_encode($v){return json_encode($v);} function wp_http_validate_url($v){return strpos($v,'https://')===0&&!preg_match('/https:\/\/(localhost|127\.)/',$v);}
 function wp_remote_request($url,$args){return ($GLOBALS['http_fixture'])($url,$args);} function wp_safe_remote_request($url,$args){return wp_remote_request($url,$args);} function wp_remote_retrieve_body($r){return $r['body']??'';} function wp_remote_retrieve_response_code($r){return $r['response']['code']??0;}
 function wp_tempnam($name){return tempnam(sys_get_temp_dir(),'agentibe-wp-update-');} function wp_delete_file($path){if(is_file($path))unlink($path);} function delete_option($key){unset($GLOBALS['opts'][$key]);return true;}
+$GLOBALS['cookies_set']=[];$GLOBALS['cron']=[];$GLOBALS['woo_orders']=[];
+function setcookie($name,$value,$options=[]){$GLOBALS['cookies_set'][$name]=['value'=>$value,'options'=>$options];return true;}
+function wp_schedule_single_event($when,$hook,$args=[]){$GLOBALS['cron'][$hook]=($GLOBALS['cron'][$hook]??0)+1;return true;}
+function wp_next_scheduled($hook){return !empty($GLOBALS['cron'][$hook]);}
+function wc_get_price_decimals(){return 2;}
+function wc_get_order($id){return $GLOBALS['woo_orders'][$id]??null;}
+class Fixture_Order {
+ public $id; public $meta=[]; public $notes=[]; public $transaction=''; public $refund_txn=''; public $items=[]; public $total='0';
+ function __construct($id,$data=[]){$this->id=$id;$this->transaction=$data['transaction']??'';$this->items=$data['items']??[];$this->total=$data['total']??'0';$this->refund_txn=$data['refund_txn']??'';$this->meta=$data['meta']??[];}
+ function get_id(){return $this->id;} function get_order_number(){return 'W-'.$this->id;} function get_transaction_id(){return $this->transaction;} function get_currency(){return 'USD';} function get_total(){return $this->total;} function get_amount(){return $this->total;}
+ function get_meta($key,$single=true){return $this->meta[$key]??'';} function update_meta_data($key,$value){$this->meta[$key]=$value;} function save(){return $this->id;} function add_order_note($note){$this->notes[]=$note;} function get_items($type=null){return $this->items;}
+}
+class Fixture_Item {
+ private $data; function __construct($data){$this->data=$data;}
+ function get_product_id(){return $this->data['product']??0;} function get_variation_id(){return $this->data['variation']??0;} function get_quantity(){return $this->data['qty']??0;} function get_total(){return $this->data['total']??'0';}
+}
+function fixture_order($id,$data=[]){return $GLOBALS['woo_orders'][$id]=new Fixture_Order($id,$data);}
 
 
 function get_posts($args){if(($args['posts_per_page']??0)>2)throw new Exception('unbounded video query');return ($args['post_parent']??0)===11?[301,303]:[];} function wp_get_attachment_url($id){return 'https://supplier.example.com/video-'.$id.'.mp4';} function get_post_thumbnail_id($id){return $id===101?302:0;} function wp_get_attachment_image_url($id,$size){return 'https://supplier.example.com/service-'.$id.'.jpg';}
@@ -42,6 +59,7 @@ $GLOBALS['http_fixture']=function($url,$args){
  if($GLOBALS['offline'])return new WP_Error('network','Fixture outage');
  if(str_ends_with($url,'/api/supplier-wordpress-pair')){$input=json_decode($args['body'],true);if(($input['action']??'')==='disconnect'){$GLOBALS['revoke_calls']++;return ['response'=>['code'=>200],'body'=>'{"disconnected":true}'];}$GLOBALS['last_key']=$input['apiKey'];return ['response'=>['code'=>200],'body'=>json_encode(['siteId'=>'wordpress-test','website'=>$GLOBALS['bad_binding']?'https://different.example.com/':'https://supplier.example.com/','endpoint'=>'https://supplier.example.com/wp-json/agentibe/v2/search','revocationToken'=>str_repeat('R',43)])];}
  if(str_ends_with($url,'/api/wordpress-connector-release'))return ['response'=>['code'=>200],'body'=>json_encode(['version'=>'0.3.0','package'=>'https://agentibe.example.com/downloads/agentibe-wordpress-connector-0.3.0.zip','sha256'=>hash('sha256','fixture-release-bytes')])];
+ if(strpos($url,'/api/attribution/merchant/')!==false){$GLOBALS['attr_requests'][]=['url'=>$url,'args'=>$args];$code=$GLOBALS['attr_status']??200;return ['response'=>['code'=>$code],'body'=>'{}'];}
  if(isset($args['filename'])){file_put_contents($args['filename'],$GLOBALS['bad_package']?'wrong bytes':'fixture-release-bytes');return ['response'=>['code'=>200],'body'=>''];}
  return ['response'=>['code'=>404],'body'=>'{}'];
 };
@@ -59,4 +77,31 @@ ensure(is_wp_error(Agentibe_Read_Only_Connector::offer_lookup(request(['offer_id
 ensure(preg_match('//u',Agentibe_Read_Only_Connector::clean(str_repeat('مرحبا',100),17))===1,'multilingual text truncation remains valid UTF8');
 $GLOBALS['offline']=true;Agentibe_Connector_Lifecycle::disconnect();$disabled=Agentibe_Read_Only_Connector::settings();ensure(empty($disabled['enabled'])&&empty($disabled['token_hash']),'offline remote service cannot prevent local revocation');ensure($disabled['remote_revoke_pending']===true,'pending remote revocation recorded');$GLOBALS['offline']=false;ensure(Agentibe_Connector_Lifecycle::disconnect()===true,'pending remote revocation retries successfully');ensure(empty(Agentibe_Read_Only_Connector::settings()['revocation_token']),'successful remote revocation clears scoped secret');
 
+// Attribution capture and signed reporting (opt-in merchant integration).
+ensure(Agentibe_Attribution::ready()===false,'attribution inactive before provisioning');
+$ref=str_repeat('a',64);$_GET['agentibe_ref']=$ref;Agentibe_Attribution::capture();ensure(empty($GLOBALS['cookies_set']),'inactive attribution never writes a referral cookie');
+$GLOBALS['nonce_ok']=true;$_SERVER['REQUEST_METHOD']='POST';
+$_POST=['attr_save'=>1];ob_start();Agentibe_Read_Only_Connector::admin();$out=ob_get_clean();ensure(strpos($out,'disabled')!==false,'attribution form without enable saves a clean disable');
+$_POST=['attr_save'=>1,'attr_enabled'=>1,'attr_integration_id'=>'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','attr_secret'=>str_repeat('s',40),'attr_window_days'=>14];ob_start();Agentibe_Read_Only_Connector::admin();$out=ob_get_clean();ensure(strpos($out,'authorise the stated attribution purpose')!==false,'enabling attribution without purpose authorisation rejected');ensure(Agentibe_Attribution::ready()===false,'unauthorised enable leaves attribution inactive');
+$_POST=['attr_save'=>1,'attr_enabled'=>1,'attr_consent'=>1,'attr_integration_id'=>'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','attr_secret'=>str_repeat('s',40),'attr_window_days'=>14];ob_start();Agentibe_Read_Only_Connector::admin();$out=ob_get_clean();ensure(Agentibe_Attribution::ready()===true,'authorised attribution activates');ensure(strpos($out,'Only orders carrying an Agentibe referral')!==false,'admin confirms attributed-only reporting');ensure(strpos($out,str_repeat('s',40))===false,'signing secret never echoed into admin HTML');
+$_GET['agentibe_ref']='not-hex';Agentibe_Attribution::capture();ensure(empty($GLOBALS['cookies_set']),'malformed referral token rejected');
+$_GET['agentibe_ref']=$ref;Agentibe_Attribution::capture();$cookie=$GLOBALS['cookies_set'][Agentibe_Attribution::COOKIE]??null;ensure($cookie&&$cookie['options']['secure']&&$cookie['options']['httponly']&&$cookie['options']['samesite']==='Lax','referral cookie is host-only secure httponly lax');ensure(abs($cookie['options']['expires']-(time()+14*86400))<60,'cookie honours the accepted attribution window');
+$order=fixture_order(9001,['transaction'=>'txn_123','items'=>[new Fixture_Item(['product'=>11,'qty'=>2,'total'=>'250.00'])],'total'=>'260.00']);
+Agentibe_Attribution::attach($order);ensure($order->get_meta('agentibe_ref')===$ref,'landing reference attached to order metadata');
+Agentibe_Attribution::attach($order);ensure(count(Agentibe_Read_Only_Connector::settings()['attr_queue'])===1,'repeat attach does not duplicate the captured event');
+$conflict=fixture_order(9002,['transaction'=>'txn_x','meta'=>['agentibe_ref'=>str_repeat('b',64)]]);
+Agentibe_Attribution::attach($conflict);ensure($conflict->get_meta('agentibe_ref')===str_repeat('b',64),'conflicting reference preserves the earlier attribution');ensure(count($conflict->notes)===1,'conflict leaves an auditable order note');
+Agentibe_Attribution::report_paid(9001);$queue=Agentibe_Read_Only_Connector::settings()['attr_queue'];$paid=array_values(array_filter($queue,fn($p)=>$p['event']['type']==='sale.paid'))[0]??null;
+ensure($paid['event']['eligibleMinor']===25000&&$paid['event']['totalMinor']===26000&&$paid['event']['currency']==='USD','paid report separates eligible subtotal from total');ensure($paid['event']['lines'][0]['productId']==='11'&&$paid['event']['lines'][0]['quantity']===2,'paid report carries product identifiers and quantities only');ensure($paid['event']['transactionId']==='txn_123','paid report uses the actual gateway transaction');
+fixture_order(9003,['transaction'=>'txn_999','items'=>[new Fixture_Item(['product'=>11,'qty'=>1,'total'=>'10.00'])],'total'=>'10.00']);$before=count(Agentibe_Read_Only_Connector::settings()['attr_queue']);Agentibe_Attribution::report_paid(9003);ensure(count(Agentibe_Read_Only_Connector::settings()['attr_queue'])===$before,'non-attributed orders are never reported');
+$no_txn=fixture_order(9004,['transaction'=>'','meta'=>['agentibe_ref'=>$ref],'items'=>[new Fixture_Item(['product'=>11,'qty'=>1,'total'=>'10.00'])],'total'=>'10.00']);Agentibe_Attribution::report_paid(9004);ensure(count(array_filter(Agentibe_Read_Only_Connector::settings()['attr_queue'],fn($p)=>$p['event']['type']==='sale.paid'&&$p['event']['orderId']==='W-9004'))===0,'paid report without transaction evidence is withheld');ensure(count($no_txn->notes)===1,'withheld report leaves an order note');
+$refund=fixture_order(9009,['transaction'=>'rf_1','total'=>'-250.00','items'=>[new Fixture_Item(['product'=>11,'qty'=>-2,'total'=>'-250.00'])]]);
+Agentibe_Attribution::report_refunded(9001,9009);$refund_event=array_values(array_filter(Agentibe_Read_Only_Connector::settings()['attr_queue'],fn($p)=>$p['event']['type']==='sale.refunded'))[0]??null;ensure($refund_event['event']['eligibleRefundMinor']===25000&&$refund_event['event']['lineRefunds'][0]['quantity']===2,'refund report uses absolute eligible amounts');
+$GLOBALS['attr_requests']=[];$GLOBALS['attr_status']=200;Agentibe_Attribution::process_queue();
+ensure(count($GLOBALS['attr_requests'])===3,'queue flush sends each queued event once per pass limit');ensure(strpos($GLOBALS['attr_requests'][0]['url'],'https://agentibe.example.com/api/attribution/merchant/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee')===0,'reports post to the provisioned integration only');
+$req=$GLOBALS['attr_requests'][0]['args'];$signature=hash_hmac('sha256',$req['headers']['X-Agentibe-Timestamp'].'.'.$req['body'],str_repeat('s',40));ensure(hash_equals($signature,$req['headers']['X-Agentibe-Signature']),'merchant signature matches the integration contract');
+$event=json_decode($req['body'],true);ensure(is_array($event)&&count(array_diff(array_keys($event),['eventId','type','reference','orderId','transactionId','currency','totalMinor','eligibleMinor','lines','eligibleRefundMinor','lineRefunds']))===0,'report body contains only contracted order fields');
+ensure(count(Agentibe_Read_Only_Connector::settings()['attr_queue']??[])===0,'delivered events leave the queue');
+Agentibe_Attribution::report_paid(9001);$GLOBALS['attr_status']=500;Agentibe_Attribution::process_queue();$queue=Agentibe_Read_Only_Connector::settings()['attr_queue'];ensure(count($queue)===1&&$queue[0]['attempts']===1&&$queue[0]['nextAt']>time(),'transient failure requeues with bounded backoff');
+$GLOBALS['attr_status']=400;$queue[0]['nextAt']=0;$s=Agentibe_Read_Only_Connector::settings();$s['attr_queue']=$queue;update_option(Agentibe_Read_Only_Connector::OPTION,$s,false);Agentibe_Attribution::process_queue();ensure(Agentibe_Read_Only_Connector::settings()['attr_queue'][0]['status']==='failed','permanent rejection is not retried forever');
 echo json_encode(['passed'=>$GLOBALS['passed'],'products'=>$products,'services'=>$services,'knowledge'=>$knowledge,'policies'=>Agentibe_Read_Only_Connector::policies(request())]);

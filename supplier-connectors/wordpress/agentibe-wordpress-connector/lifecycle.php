@@ -1,7 +1,7 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
 final class Agentibe_Connector_Lifecycle {
-    const VERSION = '0.2.1';
+    const VERSION = '0.3.0';
     const UPDATE_ID = 'https://connectors.agentibe.invalid/wordpress/agentibe-read-only-connector';
     public static function origin($value) {
         $u = wp_parse_url(trim((string) $value));
