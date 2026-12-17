@@ -166,6 +166,34 @@ register conventions.
 | P-05 | Adopted (implemented) | `backend/src/ai-telemetry.mjs` + `backend/src/shared/ai-telemetry.mjs`: bounded category counts only (`ai_unavailable`, `storage_unavailable`, `contract_rejected`, `refusal`, `success`); no buyer text, no free-form keys. Wired at the real call sites in `scripts/dev-server.mjs` (conversation + offer-answer, scoped per path) and `SharedBuyerAssistant`; shared store uses `SharedPostgres.put` JSONB upsert — no schema change. Unit and shared integration tests added; full regression 648 pass / 0 fail / 4 pre-existing PHP skips | 2026-12-17 |
 | P-06 | Adopted (implemented) | Owner decision: **disclosed degraded mode**. All four buyer AI surfaces now return `aiUnavailable:true` with 503 when the outcome classifies as `ai_unavailable` (credential absent or AI transport failure) — typed, never string-matched. `api()` propagates the flag; `app.js` and `buyer-chat.js` then disclose the outage and open the existing manual brief form (`state.manual` path — full review/consent flow unchanged, nothing re-sent to AI). Shared runtime asserts the flag in `shared-ai-telemetry.test.mjs`. Refusals and contract rejections are deliberately **not** flagged — the AI responded; they are not outages | 2026-12-17 |
 
+Revision 2.4 (17 December 2026): owner-directed features — **global search
+scope** and **wider answer grounding**, same convention (no live supplier
+contact, credential, deployment or store action).
+
+- *Global scope* (`request.scope='global'`): buyer studio gains a "Local +
+  worldwide" sourcing option. Engine eligibility accepts every authorized
+  connection of the category, ordered local (same country + normalized area)
+  → domestic (same country) → foreign, capped at the existing 12-connection
+  budget with disclosed truncation ("N further connected suppliers were not
+  contacted"). `inSupplierScope`/`comparison` keep all origins; each offer is
+  stamped `originGroup` (local/domestic/foreign) which survives presentation.
+  Both routing indexes shortlist by proximity inside the SQL bound (dev
+  `supplier_routing` CASE ordering; shared `agentibe_supplier_routing` with
+  nullable country). The AI brief/conversation schemas accept `global` only on
+  explicit buyer intent. Validation: buyerCountry required; searchArea
+  optional (enables the local bucket when supplied).
+- *Wider answer grounding*: `questionContext` now attaches `peerOffers` — up
+  to 10 condensed offers from the buyer's own live result list (same category,
+  selected offer excluded) — rendered as `alternative offer N` evidence facts
+  so comparison questions ("which is cheapest", "who stocks it") answer from
+  grounded evidence, not generated text. The evidence selector instruction
+  documents them. When supplier evidence cannot confirm an answer the reply
+  now points at the enquiry path and general chat — no fabricated prose.
+- Tests: `global-scope.test.mjs` (6) — mixed-origin search order, truncation
+  disclosure, scope exclusivity preserved, comparison retention, peer-evidence
+  facts, `questionContext` peer attachment. Regression 665 pass / 0 fail /
+  4 PHP skips; inventory 144 files green.
+
 Revision 2.3 (17 December 2026): Tier 1 follow-through on the push-feed feature
 — **zero-code platform pairing, outbound supplier notifications and a raised
 feed bound**, under the same convention (no live supplier contact, credential,

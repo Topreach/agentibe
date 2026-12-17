@@ -139,7 +139,7 @@
     },
     {
       "path": "backend/src/supplier-routing.mjs",
-      "sha256": "ac038943b974168a0b89556618bcd03d351d46d23fe0da0c555bb52c1eb89fb9"
+      "sha256": "eef2f24e4bcd1030cc049e1fc4a5afad00b9ef525cc9d695afb17ffb3703019f"
     },
     {
       "path": "backend/src/enquiry-command.mjs",
@@ -223,7 +223,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "ab58d8eb92e842ce940a9f2807217b07f9624116128edf3e1a28637655fdc4cb"
+      "sha256": "834801e6bb034d42a2c3d077cc5473f3bb74f7f3f71b4389bf87ac6111055332"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -271,11 +271,11 @@
     },
     {
       "path": "backend/src/shared/registry.mjs",
-      "sha256": "080d26eb72f9067fd3066d029c9acd48ba9980614a172923079216e3303a5385"
+      "sha256": "81f454ef409d76b3b2ca93dc18224d9ef6e632380f43ba7e6d34bce63b7aab1a"
     },
     {
       "path": "backend/src/shared/commerce.mjs",
-      "sha256": "049a61b2a81a679183f83bc276996138980c77afa7f09019b2f830d4e0f054a0"
+      "sha256": "9428cc1d997e0f774b519375e8a53f2c6724be93e092831099171254c7ed1e8a"
     },
     {
       "path": "backend/src/shared/quotations.mjs",
@@ -283,11 +283,11 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "4092030c1a7769657ef5ac6428a68e6e9688ef1ac677fe36182b2b576dacbb67"
+      "sha256": "8cc5b58861976115f8f4274b26c3c95a86bc51e5dbcf9fcf99bab00f4592405a"
     },
     {
       "path": "public/buyer-chat.js",
-      "sha256": "08d5aa467490d789fd02d6182a7d3bf54b93bfe4266530588d0ef216ab5c8f00"
+      "sha256": "3dc2a2242ffc393c489eae7e84ed64976a0f8330bc6263de3fc2cf853ed0dab9"
     },
     {
       "path": "backend/src/shared/supplier-http.mjs",
@@ -507,7 +507,7 @@
     },
     {
       "path": "backend/src/shared/buyer-assistant.mjs",
-      "sha256": "4ed97f05967b51e3a0a5f7909285a379b4ad1aec0553fed837699f7b50b851ca"
+      "sha256": "70f8aaf54294eb731c700d755f73a26c96c7bd8244d5bedc9ce6c9d791ae88dd"
     },
     {
       "path": "backend/src/shared/connector-bridge.mjs",

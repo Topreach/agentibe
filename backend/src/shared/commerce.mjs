@@ -131,17 +131,23 @@ if(options.signal?.aborted)throw fail('Supplier search cancelled.');
   // Buyer-controlled purge: live offer snapshots only — the focus table cascades
   // by key, and referrals/orders keep their own frozen evidence and stay untouched.
   async clearOwnerSearchData(owner){if(!token(owner))return {offers:0};const result=await this.store.pool.query('DELETE FROM agentibe_search_offers WHERE owner=$1',[owner]);return {offers:result.rowCount};}
-  async questionContext(saved){
+  async peerOffers(owner,saved){
+    if(!owner)return [];
+    const {rows}=await this.store.pool.query('SELECT data FROM agentibe_search_offers WHERE owner=$1 AND expires_at>clock_timestamp() LIMIT 50',[owner]);
+    return rows.map(r=>r.data).filter(s=>s.offer?.id!==saved.offer?.id&&s.request?.category===saved.request?.category).slice(0,10).map(s=>({title:s.offer.title,price:s.offer.price||null,supplier:s.offer.supplier?.name||null,country:s.offer.supplier?.country||null,area:s.offer.supplier?.area||null,availability:s.offer.availability?.status||null,sourceUrl:s.offer.source?.url||null}));
+  }
+  async questionContext(saved,{owner=null}={}){
     const row=await this.registry.row(saved.rowId);if(!row||row.generation!==saved.generation)throw fail('Supplier connection changed.',409);
     const driver=await this.registry.driver(row);if(!driver)throw fail('Supplier connection is no longer available.',409);
-    if(!driver.capabilities.knowledge||typeof driver.knowledge!=='function')return {...saved.offer,supplierKnowledge:[],supplierKnowledgeStatus:'not_configured'};
+    const peerOffers=await this.peerOffers(owner,saved),base={...saved.offer,...(peerOffers.length?{peerOffers}:{})};
+    if(!driver.capabilities.knowledge||typeof driver.knowledge!=='function')return {...base,supplierKnowledge:[],supplierKnowledgeStatus:'not_configured'};
     let facts,status;
     try{facts=await driver.knowledge({signal:AbortSignal.timeout(this.registry.deadlineMs)});status=facts.length?'available':'empty';}catch{facts=[];status='unavailable';}
     if(!await this.registry.current(row))throw fail('Supplier connection changed.',409);
-    return {...saved.offer,supplierKnowledge:facts,supplierKnowledgeStatus:status};
+    return {...base,supplierKnowledge:facts,supplierKnowledgeStatus:status};
   }
   async buyerDetails(value,owner){
-    const saved=await this.offer(value,owner),row=await this.registry.row(saved.rowId),context=await this.questionContext(saved),reviews=await this.accounts.publicSupplierReviews(row.supplier_id);
+    const saved=await this.offer(value,owner),row=await this.registry.row(saved.rowId),context=await this.questionContext(saved,{owner}),reviews=await this.accounts.publicSupplierReviews(row.supplier_id);
     if(!await this.registry.current(row))throw fail('Supplier connection changed.',409);
     const result=buyerOfferDetails(context,reviews,{checkoutAvailable:row.config.trackingApproved===true});
     result.reviews.count=reviews.publishedReviewCount;result.reviews.averageRating=reviews.averageRating;return result;
