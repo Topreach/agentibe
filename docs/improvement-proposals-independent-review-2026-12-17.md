@@ -166,6 +166,43 @@ register conventions.
 | P-05 | Adopted (implemented) | `backend/src/ai-telemetry.mjs` + `backend/src/shared/ai-telemetry.mjs`: bounded category counts only (`ai_unavailable`, `storage_unavailable`, `contract_rejected`, `refusal`, `success`); no buyer text, no free-form keys. Wired at the real call sites in `scripts/dev-server.mjs` (conversation + offer-answer, scoped per path) and `SharedBuyerAssistant`; shared store uses `SharedPostgres.put` JSONB upsert — no schema change. Unit and shared integration tests added; full regression 648 pass / 0 fail / 4 pre-existing PHP skips | 2026-12-17 |
 | P-06 | Adopted (implemented) | Owner decision: **disclosed degraded mode**. All four buyer AI surfaces now return `aiUnavailable:true` with 503 when the outcome classifies as `ai_unavailable` (credential absent or AI transport failure) — typed, never string-matched. `api()` propagates the flag; `app.js` and `buyer-chat.js` then disclose the outage and open the existing manual brief form (`state.manual` path — full review/consent flow unchanged, nothing re-sent to AI). Shared runtime asserts the flag in `shared-ai-telemetry.test.mjs`. Refusals and contract rejections are deliberately **not** flagged — the AI responded; they are not outages | 2026-12-17 |
 
+Revision 2.3 (17 December 2026): Tier 1 follow-through on the push-feed feature
+— **zero-code platform pairing, outbound supplier notifications and a raised
+feed bound**, under the same convention (no live supplier contact, credential,
+deployment or store action performed).
+
+- *Phase 3 — platform feed adapters* (`backend/src/connections/feed-adapters.mjs`):
+  `config.feedAdapter` ∈ `universal` (default, unchanged HMAC `X-Agentibe-*`
+  contract), `woocommerce`, `shopify`. Platform adapters verify the platform's
+  own base64 HMAC-SHA256 webhook signature and map product payloads to
+  universal catalog events (`product.created/updated/restored` →
+  `catalog.upsert`, `product.deleted` → `catalog.remove`, non-publish status →
+  remove; Shopify variants expand to per-variant offers, `products/delete`
+  removes by `offer_prefix`). `feedCurrency` (ISO-4217) is required for
+  platform adapters since platform webhooks do not declare currency. Wizard
+  gained the feed-format select, currency field, per-platform no-code
+  instructions and the notification-endpoint field.
+- *Phase 2 — outbound notifications* (`backend/src/supplier-notify.mjs`):
+  `config.notifyUrl` (approved same-website HTTPS, no query) receives signed
+  JSON events (`enquiry.created`, `referral.captured`, `sale.paid`,
+  `sale.refunded`, `order.fulfilled`) with the same `X-Agentibe-Timestamp`/
+  `X-Agentibe-Signature` envelope and the same stored credential that signs
+  inbound pushes. Identifiers only — no buyer personal data. Delivery is
+  best-effort on top of the dashboard: dev runtime queues failures into
+  `notify_outbox` (dedup by event, ≤200/connection, ≤5 attempts, drained on
+  supplier dashboard reads); shared runtime enqueues `supplier_notify` jobs on
+  `agentibe_shared_jobs` handled by the business worker. Emission is wired at
+  `applyBuyerEnquiryAction`, `MerchantAttribution.receive`, `SharedEnquiries`
+  and `SharedMerchant.receive`.
+- *Feed bound*: `maxOffers` raised 500→2000. The 128 KB event body bound means
+  large catalogs push via batched `catalog.upsert` (≤200 offers/event) rather
+  than one `catalog.replace`; the accumulated count enforces the cap (422).
+
+Tests: `feed-adapters.test.mjs` (5) — Woo/Shopify signature verification,
+topic mapping, variant expansion, prefix removal, bound accumulation/rejection,
+notifier signing/skip/size bound, outbox queue + bounded retry. Regression 659
+pass / 0 fail / 4 PHP skips; inventory 144 files green.
+
 Revision 2.2 (17 December 2026): owner-directed feature — **push-feed supplier
 connection** (webhook catalog). Suppliers can connect without hosting a live
 search API: the website POSTs signed catalog events to

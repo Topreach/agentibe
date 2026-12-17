@@ -10,6 +10,7 @@ import {dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {makeDriver} from './connections/drivers.mjs';
 import {defaultCatalog} from './supplier-catalog.mjs';
+import {SupplierNotifier} from './supplier-notify.mjs';
 import {approvedUrl} from './connections/transport.mjs';
 import {retrieve,validateRequest} from './engine.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -29,6 +30,8 @@ export class CommerceRuntime{
    CREATE TABLE IF NOT EXISTS commerce_offers(token_hash TEXT PRIMARY KEY,owner TEXT NOT NULL,data TEXT NOT NULL,expires INTEGER NOT NULL);
    CREATE TABLE IF NOT EXISTS commerce_referrals(token_hash TEXT PRIMARY KEY,owner TEXT NOT NULL,account_id TEXT NOT NULL,data TEXT NOT NULL,expires INTEGER NOT NULL);
    CREATE TABLE IF NOT EXISTS commerce_health(id TEXT PRIMARY KEY,failures INTEGER NOT NULL,paused_until INTEGER NOT NULL);
+   CREATE TABLE IF NOT EXISTS notify_outbox(id TEXT PRIMARY KEY,connection_id TEXT NOT NULL,account_id TEXT NOT NULL,payload TEXT NOT NULL,next_attempt INTEGER NOT NULL,attempts INTEGER NOT NULL);
+   CREATE INDEX IF NOT EXISTS notify_outbox_due ON notify_outbox(next_attempt);
   `);this.routing=new SupplierRoutingIndex(this.db);this.focus=new BuyerFocus(this);this.running=new Set();this.activeSearches=0;this.operator=new OperatorWorkflow(this);this.health=new ConnectionHealth(this);
  }
  close(){this.db.close();}
@@ -53,6 +56,11 @@ export class CommerceRuntime{
  current(row){try{const commercial=JSON.parse(row.config);if(this.requireOrderVerification&&commercial.mode!=='pilot_read_only'&&commercial.trackingApproved&&!this.saleAttributionCheck?.(row))return null;if(this.supplierIdentityCheck&&!this.supplierIdentityCheck(row.account_id))return null;const site=this.siteReader(row.account_id,row.website_id);if(!site||this.dashboard.fingerprint({...site,accountId:row.account_id})!==row.fingerprint)return null;const access=this.accessFor(row);if(!['active','pilot_read_only'].includes(access.status)||!access.connectionAccepted)return null;return site;}catch{return null;}}
  get catalog(){return this._catalog||(this._catalog=defaultCatalog());}
  webhookConnection(id){const row=this.db.prepare('SELECT * FROM commerce_connections WHERE id=? AND enabled=1').get(id);if(!row)return null;return {supplierId:row.account_id,websiteId:row.website_id,config:JSON.parse(row.config)};}
+ notifier(){return this._notifier||(this._notifier=new SupplierNotifier());}
+ // Fire-and-defer: signed POST to the connection's notifyUrl; failures queue
+ // into notify_outbox for a bounded retry drained by flushNotify().
+ async notifyConnection(connectionId,type,data){const row=this.db.prepare('SELECT * FROM commerce_connections WHERE id=?').get(connectionId);if(!row)return {sent:false,reason:'no_connection'};const config=JSON.parse(row.config);if(!config.notifyUrl)return {sent:false,reason:'no_endpoint'};try{return await this.notifier().notify({config,secret:this.dashboard.secret(row.account_id,row.website_id)},type,data);}catch(error){if(this.db.prepare('SELECT COUNT(*) n FROM notify_outbox WHERE connection_id=?').get(connectionId).n<200)this.db.prepare('INSERT OR REPLACE INTO notify_outbox VALUES(?,?,?,?,?,?)').run(hash(connectionId+':'+JSON.stringify([type,data])),connectionId,row.account_id,JSON.stringify({type,data}),this.clock()+30000,0);return {sent:false,queued:true,reason:error.code||'delivery_failed'};}}
+ async flushNotify(){for(const row of this.db.prepare('SELECT * FROM notify_outbox WHERE next_attempt<=? ORDER BY next_attempt LIMIT 10').all(this.clock())){const conn=this.db.prepare('SELECT * FROM commerce_connections WHERE id=?').get(row.connection_id),payload=JSON.parse(row.payload);try{if(conn)await this.notifier().notify({config:JSON.parse(conn.config),secret:this.dashboard.secret(conn.account_id,conn.website_id)},payload.type,payload.data);this.db.prepare('DELETE FROM notify_outbox WHERE id=?').run(row.id);}catch(error){if(row.attempts+1>=5)this.db.prepare('DELETE FROM notify_outbox WHERE id=?').run(row.id);else this.db.prepare('UPDATE notify_outbox SET next_attempt=?,attempts=? WHERE id=?').run(this.clock()+(row.attempts+1)*60000,row.attempts+1,row.id);}}}
  driver(row){const config=JSON.parse(row.config),secret=config.tokenEnv?this.dashboard.secret(row.account_id,row.website_id):null;if(config.tokenEnv&&!secret)return null;const driver=this.driverFactory(config,{http:this.http,env:config.tokenEnv?{[config.tokenEnv]:secret}:{},accountAccess:async()=>this.current(row)?this.accessFor(row):{id:row.account_id,status:'disabled',connectionAccepted:false},catalog:this.catalog});return driver;
  }
  async search(request,owner,{supplierId=null,maxConnections=12}={}){validateRequest(request);if(typeof owner!=='string'||owner.length<20)throw fail('Search session required');if(this.activeSearches>=8)throw fail('Search capacity reached',429);this.activeSearches++;

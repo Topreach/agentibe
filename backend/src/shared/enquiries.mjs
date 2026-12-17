@@ -206,6 +206,18 @@ export class SharedEnquiries {
           },
           { client },
         );
+        if (snapshot.connectionId)
+          await this.store.enqueue(
+            supplierId,
+            "supplier_notify",
+            "enquiry:" + enquiryId,
+            {
+              connectionId: snapshot.connectionId,
+              type: "enquiry.created",
+              data: { enquiryId, offerId: offerKey, websiteId },
+            },
+            { client },
+          );
         return row;
       },
     );
