@@ -11,7 +11,7 @@ import {COMMERCE_SCHEMA} from './commerce.mjs';
 import {ENQUIRY_SCHEMA} from './enquiries.mjs';
 import {QUOTATION_SCHEMA} from './quotations.mjs';
 import {MOBILE_SCHEMA} from './mobile-access.mjs';
-export const SHARED_SCHEMA_VERSION=3;
+export const SHARED_SCHEMA_VERSION=4;
 const schemas=[SHARED_SCHEMA,AUTH_SCHEMA,ACCOUNT_MAIL_SCHEMA,ACCOUNTS_SCHEMA,ONBOARDING_SCHEMA,CREDENTIAL_SCHEMA,ADMISSION_SCHEMA,REGISTRY_SCHEMA,COMMERCE_SCHEMA,ENQUIRY_SCHEMA,QUOTATION_SCHEMA,MOBILE_SCHEMA];
 export const SHARED_SCHEMA_FINGERPRINT=createHash('sha256').update(schemas.map(sql=>sql.replaceAll('\r\n','\n')).join('\n')).digest('hex');
 const fail=()=>Object.assign(Error('Shared schema is missing or incompatible. Run the reviewed schema migration before starting this release.'),{status:503,code:'shared_schema_required'});
