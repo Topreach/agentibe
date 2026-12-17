@@ -18,7 +18,8 @@ export class SharedAdminOperations {
  else {if(input.confirm!==true||!Number.isSafeInteger(input.amountMinor)||input.amountMinor<1||typeof input.transactionRef!=='string'||!input.transactionRef||typeof input.evidenceRef!=='string'||!input.evidenceRef)throw fail('Confirm the independently verified commission receipt.');result=await this.accounts.recordCommissionPayment(input.supplierId,input.orderId,{orderKey:input.orderKey,eventId:'verified-receipt:'+createHash('sha256').update(input.transactionRef).digest('hex'),type:'collection',currency:input.currency,amountMinor:input.amountMinor,provider:'operator_verified_receipt',transactionRef:input.transactionRef,evidenceRef:input.evidenceRef},{role:'integration',id:'operator:'+user.id,accountId:input.supplierId});}
  await this.store.transaction(client=>this.auth.audit(client,user.id,input.action,input.id||input.orderKey));return result;}
  handles(input){return actions.has(input?.action);}
- async monitoring(token){await this.support.operator(token,'configuration');const q=(sql,args=[])=>this.store.pool.query(sql,args),metrics={checkedAt:new Date().toISOString(),runtime:'postgres_shared'};
+ async monitoring(token){await this.support.operator(token,'configuration');return this.collect();}
+ async collect(){const q=(sql,args=[])=>this.store.pool.query(sql,args),metrics={checkedAt:new Date().toISOString(),runtime:'postgres_shared'};
   const [conns,health,jobs,feeds,notify,ai,orders,invoices,accounts,worker]=await Promise.all([
    q("SELECT count(*)::int AS total,count(*) FILTER(WHERE enabled)::int AS enabled FROM agentibe_supplier_connections"),
    q("SELECT count(*) FILTER(WHERE state='unavailable')::int AS unavailable,count(*) FILTER(WHERE paused_until>clock_timestamp())::int AS paused FROM agentibe_connection_health"),
