@@ -166,6 +166,48 @@ register conventions.
 | P-05 | Adopted (implemented) | `backend/src/ai-telemetry.mjs` + `backend/src/shared/ai-telemetry.mjs`: bounded category counts only (`ai_unavailable`, `storage_unavailable`, `contract_rejected`, `refusal`, `success`); no buyer text, no free-form keys. Wired at the real call sites in `scripts/dev-server.mjs` (conversation + offer-answer, scoped per path) and `SharedBuyerAssistant`; shared store uses `SharedPostgres.put` JSONB upsert — no schema change. Unit and shared integration tests added; full regression 648 pass / 0 fail / 4 pre-existing PHP skips | 2026-12-17 |
 | P-06 | Adopted (implemented) | Owner decision: **disclosed degraded mode**. All four buyer AI surfaces now return `aiUnavailable:true` with 503 when the outcome classifies as `ai_unavailable` (credential absent or AI transport failure) — typed, never string-matched. `api()` propagates the flag; `app.js` and `buyer-chat.js` then disclose the outage and open the existing manual brief form (`state.manual` path — full review/consent flow unchanged, nothing re-sent to AI). Shared runtime asserts the flag in `shared-ai-telemetry.test.mjs`. Refusals and contract rejections are deliberately **not** flagged — the AI responded; they are not outages | 2026-12-17 |
 
+Revision 2.6 (17 December 2026): owner-directed feature — **commission
+enforcement through buyer-confirmed purchases**, under the same convention.
+Acceptance stays at connection setup (registration alone is useless without a
+connection); the gap closed here is *unreported* sales.
+
+- *Buyer confirmation* (`accounts.reportBuyerPurchase`): a signed-in buyer
+  confirms a purchase on their own referral (handoff). The stored agreement
+  snapshot + fingerprint price the line exactly as `sale.paid` does; the order
+  is recorded `status:'buyer_reported'`, `reportedBy:'buyer'`, commission
+  accrued to the ledger with a 21-day `reconcileBy`. Buyer attestation is the
+  evidence; it is not a verified payment.
+- *Enforcement*: `commissionPolicy.enforcement` reports buyer-reported,
+  disputed and unreconciled counts; past `reconcileBy` the reason
+  `buyer_reported_sales_unreconciled` flips `ready:false` → `connectionAccess`
+  denied → the supplier leaves every search until they record the real sale,
+  dispute it, or an admin resolves it. Disputed orders stay in `outstanding`
+  (the debt persists under review; only the pause trigger lifts).
+- *No double-charge*: `recordPaidSale` supersedes a matching buyer report by
+  `referralId` — commission zeroed (`originalCommissionMinor` kept), accrual
+  reversal ledger entry written, `agentibe_account_totals` deltas stay
+  consistent on the shared side.
+- *Dispute/resolve*: supplier `reported_sale_dispute` (both dashboards) →
+  `disputed` + admin case; admin `reported_sale_resolve` → `void`
+  (commission reversed) or `reinstate` (fresh grace window).
+- *Shared runtime*: `unit()` gains a `referralId` order-load option
+  (`data->>'referralId'`); `withPolicy` loads ≤100 open buyer reports into
+  `domain.data.reportedOrders` (kept out of `data.orders` to avoid
+  double-counting `__balance__` rows); delegates wired; shared commerce adds
+  `buyerReferrals`/`confirmBuyerPurchase` on `agentibe_shared_referrals` with
+  `SharedNotifications` + `supplier_notify` enqueue (`sale.buyer_reported`).
+- *Buyer surface*: `/api/buyer-orders` GET returns `confirmations`
+  (unreported referrals); POST `confirm_purchase` records the attestation.
+  `buyer-orders.js` renders the prompt with amount + optional order ref.
+- Tests: `commission-enforcement.test.mjs` (5) — accrual + enforcement
+  counts, grace → `ready:false`, dispute clearing, supersede without double
+  commission, idempotent replay / foreign-buyer / already-recorded
+  rejections, void + reinstate resolution. Regression 675 pass / 0 fail /
+  4 PHP skips; inventory 144 files green.
+- Known limit recorded honestly: a buyer who never opens the orders page
+  cannot confirm; referrals expire in 30 days. Enforcement therefore raises
+  the floor on unreported sales — it does not guarantee detection.
+
 Revision 2.5 (17 December 2026): owner-directed feature — **the connection as
 the supplier's own website assistant**, under the same convention (no live
 supplier contact, credential, deployment or store action performed).

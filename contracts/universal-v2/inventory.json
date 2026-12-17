@@ -119,7 +119,7 @@
     },
     {
       "path": "backend/src/supplier-dashboard.mjs",
-      "sha256": "77276e0357aab530460818b796f121547e8f6db6bdc2f93b584f4a498caa6070"
+      "sha256": "aa732617734afd70c68f373df014e6c86b4ccb71128257060099edd7dc4dff57"
     },
     {
       "path": "backend/src/connection-revision.mjs",
@@ -223,7 +223,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "58db9f4f220a2f6b5319cf8fe81fe3522cbde8bfd4aeb595a9a8c4af6404e576"
+      "sha256": "7b22ecfee30b863784a91fcab8a5d1d62e1db673f698026cc63a685618b40e30"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -239,11 +239,11 @@
     },
     {
       "path": "backend/src/shared/accounts.mjs",
-      "sha256": "7c4829372623274f53dfdb758db46ca0317162b13c6d3a237fc4b501e5ea5cb0"
+      "sha256": "a566aa581ac17048ff38f037a7eb4acc574403f9d801bd0e8d6b393bd8c1d3e1"
     },
     {
       "path": "backend/src/accounts.mjs",
-      "sha256": "d2743924e2735e0c8821d93a1f6f858e64f99c8efb9c37c41dfd9c4d88c9a005"
+      "sha256": "3f4f3566c1a78f78de73a4169d2dbe5ec79a44e7acccddceb1153de11c0badd8"
     },
     {
       "path": "backend/src/commission-rates.mjs",
@@ -275,7 +275,7 @@
     },
     {
       "path": "backend/src/shared/commerce.mjs",
-      "sha256": "9428cc1d997e0f774b519375e8a53f2c6724be93e092831099171254c7ed1e8a"
+      "sha256": "fe61fa56ecf2ab896bd0916c41bc67d187c83daf7187e919bc960bcdeef2ebbd"
     },
     {
       "path": "backend/src/shared/quotations.mjs",
@@ -323,7 +323,7 @@
     },
     {
       "path": "backend/src/shared/dashboard.mjs",
-      "sha256": "f0df259d678564f6c57368dc293e1f84ee461edd77abfe6d331725714dae402a"
+      "sha256": "9baea8aeb062878fb91e3a0b6b3e4e30175bf2e61c5b5b0d2e4ca87a259ee37d"
     },
     {
       "path": "public/supplier-connection-wizard.js",
@@ -527,7 +527,7 @@
     },
     {
       "path": "backend/src/shared/admin-operations.mjs",
-      "sha256": "57d3bbbbad1bf2e34abcd6957546b1cbfe5fb59154eff3cd95428f3e1628af19"
+      "sha256": "82e4b4e2fc505033f0c8e91f1b198da68ae154c51e5ca6ab92c64d54b7c00ff4"
     },
     {
       "path": "backend/src/shared/billing.mjs",

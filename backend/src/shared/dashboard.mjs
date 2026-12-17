@@ -143,6 +143,10 @@ export class SharedDashboard {
     const review=(await client.query("SELECT * FROM agentibe_purchase_reviews WHERE id=$1 AND supplier_id=$2 AND status='published' FOR SHARE",[text(input.reviewId,'Review reference',160),user.id])).rows[0];if(!review)throw fail('Published review not found.',404);
     const order=(await client.query('SELECT website_id FROM agentibe_orders WHERE key=$1 AND supplier_id=$2',[review.order_key,user.id])).rows[0];
     const item={id:'reply:'+review.id,reviewId:review.id,websiteId:order.website_id,message:text(input.message,'Response'),status:'pending_moderation',at:now};await this.save(client,'supplier_review_response',user.id,item.id,item);result={id:item.id,status:item.status};
+   }else if(input.action==='reported_sale_dispute'){
+    const order=(await client.query('SELECT * FROM agentibe_orders WHERE key=$1 AND supplier_id=$2 FOR SHARE',[text(input.orderKey,'Order reference',160),user.id])).rows[0];if(!order)throw fail('Order not found.',404);
+    if(order.data?.reportedBy!=='buyer'||order.data?.status!=='buyer_reported')throw fail('Unresolved buyer-reported purchase not found.',404);
+    result=await this.accounts.disputeBuyerReport(user.id,order.data.supplierOrderId,{orderKey:order.key,reason:text(input.reason,'Dispute reason')},actor);
    }else throw fail('This dashboard action has not completed shared-runtime integration.',503);
    await this.notices.schedule(user.id,'dashboard-'+hash(requestId),{title:'Dashboard update saved',message:'Your update is available in your supplier workspace.'},{client});return result;
   });

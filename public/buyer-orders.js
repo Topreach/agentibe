@@ -38,9 +38,53 @@
         data = await response.json();
       if (!response.ok)
         throw Error(data.error || "Purchases could not be loaded");
-      if (!data.orders.length)
+      if (!data.orders.length && !(data.confirmations || []).length)
         status.textContent =
           "Your confirmed purchases will appear here after the supplier reports and confirms your order.";
+      for (const referral of data.confirmations || []) {
+        const section = document.createElement("section"),
+          title = document.createElement("h3"),
+          summary = document.createElement("p"),
+          prompt = document.createElement("p");
+        title.textContent = referral.title;
+        summary.textContent =
+          "You visited this supplier on " +
+          new Date(referral.issuedAt).toLocaleDateString() +
+          ".";
+        prompt.textContent =
+          "Did you complete this purchase? Confirming it protects your order and lets us hold the supplier accountable.";
+        const form = document.createElement("form");
+        form.innerHTML =
+          '<label>Amount paid (in ' +
+          (referral.currency || "") +
+          ')<input name="amount" type="number" min="0" step="any" required placeholder="0.00"></label><label>Supplier order reference — optional<input name="orderRef" maxlength="120" placeholder="Order or receipt number"></label><label><input type="checkbox" name="confirm" required> I confirm I completed this purchase.</label><button type="submit">Confirm purchase</button><p role="status"></p>';
+        form.onsubmit = async (event) => {
+          event.preventDefault();
+          const button = form.querySelector("button");
+          button.disabled = true;
+          try {
+            const amount = Math.round(
+              Number(form.elements.amount.value) * 100,
+            );
+            if (!Number.isSafeInteger(amount) || amount <= 0)
+              throw Error("Enter the amount you paid.");
+            await api("/api/buyer-orders", {
+              action: "confirm_purchase",
+              referralKey: referral.referralKey,
+              totalMinor: amount,
+              currency: referral.currency,
+              supplierOrderId: form.elements.orderRef.value || undefined,
+              confirm: form.elements.confirm.checked,
+            });
+            await open();
+          } catch (error) {
+            form.querySelector("[role=status]").textContent = error.message;
+            button.disabled = false;
+          }
+        };
+        section.append(title, summary, prompt, form);
+        dialog.append(section);
+      }
       for (const order of data.orders) {
         const section = document.createElement("section"),
           title = document.createElement("h3"),

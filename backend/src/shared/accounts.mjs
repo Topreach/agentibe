@@ -113,6 +113,7 @@ export class SharedAccounts {
     id,
     {
       orderId = null,
+      referralId = null,
       requestedOrderKeys = [],
       eventKeys = [],
       writeAccount = false,
@@ -125,6 +126,7 @@ export class SharedAccounts {
   ) {
     text(id);
     if (orderId !== null) text(orderId);
+    if (referralId !== null) text(referralId);
     if(!Array.isArray(requestedOrderKeys)||requestedOrderKeys.length>1000)throw fail('Invalid financial allocation window.');requestedOrderKeys.forEach(key=>text(key,4000));
     eventKeys.forEach((key) => text(key, 4000));
     const transact=transactionClient?fn=>fn(transactionClient):this.store.transaction.bind(this.store);
@@ -175,6 +177,7 @@ export class SharedAccounts {
           for (const row of rows) domain.data.orders[row.data.key] = row.data;
         }
         if(requestedOrderKeys.length){for(const row of (await client.query('SELECT data FROM agentibe_orders WHERE supplier_id=$1 AND key=ANY($2::text[]) ORDER BY key FOR UPDATE',[id,requestedOrderKeys])).rows)domain.data.orders[row.data.key]=row.data;}
+        if(referralId!==null){for(const row of (await client.query("SELECT data FROM agentibe_orders WHERE supplier_id=$1 AND data->>'referralId'=$2 ORDER BY key LIMIT 5 FOR UPDATE",[id,referralId])).rows)domain.data.orders[row.data.key]=row.data;}
         const orderKeys = Object.keys(domain.data.orders);
         if (orderKeys.length) {
           for (const row of (
@@ -247,6 +250,9 @@ export class SharedAccounts {
         }
         domain.data.commissionInvoices = [];
         if (withPolicy) {
+          const reported=(await client.query("SELECT data FROM agentibe_orders WHERE supplier_id=$1 AND data->>'reportedBy'='buyer' AND data->>'status' IN('buyer_reported','disputed') ORDER BY key LIMIT 101",[id])).rows;
+          if(reported.length>100)throw fail('Too many unreconciled buyer reports; reconcile billing before continuing.',409);
+          domain.data.reportedOrders=reported.map(r=>r.data);
           const due = (
             await client.query(
               "SELECT data FROM agentibe_supplier_invoices WHERE supplier_id=$1 AND status='open' AND remaining_minor>0 AND due_at<clock_timestamp() ORDER BY due_at LIMIT 101",
@@ -605,8 +611,25 @@ export class SharedAccounts {
   recordPaidSale(id, event, actor, options) {
     return this.unit(
       id,
-      { orderId: event.orderId, eventKeys: [id + ":" + event.eventId] },
+      { orderId: event.orderId, referralId: event.referralId || null, eventKeys: [id + ":" + event.eventId] },
       (domain) => domain.recordPaidSale(id, event, actor, options),
+    );
+  }
+  reportBuyerPurchase(id, event, actor, options) {
+    return this.unit(
+      id,
+      { orderId: event.orderId, referralId: event.referralId || null, eventKeys: [id + ":buyer-report:" + event.referralId] },
+      (domain) => domain.reportBuyerPurchase(id, event, actor, options),
+    );
+  }
+  disputeBuyerReport(id, orderId, input, actor) {
+    return this.unit(id, { orderId }, (domain) =>
+      domain.disputeBuyerReport(id, orderId, input, actor),
+    );
+  }
+  resolveBuyerReport(id, orderId, input, actor) {
+    return this.unit(id, { orderId }, (domain) =>
+      domain.resolveBuyerReport(id, orderId, input, actor),
     );
   }
   refund(id, orderId, input, actor) {
