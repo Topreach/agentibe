@@ -275,7 +275,7 @@
     },
     {
       "path": "backend/src/shared/commerce.mjs",
-      "sha256": "8ac49e2a38cdfe0f4cb70cfbbbf6b51eb48b2003f1b7d94843e212db607e8b99"
+      "sha256": "049a61b2a81a679183f83bc276996138980c77afa7f09019b2f830d4e0f054a0"
     },
     {
       "path": "backend/src/shared/quotations.mjs",
@@ -283,11 +283,11 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "f5ec84a12fc099ceb7d4d98add134dcbe412cef02c55ad21c9d43c2c62662783"
+      "sha256": "f21fc6cefbbd50106f7160e882add06c89411d669451541767a0b41cd8e7e33f"
     },
     {
       "path": "public/buyer-chat.js",
-      "sha256": "3a486e6162117c64da116191ea2e73a18ad6dea1cca88533a3ec7f4af8cb962a"
+      "sha256": "08d5aa467490d789fd02d6182a7d3bf54b93bfe4266530588d0ef216ab5c8f00"
     },
     {
       "path": "backend/src/shared/supplier-http.mjs",
