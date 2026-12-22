@@ -10,6 +10,11 @@ if (!defined('ABSPATH')) { exit; }
  * data is never sent. WooCommerce 'completed' status is a supplier claim, not
  * verified fulfilment evidence, so no order.fulfilled report is emitted.
  */
+if (!function_exists('agentibe_issue_referral_cookie')) {
+    // Pluggable indirection so conformance harnesses can observe cookie writes
+    // without redeclaring the built-in setcookie() (a fatal error in PHP).
+    function agentibe_issue_referral_cookie($name, $value, $options) { return setcookie($name, $value, $options); }
+}
 final class Agentibe_Report_Exception extends Exception { public $permanent = false; }
 final class Agentibe_Attribution {
     const COOKIE = '__Host-agentibe_ref';
@@ -44,7 +49,7 @@ final class Agentibe_Attribution {
         if ($token === '') { return; }
         if (!preg_match('/^[a-f0-9]{64}$/', $token)) { return; }
         $days = self::settings()['attr_window_days'];
-        setcookie(self::COOKIE, $token, ['expires' => time() + $days * 86400, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax']);
+        agentibe_issue_referral_cookie(self::COOKIE, $token, ['expires' => time() + $days * 86400, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax']);
         $_COOKIE[self::COOKIE] = $token;
     }
     public static function reference() {
