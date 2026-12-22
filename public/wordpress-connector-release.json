@@ -1,7 +1,7 @@
 {
-  "version": "0.2.1",
-  "packagePath": "/downloads/agentibe-wordpress-connector-0.2.1.zip",
-  "sha256": "3d74b98342abc4a1d532069c8523be4ce4811e602e80eac86fae904ea3cd3acd",
+  "version": "0.3.0",
+  "packagePath": "/downloads/agentibe-wordpress-connector-0.3.0.zip",
+  "sha256": "d40ec9fdb66a39e11754a2edc726fb48efca2d75d9dfb693cf238ca8d1658fc6",
   "requires": "6.2",
   "requires_php": "8.1"
 }
