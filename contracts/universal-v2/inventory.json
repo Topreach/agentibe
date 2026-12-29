@@ -367,7 +367,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "b279cc62dd5518d55b0c724330f065b96cd14bb8262b06124cb03683785e6ef7"
+      "sha256": "1e9351ab4eab5d35d2ae63377a00cdfbcb67f065a7b3aec524215e5beb208476"
     },
     {
       "path": "public/admin-auth-ui.js",

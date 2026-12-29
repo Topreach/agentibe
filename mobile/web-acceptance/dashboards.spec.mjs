@@ -57,7 +57,7 @@ test('admin settings expose email setup and never claim a disabled sender is con
  for(const section of configuration.availableSections){
   await page.locator('[data-config-tab="'+section+'"]').evaluate(button=>button.click());
   await expect(page.locator('#settings-panel')).not.toContainText(/Retrieving|Loading your security/);await inspect(page,findings,section);
-  if(section==='smtp'){await expect(page.getByRole('button',{name:'Send test email',exact:true})).toBeDisabled();await expect(page.locator('#settings-panel')).toContainText('AGENTIBE_ACCOUNT_MAIL_ENABLED=1');}
+  if(section==='smtp'){await expect(page.getByRole('button',{name:'Send test email',exact:true})).toBeDisabled();await expect(page.locator('#settings-panel')).toContainText('AGENTIBE_ACCOUNT_MAIL_ENABLED=1');await expect(page.getByRole('button',{name:'Enable outgoing email',exact:true})).toHaveCount(0);}
  }
  expect(findings).toEqual([]);expect(fixture.unknown).toEqual([]);expect(fixture.writes).toEqual([]);
 });
@@ -93,24 +93,27 @@ test('SMTP test explains its lock, refreshes server permission and preserves uns
  await page.route('**/api/admin/configuration',async route=>{
   if(route.request().method()==='POST'){
    const input=route.request().postDataJSON();actions.push(input.action);
-   expect(input.action).toBe('save_smtp_connect');
+   expect(['save_smtp_connect','save_mail']).toContain(input.action);if(input.action==='save_mail'){expect(input.outboundEnabled).toBe(true);expect(input.inboundEnabled).toBe(false);expect(input.expectedRevision).toBe(0);}
    current={...current,emailDispatchEnabled:true,mail:{...current.mail,requestedOutboundEnabled:true,outboundEnabled:true}};
    await route.fulfill({json:{result:{status:'verified',saved:true},configuration:current}});return;
   }
   await route.fulfill({json:current});
  });
  await page.goto('/admin');await page.locator('[data-tab=configuration][data-config-shortcut=general]').evaluate(button=>button.click());
+ await expect(page.locator('#settings-panel')).toBeVisible();
  if(await page.locator('[data-settings-mobile]').isVisible())await page.locator('[data-settings-mobile]').selectOption('smtp');else await page.locator('[data-config-tab=smtp]').click();
  const send=page.getByRole('button',{name:'Send test email',exact:true});
  await expect(send).toBeDisabled();await expect(page.locator('#smtp-test-guidance')).toContainText('Outgoing email permission is not saved');
  await page.getByLabel('Test recipient email').fill('recipient@example.com');
+ await page.getByRole('button',{name:'Enable outgoing email',exact:true}).click();await expect(send).toBeEnabled();await expect(page.locator('#smtp-test-result')).toContainText('Outgoing email enabled');await expect(page.getByRole('button',{name:'Enable outgoing email',exact:true})).toHaveCount(0);
  current={...current,emailDispatchEnabled:true,mail:{...current.mail,requestedOutboundEnabled:true,outboundEnabled:true}};
  await page.getByRole('button',{name:'Refresh sending status',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Refresh sending status',exact:true})).toBeEnabled();
  await expect(send).toBeEnabled();await expect(page.getByLabel('Test recipient email')).toHaveValue('recipient@example.com');
  const host=page.getByLabel('SMTP server hostname',{exact:true});await host.fill('changed.example.com');
  await expect(send).toBeDisabled();await expect(page.locator('#smtp-test-guidance')).toContainText('unsaved changes');
  await page.getByRole('button',{name:'Refresh sending status',exact:true}).click();
  await expect(host).toHaveValue('changed.example.com');await expect(page.locator('#smtp-test-result')).toContainText('unsaved changes');
  await page.getByRole('button',{name:'Save & verify connection',exact:true}).click();
- await expect(send).toBeEnabled();expect(actions).toEqual(['save_smtp_connect']);
+ await expect(send).toBeEnabled();expect(actions).toEqual(['save_mail','save_smtp_connect']);
 });
