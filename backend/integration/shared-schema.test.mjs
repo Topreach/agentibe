@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {SharedPostgres} from '../src/shared/postgres.mjs';
 import {migrateSharedSchema,requireSharedSchema,SHARED_SCHEMA_VERSION} from '../src/shared/schema.mjs';
+import {migrateSharedSchema as migrateV4,requireSharedSchema as requireV4} from './fixtures/schema-v4.mjs';
 if(!process.env.AGENTIBE_TEST_PG_URL)throw Error('Isolated PostgreSQL required.');
 const root=new SharedPostgres({connectionString:process.env.AGENTIBE_TEST_PG_URL});test.after(()=>root.close());
 async function lab(){
@@ -22,6 +23,16 @@ test('complete shared schema is atomic, concurrent-safe and accepted by a second
   assert.equal((await f.store.pool.query('SELECT count(*)::integer AS n FROM agentibe_schema_migrations')).rows[0].n,1);
   await f.store.put('fixture','tenant','preserved',{value:'Keep this record.'});await migrateSharedSchema(f.other);
   assert.equal((await f.store.get('fixture','tenant','preserved')).data.value,'Keep this record.');
+ }finally{await f.close();}
+});
+
+test('supplier MFA migration preserves records and prevents pre-MFA runtime startup or downgrade',async()=>{
+ const f=await lab();try{
+  await migrateV4(f.store);assert.equal((await requireV4(f.store)).version,4);await f.store.put('supplier_second_factor','fixture-supplier','current',{enabled:true,method:'totp',version:'fixture-version',secret:{fixture:'retained'}});
+  await assert.rejects(requireSharedSchema(f.store),error=>error.code==='shared_schema_required');
+  await migrateSharedSchema(f.other);assert.equal((await requireSharedSchema(f.store)).version,SHARED_SCHEMA_VERSION);
+  assert.deepEqual((await f.store.get('supplier_second_factor','fixture-supplier','current')).data.secret,{fixture:'retained'});
+  await assert.rejects(requireV4(f.store),error=>error.code==='shared_schema_required');await assert.rejects(migrateV4(f.store),error=>error.code==='shared_schema_required');
  }finally{await f.close();}
 });
 test('failed migration rolls back all new tables and never records a success receipt',async()=>{

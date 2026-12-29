@@ -122,7 +122,8 @@ export class SharedAuth {
     if(this.passwordTasks>=2)throw fail('Password verification is busy. Retry shortly.',429);this.passwordTasks++;
     try{const user=await this.user(id),value=await derive(password,user?.salt||'missing-account',64,options),stored=Buffer.from(user?.password_hash||'','hex');if(!user||stored.length!==value.length||!timingSafeEqual(value,stored))throw denied();return user;}finally{this.passwordTasks--;}
   }
-  async issueLocked(user, client) {
+  async issueLocked(user, client, {secondFactorVerified=false,sourceSessionHash=null}={}) {
+    if(this.role==='supplier'){const factor=(await client.query("SELECT data FROM agentibe_shared_documents WHERE domain='supplier_second_factor' AND tenant_id=$1 AND id='current' FOR UPDATE",[user.id])).rows[0]?.data;if(factor?.enabled&&!secondFactorVerified){const delegated=typeof sourceSessionHash==='string'&&/^[a-f0-9]{64}$/.test(sourceSessionHash)&&(await client.query('SELECT 1 FROM agentibe_sessions WHERE user_id=$1 AND token_hash=$2 AND expires_at>clock_timestamp()',[user.id,sourceSessionHash])).rowCount;if(!delegated)throw fail('Two-factor authentication is required. Complete supplier sign-in.',428);}}
     if((await client.query("SELECT 1 FROM agentibe_shared_documents WHERE domain='account_lifecycle' AND tenant_id=$1 AND data->>'status'='deleted'",[user.id])).rowCount)throw denied();
     if(this.role==='supplier'&&(await client.query("SELECT 1 FROM agentibe_shared_documents WHERE domain='supplier_lifecycle' AND tenant_id=$1 AND data->>'status' IN('closed','blocked')",[user.id])).rowCount)throw denied();
     const token = randomBytes(32).toString("hex");
@@ -304,7 +305,7 @@ export class SharedAuth {
           current.salt !== existing.salt
         )
           throw denied();
-        return this.issueLocked(current, client);
+        return this.role==='supplier'&&this.secondFactor?this.secondFactor.afterPassword(current,client):this.issueLocked(current,client);
       });
     });
   }

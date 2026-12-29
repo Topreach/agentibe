@@ -28,8 +28,8 @@ export class SharedAccountMail {
    return JSON.parse(Buffer.concat([decipher.update(Buffer.from(input.cipher,'hex')),decipher.final()]).toString('utf8'));
   }catch{throw Object.assign(fail('Encrypted account email is unavailable.',503),{code:'mail_key_unavailable'});}
  }
- async schedule(client,user,kind,token){
-  const requestId=randomUUID(),envelope=this.seal(user.id,requestId,{kind,email:user.email,token});
+ async schedule(client,user,kind,token,extra={}){
+  const requestId=randomUUID(),envelope=this.seal(user.id,requestId,{kind,email:user.email,token,...(kind==='supplier_mfa_code'?{code:extra.code}:{})});
   return this.store.enqueue(user.id,this.auth.role+'_account_mail',requestId,{envelope},{client});
  }
  async requestReset(input,address='local'){
@@ -67,7 +67,8 @@ export class SharedAccountMail {
   });
  }
  async validMail(userId,input){
-  if(!tokenValid(input.token)||!['verify_email','password_reset','account_deletion'].includes(input.kind))return false;
+  if(!tokenValid(input.token)||!['verify_email','password_reset','account_deletion','supplier_mfa_code'].includes(input.kind))return false;
+  if(input.kind==='supplier_mfa_code')return !!this.secondFactor&&await this.secondFactor.validEmailMail(userId,input);
   if(input.kind==='account_deletion'){const user=await this.auth.user(userId);if(!user||user.email!==input.email)return false;const row=(await this.store.pool.query("SELECT data FROM agentibe_shared_documents WHERE domain='account_deletion_token' AND tenant_id=$1 AND id=$2 AND (data->>'expiresAt')::timestamptz>clock_timestamp()",[userId,hash(input.token)])).rows[0];return !!row&&row.data.role===this.auth.role&&row.data.emailHash===hash(user.email)&&row.data.saltHash===hash(user.salt);}
   const params=[hash(input.token),userId,input.email];
   if(input.kind==='verify_email')return !!(await this.store.pool.query("SELECT 1 FROM agentibe_supplier_email_tokens t JOIN agentibe_users u ON u.id=t.user_id WHERE t.token_hash=$1 AND t.user_id=$2 AND t.email=$3 AND u.email=t.email AND u.role='supplier' AND NOT u.email_verified AND t.used_at IS NULL AND t.expires_at>clock_timestamp()",params)).rowCount;
@@ -77,6 +78,7 @@ export class SharedAccountMail {
   await this.configured();const input=this.open(context.tenantId,context.requestId,payload.envelope);let status='suppressed';
   if(await this.validMail(context.tenantId,input)){
    if(context.signal.aborted)throw Error('mail_cancelled');
+   if(input.kind==='supplier_mfa_code'){await this.sender.send({to:input.email,subject:'Your Agentibe security code',text:'Your Agentibe supplier security code is: '+input.code+'\n\nUse this code to finish the sign-in or email-security setup you requested. It expires 5 minutes after the request. Never share it with anyone, including support. If you did not request this code, do not use it.'},{idempotencyKey:context.id,signal:context.signal});return context.commit(async(client,job)=>{await this.store.put('account_mail_delivery',context.tenantId,job.id,{status:'sent',kind:input.kind,at:new Date().toISOString()},{client});return {status:'sent'};});}
    const path=input.kind==='account_deletion'?'/'+this.auth.role+'/delete-account':input.kind==='password_reset'?'/'+this.auth.role+'/reset-password':'/supplier/verify-email',url=this.origin+path+'#token='+input.token;
    const id=input.kind==='account_deletion'?'account_deletion':input.kind==='password_reset'?'password_reset':'email_verification',saved=this.configuration?await this.configuration.read('template:'+id):null,general=this.configuration?(await this.configuration.read('general')).data:null,template=saved?.data||emailTemplateDefaults[id]||{subject:'Confirm deletion of your Agentibe account',body:'You requested account deletion. Open {{action_url}} and type DELETE to confirm. This link expires in {{expires_minutes}} minutes. Your account remains active unless you confirm. Necessary transaction and audit records are retained under the published policy. If you did not request this, do not open the link.'},values={brand_name:general?.brandName||'Agentibe',action_url:url,expires_minutes:'30',support_email:general?.supportEmail||'support@agentibe.com'},render=value=>value.replace(/{{\s*([a-z_]+)\s*}}/g,(_,key)=>values[key]||'');
    let body=render(template.body);if(!body.includes(url))body+='\n\nSecure link (expires in 30 minutes): '+url;

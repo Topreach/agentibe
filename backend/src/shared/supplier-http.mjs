@@ -7,13 +7,13 @@ import {requestOrigin,secureRequest,requestClientAddress} from '../request-origi
 import {cookieValue,roleCookie} from '../role-access.mjs';
 import {publicStorageError} from '../storage-errors.mjs';
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
-const routes=new Set(['/api/supplier-setup','/api/supplier-dashboard','/api/supplier-finance','/api/supplier-forgot-password','/api/supplier-reset-password','/api/supplier-email-verification','/api/supplier-signup','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session','/api/supplier-login','/api/supplier-logout','/api/supplier-change-password']);
+const routes=new Set(['/api/supplier-two-factor','/api/supplier-security','/api/supplier-setup','/api/supplier-dashboard','/api/supplier-finance','/api/supplier-forgot-password','/api/supplier-reset-password','/api/supplier-email-verification','/api/supplier-signup','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session','/api/supplier-login','/api/supplier-logout','/api/supplier-change-password']);
 // Explicit opt-in bridge: no implicit SQLite/JSON fallback after a shared
 // request fails. Supplier identity always comes from the supplier session.
 export class SharedSupplierHttp {
- constructor({auth,drafts,enquiries,quotations,accountMail=null,accounts=null,workspace=null,clientAddress=requestClientAddress}){
+ constructor({auth,drafts,enquiries,quotations,accountMail=null,secondFactor=null,accounts=null,workspace=null,clientAddress=requestClientAddress}){
   if(auth?.role!=='supplier'||!drafts||!enquiries||!quotations)throw Error('Complete shared supplier dependencies required.');
-  Object.assign(this,{auth,drafts,enquiries,quotations,accountMail,accounts,workspace,clientAddress});this.notifications=new SharedNotifications(auth.store);
+  Object.assign(this,{auth,drafts,enquiries,quotations,accountMail,secondFactor,accounts,workspace,clientAddress});this.notifications=new SharedNotifications(auth.store);
  }
  async ownedDraft(user){
   const draft=await this.drafts.readOwned(user.draft_token,user.id);
@@ -29,11 +29,31 @@ export class SharedSupplierHttp {
   const url=new URL(request.url,'http://local'),path=url.pathname;if(!routes.has(path))return false;
   try{
    if(request.headers['sec-fetch-site']==='cross-site'||request.headers.origin&&request.headers.origin!==requestOrigin(request))throw fail('Same-origin request required.',403);
-   const get=['/api/supplier-dashboard','/api/supplier-finance','/api/supplier-email-verification','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session'].includes(path);
+   if(['/api/supplier-security','/api/supplier-two-factor'].includes(path)&&!secureRequest(request)&&!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request.socket?.remoteAddress))throw fail('Use HTTPS to manage or verify supplier security.',403);
+   const get=['/api/supplier-two-factor','/api/supplier-security','/api/supplier-dashboard','/api/supplier-finance','/api/supplier-email-verification','/api/supplier-draft','/api/supplier-notifications','/api/supplier-enquiries','/api/supplier-session'].includes(path);
    if(request.method!=='POST'&&!(get&&request.method==='GET'))throw fail('Use the supported supplier account method.',405);
    if(path==='/api/supplier-session'&&request.method!=='GET')throw fail('Use GET.',405);
    if(request.method==='POST'&&!request.headers['content-type']?.startsWith('application/json'))throw fail('JSON content type required.',415);
    const token=cookieValue(request,'agentibe_supplier_session'),user=await this.auth.session(token);
+   if(path==='/api/supplier-two-factor'){
+    if(!this.secondFactor)throw fail('Supplier two-factor authentication is unavailable.',503);const challenge=cookieValue(request,'agentibe_supplier_mfa');
+    if(request.method==='GET'){json(response,200,await this.secondFactor.inspect(challenge));return true;}
+    const input=await body(request,4096),action=input.action||'verify';
+    if(action==='cancel'){await this.secondFactor.cancel(challenge);json(response,200,{cancelled:true},{'Set-Cookie':roleCookie('agentibe_supplier_mfa','',request,0)});return true;}
+    if(action==='resend'){json(response,200,await this.secondFactor.resend(challenge,this.clientAddress(request)));return true;}
+    if(action!=='verify')throw fail('Choose a verification action.');const account=await this.secondFactor.complete(challenge,input.code,this.clientAddress(request));
+    json(response,200,{user:account.user,recoveryUsed:account.recoveryUsed},{'Set-Cookie':[roleCookie('agentibe_supplier_session',account.token,request),roleCookie('agentibe_supplier_mfa','',request,0)]});return true;
+   }
+   if(path==='/api/supplier-security'){
+    if(!user)throw fail('Supplier sign-in required.',401);if(!this.secondFactor)throw fail('Supplier security settings are unavailable.',503);await this.limit(user.id,request.method);
+    if(request.method==='GET'){json(response,200,await this.secondFactor.status(user));return true;}
+    const input=await body(request,4096);let result;
+    if(input.action==='begin')result=await this.secondFactor.begin(user,token,input,this.clientAddress(request));
+    else if(input.action==='begin_manage')result=await this.secondFactor.beginManage(user,token,input,this.clientAddress(request));
+    else if(input.action==='enable')result=await this.secondFactor.enable(user,token,input,this.clientAddress(request));
+    else result=await this.secondFactor.manage(user,token,input,this.clientAddress(request));
+    const {token:nextToken,...view}=result;json(response,200,view,nextToken?{'Set-Cookie':roleCookie('agentibe_supplier_session',nextToken,request)}:{});return true;
+   }
    if(path==='/api/supplier-forgot-password'){
     if(!this.accountMail)throw fail('Account email delivery is not configured.',503);
     json(response,200,await this.accountMail.requestReset(await body(request,4096),this.clientAddress(request)));return true;
@@ -83,11 +103,13 @@ export class SharedSupplierHttp {
    }
    if(path==='/api/supplier-session'){json(response,200,{user:this.auth.publicUser(user),enquiriesEndpoint:'/api/supplier-enquiries',notificationsEndpoint:'/api/supplier-notifications'});return true;}
    if(path==='/api/supplier-login'){
-    const input=await body(request,4096),account=await this.auth.enter('login',input,null,this.clientAddress(request));
-    json(response,200,{user:account.user},{'Set-Cookie':roleCookie('agentibe_supplier_session',account.token,request)});return true;
+    const input=await body(request,4096),account=await this.auth.enter('login',{email:input.email,password:input.password},null,this.clientAddress(request));
+    if(account.requiresTwoFactor){if(input.supportsTwoFactor!==true){await this.secondFactor.cancel(account.challengeToken);throw fail('Two-factor authentication is enabled. Refresh Agentibe or update your app to complete secure sign-in.',428);}if(token)await this.auth.logout(token);json(response,200,{requiresTwoFactor:true,method:account.method,emailQueued:account.emailQueued,expiresIn:account.expiresIn},{'Set-Cookie':[roleCookie('agentibe_supplier_mfa',account.challengeToken,request,300),roleCookie('agentibe_supplier_session','',request,0)]});return true;}
+    if(this.secondFactor)await this.secondFactor.cancel(cookieValue(request,'agentibe_supplier_mfa'));
+    json(response,200,{user:account.user},{'Set-Cookie':[roleCookie('agentibe_supplier_session',account.token,request),roleCookie('agentibe_supplier_mfa','',request,0)]});return true;
    }
    if(path==='/api/supplier-logout'){
-    await body(request,4096);await this.auth.logout(token);json(response,200,{ok:true},{'Set-Cookie':roleCookie('agentibe_supplier_session','',request,0)});return true;
+    await body(request,4096);await this.auth.logout(token);if(this.secondFactor)await this.secondFactor.cancel(cookieValue(request,'agentibe_supplier_mfa'));json(response,200,{ok:true},{'Set-Cookie':[roleCookie('agentibe_supplier_session','',request,0),roleCookie('agentibe_supplier_mfa','',request,0)]});return true;
    }
    if(!user)throw fail('Supplier sign-in required.',401);
    await this.limit(user.id,request.method);
@@ -151,7 +173,7 @@ export class SharedSupplierHttp {
    else if(input.action==='quote_withdraw')result=await this.quotations.withdraw(user.id,input,actor);
    else throw fail('Choose a supported enquiry or quotation action.');
    json(response,200,{result});
-  }catch(cause){const error=publicStorageError(cause);json(response,[400,401,403,404,405,409,413,415,429,503,504].includes(error.status)?error.status:400,{error:error.message},error.status===429?{'Retry-After':'60'}:{});}
+  }catch(cause){const error=publicStorageError(cause);json(response,[400,401,403,404,405,409,413,415,428,429,503,504].includes(error.status)?error.status:400,{error:error.message},error.status===429?{'Retry-After':'60'}:{});}
   return true;
  }
 }

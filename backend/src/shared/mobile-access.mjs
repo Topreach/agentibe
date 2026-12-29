@@ -76,17 +76,17 @@ export class SharedMobileAccess {
     if (!idValid(code) || !secretValid(session))
       throw fail("Sign in to approve this device.", 401);
     return this.store.transaction(async (client) => {
-      const row = (
+      const initial = (
         await client.query(
-          "SELECT * FROM agentibe_mobile_authorizations WHERE code_hash=$1 AND expires_at>clock_timestamp() FOR UPDATE",
+          "SELECT * FROM agentibe_mobile_authorizations WHERE code_hash=$1 AND expires_at>clock_timestamp()",
           [hash(code)],
         )
       ).rows[0];
-      if (!row)
+      if (!initial)
         throw fail("Device request expired. Start again in the app.", 404);
-      if (row.role !== role)
+      if (initial.role !== role)
         throw fail("Account role does not match this app.", 403);
-      if (row.user_id)
+      if (initial.user_id)
         throw fail("This device request was already approved.", 409);
       const current = (
         await client.query(
@@ -96,6 +96,9 @@ export class SharedMobileAccess {
       ).rows[0];
       if (!current) throw fail("Sign in to approve this device.", 401);
       const user = await auth.user(current.id, { client, lock: true });
+      const row=(await client.query('SELECT * FROM agentibe_mobile_authorizations WHERE code_hash=$1 AND expires_at>clock_timestamp() FOR UPDATE',[hash(code)])).rows[0];
+      if(!row||row.id!==initial.id||row.role!==role)throw fail('Device request changed. Start again.',401);
+      if(row.user_id)throw fail('This device request was already approved.',409);
       const active = await client.query(
         "SELECT 1 FROM agentibe_sessions WHERE token_hash=$1 AND user_id=$2 AND expires_at>clock_timestamp()",
         [hash(session), user?.id],
@@ -124,22 +127,25 @@ export class SharedMobileAccess {
     if (!idValid(id) || !secretValid(secret))
       throw fail("Invalid device exchange.", 401);
     return this.store.transaction(async (client) => {
-      const row = (
+      const initial = (
         await client.query(
-          "SELECT * FROM agentibe_mobile_authorizations WHERE id=$1 AND secret_hash=$2 AND role=$3 AND expires_at>clock_timestamp() FOR UPDATE",
+          "SELECT * FROM agentibe_mobile_authorizations WHERE id=$1 AND secret_hash=$2 AND role=$3 AND expires_at>clock_timestamp()",
           [id, hash(secret), role],
         )
       ).rows[0];
-      if (!row) throw fail("Device sign-in expired or already used.", 401);
-      if (!row.user_id) return { pending: true };
-      const user = await auth.user(row.user_id, { client, lock: true });
+      if (!initial) throw fail("Device sign-in expired or already used.", 401);
+      if (!initial.user_id) return { pending: true };
+      // Match security-change lock order: user before device authorization.
+      const user = await auth.user(initial.user_id, { client, lock: true });
+      const row=(await client.query('SELECT * FROM agentibe_mobile_authorizations WHERE id=$1 AND secret_hash=$2 AND role=$3 AND expires_at>clock_timestamp() FOR UPDATE',[id,hash(secret),role])).rows[0];
+      if(!row||row.user_id!==initial.user_id)throw fail('Device sign-in changed. Start again.',401);
       const active = await client.query(
         "SELECT 1 FROM agentibe_sessions WHERE token_hash=$1 AND user_id=$2 AND expires_at>clock_timestamp()",
         [row.session_hash, row.user_id],
       );
       if (!user || !active.rowCount)
         throw fail("The approving session ended. Start again in the app.", 401);
-      const account = await auth.issueLocked(user, client);
+      const account = await auth.issueLocked(user, client, {sourceSessionHash:row.session_hash});
       await client.query(
         "DELETE FROM agentibe_mobile_authorizations WHERE id=$1",
         [row.id],

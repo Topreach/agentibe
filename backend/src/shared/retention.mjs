@@ -2,6 +2,8 @@ import {requireSharedSchema} from './schema.mjs';
 // An explicit allowlist of disposable authentication state. Business records,
 // financial ledgers, webhook deduplication and command journals are never pruned.
 const targets=[
+ ['supplierMfaChallenges','agentibe_shared_documents',"domain='supplier_mfa_challenge' AND tenant_id='supplier' AND CASE WHEN jsonb_typeof(data->'expiresAt')='number' THEN (data->>'expiresAt')::numeric ELSE NULL END < extract(epoch FROM clock_timestamp()-interval '1 day')*1000"],
+ ['orphanSupplierMfaOwners','agentibe_shared_documents',"domain='supplier_mfa_owner' AND NOT EXISTS(SELECT 1 FROM agentibe_shared_documents c WHERE c.domain='supplier_mfa_challenge' AND c.tenant_id='supplier' AND c.id=agentibe_shared_documents.id)"],
  ['accountDeletionTokens','agentibe_shared_documents',"domain='account_deletion_token' AND (data->>'expiresAt')::timestamptz<clock_timestamp()-interval '1 day'"],
  ['extensionAuthorization','agentibe_shared_documents',"domain IN('extension_pair','extension_pair_current','extension_device','extension_device_lookup') AND CASE WHEN jsonb_typeof(data->'expiresAt')='number' THEN (data->>'expiresAt')::numeric ELSE NULL END < extract(epoch FROM clock_timestamp()-interval '1 day')*1000"],
  ['sessions','agentibe_sessions',"expires_at<clock_timestamp()-interval '1 day'"],

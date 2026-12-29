@@ -4,7 +4,7 @@
   "sources": [
     {
       "path": "public/app.html",
-      "sha256": "e117487d33535b344a27183a2ad11d71e70f88631bbc64c35f8a89bce2622208"
+      "sha256": "5ad08f758149ce315b4cc31a6edec54ca6cc01cb5e0ba447ec0a642c5ce1fb65"
     },
     {
       "path": "public/app.css",
@@ -16,7 +16,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "dda328d7e965eca80f70e8e006dd10c9b3d12d680ef9e61518e12b29c6d48236"
+      "sha256": "f17e181189f0131382f57c89f4fb14b317767dc8915d5def44d3b5f1783fd342"
     },
     {
       "path": "public/role-push.js",
@@ -36,7 +36,7 @@
     },
     {
       "path": "public/role-workspace.js",
-      "sha256": "c82802229c69041ce18a84198f3b56523cc39ef0f4185a5b5357c81a2214cc0b"
+      "sha256": "c822f6a567181a942edd1272eb175883b690549b26aa7c9d2371c0117da8b5b2"
     },
     {
       "path": "public/buyer-enquiries.js",

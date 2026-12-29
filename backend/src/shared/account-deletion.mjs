@@ -55,6 +55,8 @@ export class SharedAccountDeletion{
    await client.query("DELETE FROM agentibe_shared_documents WHERE domain IN('push_claim','native_claim','extension_device_lookup') AND (data->>'userId'=$1 OR data->>'user'=$1 OR data->>'supplierId'=$1)",[id]);
    await client.query("DELETE FROM agentibe_shared_jobs WHERE tenant_id=$1 AND queue IN('supplier_account_mail','buyer_account_mail','supplier_research','supplier_notification','buyer_notification','native_push_delivery','web_push_delivery')",[id]);
    if(role==='supplier'){
+    await client.query("DELETE FROM agentibe_shared_documents c USING agentibe_shared_documents o WHERE o.domain='supplier_mfa_owner' AND o.tenant_id=$1 AND c.domain='supplier_mfa_challenge' AND c.tenant_id='supplier' AND c.id=o.id",[id]);
+    await client.query("DELETE FROM agentibe_shared_documents WHERE tenant_id=$1 AND domain IN('supplier_second_factor','supplier_mfa_owner')",[id]);
     await client.query('DELETE FROM agentibe_supplier_catalog WHERE connection_id IN(SELECT id FROM agentibe_supplier_connections WHERE supplier_id=$1)',[id]);
     await client.query('DELETE FROM agentibe_supplier_knowledge WHERE connection_id IN(SELECT id FROM agentibe_supplier_connections WHERE supplier_id=$1)',[id]);
     await client.query("UPDATE agentibe_supplier_connections SET config=json_build_object('type',config->>'type','accountDeleted',true),enabled=false WHERE supplier_id=$1",[id]);

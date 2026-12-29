@@ -39,3 +39,7 @@ are independent: revoke them explicitly through Disconnect; automatic rotation
 of all existing connector credentials on password change is not implemented.
 The portability workflow defines Node 22/24 jobs on Windows, Ubuntu and macOS;
 those hosted jobs have not been executed in this environment.
+Supplier accounts with two-factor authentication enabled are prompted for a
+fresh authenticator/email code or an unused recovery code after their password.
+The security code is read with hidden terminal input and is not saved. Use
+installer 0.3.1 or newer for this flow; older installers receive an upgrade message.

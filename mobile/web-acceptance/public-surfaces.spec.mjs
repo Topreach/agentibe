@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 const axe=await readFile(new URL('../node_modules/axe-core/axe.min.js',import.meta.url),'utf8');
-const paths=['/buy','/supply','/buyer/login','/buyer/forgot-password','/buyer/reset-password','/buyer/delete-account','/supplier/delete-account','/supplier/login','/supplier/register','/supplier/forgot-password','/apps','/contact','/privacy','/terms','/supplier-commission-terms','/account-deletion','/supplier/api-guide'];
+const paths=['/buy','/supply','/buyer/login','/buyer/forgot-password','/buyer/reset-password','/buyer/delete-account','/supplier/delete-account','/supplier/login','/supplier/two-factor','/supplier/register','/supplier/forgot-password','/apps','/contact','/privacy','/terms','/supplier-commission-terms','/account-deletion','/supplier/api-guide'];
 
 for(const path of paths)test('public surface is readable and usable: '+path,async({page,baseURL})=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));

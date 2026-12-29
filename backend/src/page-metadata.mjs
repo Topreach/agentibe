@@ -11,6 +11,7 @@ export function pageMetadata(path){
  '/mobile/authorize':{title:'Connect your Agentibe app',description:'Approve sign-in for your own Agentibe Buyer Bot or Seller Bot device.',private:true},
  '/buyer/login':{title:'Buyer sign-in | Agentibe',description:'Sign in to continue your buying requests and access your private Agentibe buyer account.',private:true},
  '/supplier/login':{title:'Supplier sign-in | Agentibe',description:'Sign in with your company email to manage your Agentibe supplier account.',private:true},
+ '/supplier/two-factor':{title:'Verify supplier sign-in | Agentibe',description:'Complete two-factor verification for your private supplier account.',private:true},
  '/supplier/register':{title:'Register your company | Agentibe',description:'Create your Agentibe supplier account using your company website and company email.',private:true},
  '/supplier/password':{title:'Forgot supplier password | Agentibe',description:'Recover access to your supplier account by email.',private:true},
  '/supplier/forgot-password':{title:'Forgot supplier password | Agentibe',description:'Request a secure password reset link.',private:true},

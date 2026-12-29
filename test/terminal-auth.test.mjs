@@ -30,6 +30,23 @@ test('terminal approval uses eligible website and separate explicit agreements',
  assert.equal(session.websiteId,'site');assert.equal(session.confirmApiUse,true);assert.equal(session.confirmCommission,true);assert.ok(!JSON.stringify(session).includes('fixture-password'));assert.equal(calls[2].options.token,'temporary');
 });
 
+test('terminal setup verifies supplier MFA before requesting websites and does not return the factor code',async()=>{
+ const answers=['owner@example.test','1','goods','YES','YES'],calls=[],io={question:async()=>answers.shift(),pause(){},resume(){}};
+ const session=await terminalSignIn(io,'https://agentibe.example',{passwordPrompt:async()=>'fixture-password',factorPrompt:async()=>'123456',request:async(server,path,body,options)=>{
+  calls.push({path,body,options});if(path==='/v1/cli/login')return {requiresTwoFactor:true,method:'totp',challengeToken:'a'.repeat(64)};
+  if(path==='/v1/cli/two-factor')return {setupToken:'verified-setup'};
+  if(path==='/v1/cli/websites')return {websites:[{id:'site',url:'https://supplier.example',available:true,connected:false}]};
+  return {website:'https://supplier.example',commissionText:'5% fixture',agreementFingerprint:'fingerprint',authorisation:{version:'v1',purpose:'Public catalogue',consent:'Read only'}};
+ }});
+ assert.deepEqual(calls.slice(0,3).map(call=>call.path),['/v1/cli/login','/v1/cli/two-factor','/v1/cli/websites']);assert.equal(calls[1].body.code,'123456');assert.equal(calls[2].options.token,'verified-setup');assert.ok(!JSON.stringify(session).includes('123456'));
+});
+
+test('terminal MFA cancellation removes its pending challenge without creating a setup session',async()=>{
+ const calls=[],io={question:async()=>'owner@example.test',pause(){},resume(){}};
+ await assert.rejects(terminalSignIn(io,'https://agentibe.example',{passwordPrompt:async()=>'fixture-password',factorPrompt:async()=>{throw Error('Sign-in cancelled');},request:async(server,path,body)=>{calls.push({path,body});return path.endsWith('/login')?{requiresTwoFactor:true,method:'email',challengeToken:'b'.repeat(64)}:{cancelled:true};}}),/cancelled/);
+ assert.deepEqual(calls.map(call=>call.path),['/v1/cli/login','/v1/cli/two-factor']);assert.equal(calls[1].body.action,'cancel');
+});
+
 test('npm discovery handles adjacent Windows and Unix global layouts without shell execution',async()=>{
  const {npmLocation}=await import('../supplier-connectors/node/node-init/npm-location.mjs');
  const {join,dirname,resolve}=await import('node:path');

@@ -5,11 +5,11 @@ export function environmentInfo({system=platform(),node=process.versions.node}={
  if(Number(node.split('.')[0])<22)throw Error('Install Node.js 22 or newer with npm');
  return {system:system==='win32'?'Windows':system==='darwin'?'macOS':'Linux',node,architecture:process.arch,kernel:release()};
 }
-export function hiddenPassword({input=process.stdin,output=process.stdout}={}){
+export function hiddenPassword({input=process.stdin,output=process.stdout,prompt='Password (hidden): '}={}){
  if(!input.isTTY||typeof input.setRawMode!=='function')throw Error('Use an interactive terminal for password sign-in; piped passwords are not accepted');
  return new Promise((resolve,reject)=>{
   let password='',settled=false;const previousRaw=!!input.isRaw;
-  emitKeypressEvents(input);output.write('Password (hidden): ');
+  emitKeypressEvents(input);output.write(prompt);
   const cleanup=()=>{input.removeListener('keypress',onKey);input.removeListener('end',onEnd);input.removeListener('error',onError);input.setRawMode(previousRaw);output.write('\n');};
   const finish=(error)=>{if(settled)return;settled=true;cleanup();const value=password;password='';error?reject(error):resolve(value);};
   const onEnd=()=>finish(Error('Terminal input closed'));
@@ -20,13 +20,17 @@ export function hiddenPassword({input=process.stdin,output=process.stdout}={}){
 }
 export async function cliRequest(server,path,input,{token,fetcher=fetch}={}){
  const response=await fetcher(server+path,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(input),redirect:'error',signal:AbortSignal.timeout(20000)});
- const data=await response.json();if(!response.ok)throw Error(data.error||'Terminal setup request failed');return data;
+ const data=await response.json();if(!response.ok)throw Object.assign(Error(data.error||'Terminal setup request failed'),{status:response.status});return data;
 }
-export async function terminalSignIn(io,server,{passwordPrompt=hiddenPassword,request=cliRequest}={}){
+export async function terminalSignIn(io,server,{passwordPrompt=hiddenPassword,factorPrompt=hiddenPassword,request=cliRequest}={}){
  console.log('Signing in to '+server);
  const email=(await io.question('Supplier company email: ')).trim();
  io.pause();let password;try{password=await passwordPrompt();}finally{io.resume();}
- let signed;try{signed=await request(server,'/v1/cli/login',{email,password});}finally{password=undefined;}
+ let signed;try{signed=await request(server,'/v1/cli/login',{email,password,supportsTwoFactor:true});}finally{password=undefined;}
+ if(signed.requiresTwoFactor){
+  const challengeToken=signed.challengeToken;console.log(signed.method==='email'?(signed.emailQueued?'Check your verified company inbox for the security code.':'Email is unavailable. Use a saved recovery code.'):'Open your authenticator app, or use a saved recovery code.');
+  try{for(let attempt=0;attempt<5;attempt++){io.pause();let factor;try{factor=await factorPrompt({prompt:'Security or recovery code (hidden): '});}finally{io.resume();}try{signed=await request(server,'/v1/cli/two-factor',{challengeToken,code:factor});break;}catch(error){if(error.status!==401||attempt===4)throw error;console.log('Code could not be verified. Enter a fresh code, or cancel with Ctrl+C.');}finally{factor=undefined;}}}catch(error){await request(server,'/v1/cli/two-factor',{action:'cancel',challengeToken}).catch(()=>{});throw error;}
+ }
  const token=signed.setupToken;
  try{
   const {websites}=await request(server,'/v1/cli/websites',{}, {token});

@@ -119,6 +119,7 @@ approved.add('public/apps.html');approved.add('public/apps.css');
 approved.add('scripts/capture-buyer-preview.mjs');approved.add('public/buyer-workspace-preview.json');
 approved.add('backend/src/extension-origin.mjs');approved.add('backend/src/shared/extension-devices.mjs');
 for(const path of ['backend/src/email-branding.mjs','public/brand.css','scripts/build-brand-assets.mjs']){approved.add(path);if(!inventory.sources.some(source=>source.path===path))inventory.sources.push({path,sha256:''});}
+for(const path of ['backend/src/shared/supplier-mfa.mjs','public/supplier-security.js','public/supplier-security.css','supplier-connectors/node/node-init/terminal-auth.mjs','scripts/build-node-installer-package.mjs','backend/src/shared/account-deletion.mjs','backend/src/privacy-policy.mjs','public/account-deletion.js','public/buyer-recovery.js','public/legal-policy.js']){approved.add(path);if(!inventory.sources.some(source=>source.path===path))inventory.sources.push({path,sha256:''});}
 const args=process.argv.slice(2);if(args.some(arg=>arg!=='--check'))throw Error('Use --check or no arguments');
 if(args.includes('--check')&&inventory.sourceEncoding!=='utf8-lf')throw Error('Refresh the source inventory with canonical UTF-8/LF hashing');inventory.sourceEncoding='utf8-lf';
 const mismatches=[];

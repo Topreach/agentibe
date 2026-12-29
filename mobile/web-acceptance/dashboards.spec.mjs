@@ -67,8 +67,9 @@ test('supplier overview offers verification and every dashboard section remains 
  await page.route('**/supplier/dashboard',route=>route.fulfill({contentType:'text/html',body:supplierHtml}));
  let sends=0;await page.route('**/api/**',async route=>{const path=new URL(route.request().url()).pathname;let body={};
   if(path==='/api/supplier-session')body={user:{id:'synthetic-supplier',email:'owner@supplier.example',role:'supplier'}};
-  else if(path==='/api/supplier-dashboard')body=supplier.snapshot;
+  else if(path==='/api/supplier-dashboard')body={...supplier.snapshot,storage:'postgres'};
   else if(path==='/api/supplier-draft')body={draft:supplier.draft};
+  else if(path==='/api/supplier-security')body={enabled:false,method:null,emailAvailable:false,emailVerified:false,recoveryCodesRemaining:0};
   else if(path==='/api/supplier-email-verification'){if(route.request().method()==='POST'){sends++;body={queued:true,message:'A verification link has been queued for your company inbox.'};}else body={email:'owner@supplier.example',verified:false};}
   await route.fulfill({json:body});
  });await page.goto('/supplier/dashboard');await expect(page.getByRole('heading',{name:'Company email verification'})).toBeVisible();expect(sends).toBe(0);

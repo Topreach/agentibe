@@ -203,7 +203,7 @@
     },
     {
       "path": "backend/src/shared/auth.mjs",
-      "sha256": "15229de336a43ca4c30190963e9838789696a70b36ad4f17171a4cd48ecf26fb"
+      "sha256": "8c29552c5b9b2a4e1793903fcbbe449ba0624a9cb60aa7c59bb2cff5348c5909"
     },
     {
       "path": "backend/src/shared/auth-import.mjs",
@@ -223,11 +223,11 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "f29944b8380a7ec77eba1a622a1f4188067f5b10617361340969c42271d739a2"
+      "sha256": "03b36272f47c28096b0da81934331cb3b237cf817d8f245412c1767f88f1acad"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
-      "sha256": "a80b3919c63328a5be114cde4b33f269c229b56135c8d4ebc5d8adb3518a37bc"
+      "sha256": "8d3ea3ac94aff2f52bc6980011ba5dee2afae44e1d090da10b241e9cf998136b"
     },
     {
       "path": "backend/src/mobile-http.mjs",
@@ -283,7 +283,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "34d9afccd5b66c687907806fec453700ccc6e8b26cae399fcaee19383340d2cf"
+      "sha256": "f17e181189f0131382f57c89f4fb14b317767dc8915d5def44d3b5f1783fd342"
     },
     {
       "path": "public/buyer-chat.js",
@@ -291,7 +291,7 @@
     },
     {
       "path": "backend/src/shared/supplier-http.mjs",
-      "sha256": "35a02f29cf4979bd6531906d363efe64de5a16faa67bec3bbfcb59d8853373d3"
+      "sha256": "8deab471309fba3b1806f08e91cc33c197aaed97170ad8ea99446e72cb785c30"
     },
     {
       "path": "public/supplier-growth.js",
@@ -299,7 +299,7 @@
     },
     {
       "path": "backend/src/shared/schema.mjs",
-      "sha256": "979ef4ca388a62962135bd953f2a54eff08e0f84869e50528b38dc51a2d9c40d"
+      "sha256": "9205eebc48b233daedb2d988e837567f02fa7a3912dec0dcada2757d28c9a5c9"
     },
     {
       "path": "backend/src/shared/admission.mjs",
@@ -307,7 +307,7 @@
     },
     {
       "path": "backend/src/shared/account-mail.mjs",
-      "sha256": "9d5a746cf70fc7f282d22fb7d9e255f61ff4ed56a3f4d858fc6d7fdda1d5158d"
+      "sha256": "dd83698edfef60c1cc7de7f7dee82885fc97562dc1fc244358cb05c8c7d72ee1"
     },
     {
       "path": "backend/src/shared/mail-configuration.mjs",
@@ -315,7 +315,7 @@
     },
     {
       "path": "backend/src/shared/services.mjs",
-      "sha256": "62f526df6d6440add78adc6fdec6bf120bdbc710b94e89565d3f9dd9f43fa3b3"
+      "sha256": "d0e86ede4c0d2d9b932ec596fc557b7577fc17f133e18542136119b861409db6"
     },
     {
       "path": "backend/integration/run-shared.mjs",
@@ -355,7 +355,7 @@
     },
     {
       "path": "backend/src/shared/configuration.mjs",
-      "sha256": "bed348b4f91a90956b1df4818e4ed4c404e5457a6fa462769208ddc9494f2cd6"
+      "sha256": "c8cdd1ef9c93dbcd5cd75f0792093c5ce2b329fa1633096427488df942c2b208"
     },
     {
       "path": "backend/src/shared/google-login.mjs",
@@ -367,7 +367,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "f5f22287eb27325e381f053c1009f5796fd98bfa21091fe1d92920d2db878d02"
+      "sha256": "98aed8f5bbbea39f89ea9f674381b147b8da78c30e75513aa906fab40fab534f"
     },
     {
       "path": "public/admin-auth-ui.js",
@@ -383,7 +383,7 @@
     },
     {
       "path": "backend/src/shared/retention.mjs",
-      "sha256": "399a5b490230ba3305e73b6b47e2881b8f9e86a7397d0e6fad9103130e6a5f4f"
+      "sha256": "93b76544d75cfc3d7df467a19eae3394ed1c2fa25db20153c57cb3704ce66201"
     },
     {
       "path": "backend/src/commission-management.mjs",
@@ -423,11 +423,11 @@
     },
     {
       "path": "public/app.html",
-      "sha256": "76a8a5197f9f053a2629117bfb8efcfe2057b69e3f781c45b3cdb685c5c68c5e"
+      "sha256": "5ad08f758149ce315b4cc31a6edec54ca6cc01cb5e0ba447ec0a642c5ce1fb65"
     },
     {
       "path": "public/role-workspace.js",
-      "sha256": "2131e137fefc4aa806362c8fe9ca93527ab52481630db7414edb8ea32e54d6c3"
+      "sha256": "c822f6a567181a942edd1272eb175883b690549b26aa7c9d2371c0117da8b5b2"
     },
     {
       "path": "backend/src/interests.mjs",
@@ -447,11 +447,11 @@
     },
     {
       "path": "public/privacy.html",
-      "sha256": "440c044cb5212c4149c5802253b1e57e55631eb0dc2eac65b83c7a0a87e51ecf"
+      "sha256": "be6e928ca779106df5db92d25941fa1f7ac415cf6a5fb09beb94e8e1c4013375"
     },
     {
       "path": "public/terms.html",
-      "sha256": "0eff8a4556285b7bb78dceeab86da163e1af7f604b472274d432d4da43c8d5cf"
+      "sha256": "278d3777bc99e0ef67c8d354c7aa2093ddb57b92e654014a4a1fa9ae12dd7ab5"
     },
     {
       "path": "public/supplier-commission-terms.html",
@@ -467,7 +467,7 @@
     },
     {
       "path": "backend/src/page-metadata.mjs",
-      "sha256": "40c38285ac48b96fb36270161d89377c2dce7026fd39f19930850ac2e55fee8e"
+      "sha256": "bfcb14e0a9a6bdb422e973abd0484733ee9539758355cd676bb6384d8297a25e"
     },
     {
       "path": "backend/src/static-delivery.mjs",
@@ -475,7 +475,7 @@
     },
     {
       "path": "public/account-deletion.html",
-      "sha256": "851a72b682157e5015bc29b6053d10dc63994ef74e7db3bebf458d648e855775"
+      "sha256": "bd4ef7d7859d201fcc290733c8bb560cf0f5530b399aee19faf72e7c18eb1e60"
     },
     {
       "path": "backend/src/buyer-favourites.mjs",
@@ -483,7 +483,7 @@
     },
     {
       "path": "public/buyer-favourites.js",
-      "sha256": "eba339c9d9ed784c322f68a9b1494f9c1cf8540121365927aa10bc252e3b8a4e"
+      "sha256": "e9bb5f1f5ef89d9a046a7a98c86783cf55434111418df5e49efefc37fb914fce"
     },
     {
       "path": "backend/src/buyer-recommendations.mjs",
@@ -495,7 +495,7 @@
     },
     {
       "path": "public/buyer-recommendations.js",
-      "sha256": "6359e25d5f82943625e93bcc838d7409d9d98a8341ffe64e0a7ba6e708857f8f"
+      "sha256": "ba9c1878ab9bcb02139e2e4dabaef90cc23fd27e41057bf3af2c35b44e1c0551"
     },
     {
       "path": "scripts/buyer-recommendations-worker.mjs",
@@ -511,7 +511,7 @@
     },
     {
       "path": "backend/src/shared/connector-bridge.mjs",
-      "sha256": "2f7ac45ef8b2466d796aa8bdcab4fd2f72bfd23849c6051b21d536632b1eac21"
+      "sha256": "f07b2f7c0279683deeeb927135e946182e8a345c8edf6186e3a31d699637580e"
     },
     {
       "path": "backend/src/shared/envelope.mjs",
@@ -551,7 +551,7 @@
     },
     {
       "path": "scripts/shared-server.mjs",
-      "sha256": "648ce688b9a997ce49609b1c0f50ff6159e42491d91554d3f241bfeb4c80efe6"
+      "sha256": "984efae6649cd867eb04de6b0f9e613a5f8ea594d0f57ad52c9862b20d8833b9"
     },
     {
       "path": "backend/src/shared/stripe-webhook.mjs",
@@ -595,7 +595,7 @@
     },
     {
       "path": "backend/src/shared/supplier-lifecycle.mjs",
-      "sha256": "0dc1e50bdc51039cedf855af76aab59a8ffed6d5f2e1a4cb84272e6715d4b0bd"
+      "sha256": "32907772d1b3d0eaf67f959c21b2ad54373cacfdde0dbafbecbedc3c0c83159d"
     },
     {
       "path": "public/company-social.js",
@@ -643,7 +643,7 @@
     },
     {
       "path": "public/buyer-workspace-preview.json",
-      "sha256": "e25a1cca9b8bff35138039f5f6e2018496a40125316b0f6384d153a87aa4b0e0"
+      "sha256": "38195fa69191aecbaa289a74ade6044e4eaec4a031eb503bdc56d07203cde038"
     },
     {
       "path": "backend/src/supplier-matching.mjs",
@@ -692,6 +692,46 @@
     {
       "path": "scripts/build-brand-assets.mjs",
       "sha256": "aec531d242a4babcc320ffc1d0a21d2de42c5f8086b71e2155fb1fb8bf4bd446"
+    },
+    {
+      "path": "backend/src/shared/supplier-mfa.mjs",
+      "sha256": "0624e4f94e318d1149a993107a8aa22fa13a7a315570ceaa62afc1b48d8a11d8"
+    },
+    {
+      "path": "public/supplier-security.js",
+      "sha256": "945f20f4d15498c2cb1ba0e5943bf29eef69b873400f284a25d4e57d79264b37"
+    },
+    {
+      "path": "public/supplier-security.css",
+      "sha256": "f4a31e1082e7c834526094472554cfee51652d7de23f09195082c06380cda324"
+    },
+    {
+      "path": "supplier-connectors/node/node-init/terminal-auth.mjs",
+      "sha256": "b72bf2b9d3294b6dfe65918f930000c1e3a74cc80cda3dbcc1ff79eb45ca9ff6"
+    },
+    {
+      "path": "scripts/build-node-installer-package.mjs",
+      "sha256": "f6aeb7f29f979a5dd0fff666f8cf5404bebd0a013014178daf493a1cbb7409e7"
+    },
+    {
+      "path": "backend/src/shared/account-deletion.mjs",
+      "sha256": "3901010ce1621ee529475bd933db144cb3575f13890c723ca52a979be3d92ba0"
+    },
+    {
+      "path": "backend/src/privacy-policy.mjs",
+      "sha256": "ca30fb7a0e9ed1062177a5efaaa6838aa826c9653d1b806a189d1a45bc307478"
+    },
+    {
+      "path": "public/account-deletion.js",
+      "sha256": "b960c9c79e9cf9afdfa9003d9d05d761c70d4bfa43b5a24ed5a05088ff435a03"
+    },
+    {
+      "path": "public/buyer-recovery.js",
+      "sha256": "497940a40977ec274f4effbc62a7e17b563bca749003b384fbb8cbf39266b0d1"
+    },
+    {
+      "path": "public/legal-policy.js",
+      "sha256": "2e12ce7f5ec7ef9d81b874376702c93c5b6268ef00430ca697e5c13a4bc89803"
     }
   ],
   "runtime_mutations": false,

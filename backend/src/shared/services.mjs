@@ -1,3 +1,4 @@
+import {SharedSupplierMfa} from './supplier-mfa.mjs';
 import {publicPrivacy} from '../privacy-policy.mjs';
 import {SharedAccountDeletion} from './account-deletion.mjs';
 import {SharedExtensionDevices} from './extension-devices.mjs';
@@ -67,12 +68,13 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const stripeWebhook=new SharedStripeWebhook({billing,secret:stripeWebhookSecret});
  const merchant=new SharedMerchant({store,commerce,registry,keyRing,http});if(!verifyAttribution)registry.verifyAttribution=async input=>{await billing.refresh();return billing.enabled&&await billing.current(input.supplierId)&&await merchant.current(input);};
  const accountMail=new SharedAccountMail({auth:suppliers,keyRing:mailKeyRing,publicOrigin,sender:mailSender||configuration.sender(),enabled:mailEnabled,configuration});
+ const supplierMfa=new SharedSupplierMfa({auth:suppliers,keyRing,mail:accountMail});
  const buyerAccountMail=new SharedAccountMail({auth:buyers,keyRing:mailKeyRing,publicOrigin,sender:mailSender||configuration.sender(),enabled:mailEnabled,configuration});
  const accountDeletion=new SharedAccountDeletion({store,buyers,suppliers,buyerMail:buyerAccountMail,supplierMail:accountMail,lifecycle,publicOrigin});
  const workspace=new SharedDashboard({store,accounts,drafts,auth:suppliers,enquiries,quotations,registry,credentials,merchant});
  const supplierMedia=new SharedSupplierMedia({store,auth:suppliers,drafts,workspace,publicOrigin,...supplierImageOptions});
  const supplierResearch=new SharedSupplierResearch({store,auth:suppliers,accounts,drafts,...supplierResearchOptions});workspace.research=supplierResearch;
- const supplierHttp=new SharedSupplierHttp({auth:suppliers,drafts,enquiries,quotations,accountMail,accounts,workspace,clientAddress:request=>requestClientAddress(request,{publicOrigin})}),mobile=new SharedMobileAccess({store,buyers,suppliers});
+ const supplierHttp=new SharedSupplierHttp({auth:suppliers,drafts,enquiries,quotations,accountMail,secondFactor:supplierMfa,accounts,workspace,clientAddress:request=>requestClientAddress(request,{publicOrigin})}),mobile=new SharedMobileAccess({store,buyers,suppliers});
  const google=googleService||new SharedGoogleLogin({store,configuration,auth:administrators,buyers,...(googleFetch?{fetchImpl:googleFetch}:{})});
  const push=new SharedPush({store,buyers,suppliers,keyRing:pushKeyRing,env:pushEnv,...(pushSend?{send:pushSend}:{})});
  const nativePush=new SharedNativePush({store,buyers,suppliers,keyRing:pushKeyRing,publicOrigin,enabled:nativeEnabled,...(nativeProvider?{provider:nativeProvider}:{})});
@@ -136,5 +138,5 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   if(path.startsWith('/api/')&&!supportedApis.has(path)&&!(google.sharedState===true&&path.startsWith('/api/auth/google/'))){json(response,503,{error:'This endpoint has not completed shared-runtime integration. No legacy storage fallback was used.',code:'shared_route_unavailable'});return true;}
   return false;
  };
- return {extensionDevices,supplierMedia,adminMail,supplierResearch,stripeWebhook,billing,billingHttp,adminOperations,merchant,merchantHttp,connectors,websiteResearch,nativePush,buyerAssistant,aiTelemetry,recommendations,interests,commissionRates,support,supportHttp,adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,buyerAccountMail,accountDeletion,supplierHttp,workspace,supplierNotifier,handlerOptions:{recommendationService:recommendations,supplierWebhookService:supplierWebhook,roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
+ return {supplierMfa,extensionDevices,supplierMedia,adminMail,supplierResearch,stripeWebhook,billing,billingHttp,adminOperations,merchant,merchantHttp,connectors,websiteResearch,nativePush,buyerAssistant,aiTelemetry,recommendations,interests,commissionRates,support,supportHttp,adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,buyerAccountMail,accountDeletion,supplierHttp,workspace,supplierNotifier,handlerOptions:{recommendationService:recommendations,supplierWebhookService:supplierWebhook,roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
 }
