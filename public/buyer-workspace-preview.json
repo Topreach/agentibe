@@ -16,7 +16,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "55b18b5643446bf5d258c197dbb47b136ffee1160f0f7a3c5fd28d8c3a4096b5"
+      "sha256": "dda328d7e965eca80f70e8e006dd10c9b3d12d680ef9e61518e12b29c6d48236"
     },
     {
       "path": "public/role-push.js",
@@ -36,7 +36,7 @@
     },
     {
       "path": "public/role-workspace.js",
-      "sha256": "04b299bee4bcfc7f6232f8943cb9d6fe00aca4bf91463df0bc93b69fe64fb84c"
+      "sha256": "c82802229c69041ce18a84198f3b56523cc39ef0f4185a5b5357c81a2214cc0b"
     },
     {
       "path": "public/buyer-enquiries.js",
@@ -44,11 +44,11 @@
     },
     {
       "path": "public/buyer-recommendations.js",
-      "sha256": "6359e25d5f82943625e93bcc838d7409d9d98a8341ffe64e0a7ba6e708857f8f"
+      "sha256": "ba9c1878ab9bcb02139e2e4dabaef90cc23fd27e41057bf3af2c35b44e1c0551"
     },
     {
       "path": "public/buyer-favourites.js",
-      "sha256": "eba339c9d9ed784c322f68a9b1494f9c1cf8540121365927aa10bc252e3b8a4e"
+      "sha256": "e9bb5f1f5ef89d9a046a7a98c86783cf55434111418df5e49efefc37fb914fce"
     },
     {
       "path": "public/buyer-orders.js",

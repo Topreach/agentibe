@@ -84,7 +84,13 @@ jobs:
 
   accessibility:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      AGENTIBE_TEST_BROWSER: ${{ matrix.browser }}
     defaults:
       run:
         working-directory: mobile
@@ -99,6 +105,18 @@ jobs:
         working-directory: .
       - run: npm ci --ignore-scripts
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:accessibility
       - run: npm run test:web
+      - run: npm run test:pwa
+      - run: npm run test:extensions
+        if: matrix.browser == 'chromium'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: agentibe-browser-reports-${{ matrix.browser }}
+          path: |
+            mobile/playwright-report/
+            mobile/test-results/
+          if-no-files-found: warn
+          retention-days: 7

@@ -6,7 +6,7 @@ const axe=await readFile(new URL('../node_modules/axe-core/axe.min.js',import.me
 const adminHtml=await readFile(new URL('../../public/operations.html',import.meta.url),'utf8');
 const supplierHtml=roleAssets(await readFile(new URL('../../public/app.html',import.meta.url),'utf8'),'supplier').replace('<body>','<body data-role="supplier">');
 const vault=new AdminConfiguration({file:':memory:'});
-const configuration={...vault.snapshot({id:'synthetic-owner',role:'admin'}),storage:'postgres',availableSections:['general','google','smtp','templates','billing','security','readiness','social','supplier_policy'],mail:{runtimeDeliveryEnabled:false,outboundEnabled:false,inboundEnabled:false},emailDispatchEnabled:false,emailReceivingEnabled:false};vault.close();
+const configuration={...vault.snapshot({id:'synthetic-owner',role:'admin'}),storage:'postgres',availableSections:['privacy','general','google','smtp','templates','billing','security','readiness','social','supplier_policy'],mail:{runtimeDeliveryEnabled:false,outboundEnabled:false,inboundEnabled:false},emailDispatchEnabled:false,emailReceivingEnabled:false};vault.close();
 const supplier=JSON.parse(await readFile(new URL('../accessibility/fixtures/supplier.json',import.meta.url),'utf8'));
 const admin={storage:'postgres',sharedDirectories:true,supportInbox:true,suppliers:[],buyers:[],support:[],supplierQueries:[],pilotReviews:[],reviews:[],audit:[],finance:{totals:[],orders:[],payments:[],invoices:[]},pages:{},counts:{suppliers:'0',buyers:'0',openSupport:'0',complaints:'0'}};
 async function inspect(page,findings=null,label=''){

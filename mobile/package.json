@@ -17,7 +17,10 @@
     "android:release": "node scripts/release.mjs",
     "artwork": "node scripts/export-artwork.mjs",
     "test:web": "playwright test --config playwright.web.config.mjs",
-    "ios:release": "node scripts/ios-release.mjs"
+    "ios:release": "node scripts/ios-release.mjs",
+    "test:browsers": "npm run build && node scripts/browser-regression.mjs",
+    "test:extensions": "playwright test --config playwright.extensions.config.mjs",
+    "test:pwa": "playwright test --config playwright.pwa.config.mjs"
   },
   "dependencies": {
     "@capacitor/android": "9.0.0",
@@ -31,9 +34,10 @@
   },
   "devDependencies": {
     "@capacitor/cli": "9.0.0",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.1",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
+    "playwright": "1.66.1",
     "yaml": "2.9.1"
   },
   "overrides": {

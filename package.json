@@ -44,7 +44,8 @@
     "buyer:acceptance": "node scripts/evaluate-buyer-requests.mjs",
     "security:source": "node scripts/check-source-secrets.mjs",
     "release:ubuntu": "node scripts/build-ubuntu-release.mjs",
-    "brand:build": "node scripts/build-brand-assets.mjs"
+    "brand:build": "node scripts/build-brand-assets.mjs",
+    "test:browsers": "npm --prefix mobile run test:browsers"
   },
   "dependencies": {
     "firebase-admin": "14.5.1",
