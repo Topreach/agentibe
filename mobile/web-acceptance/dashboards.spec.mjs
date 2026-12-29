@@ -85,3 +85,32 @@ test('supplier verification link needs explicit confirmation and is removed from
  await page.goto('/supplier/verify-email#token='+token);await expect(page.getByRole('button',{name:'Verify company email',exact:true})).toBeVisible();expect(requests).toHaveLength(0);expect(new URL(page.url()).hash).toBe('');
  await page.getByRole('button',{name:'Verify company email',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Your company email is verified.'})).toBeVisible();expect(requests).toEqual([{action:'verify',confirm:true,token}]);await expect(page.getByRole('button',{name:'Verify company email',exact:true})).toBeDisabled();await inspect(page);
 });
+
+test('SMTP test explains its lock, refreshes server permission and preserves unsaved edits',async({page})=>{
+ await adminFixture(page);
+ let current={...structuredClone(configuration),smtp:{...structuredClone(configuration.smtp),fromEmail:'support@example.com',fromName:'Agentibe',host:'mail.example.com',port:465,username:'support@example.com',passwordStored:true,configured:true,verification:{status:'verified'}},mail:{runtimeDeliveryEnabled:true,requestedOutboundEnabled:false,outboundEnabled:false},emailDispatchEnabled:false};
+ const actions=[];
+ await page.route('**/api/admin/configuration',async route=>{
+  if(route.request().method()==='POST'){
+   const input=route.request().postDataJSON();actions.push(input.action);
+   expect(input.action).toBe('save_smtp_connect');
+   current={...current,emailDispatchEnabled:true,mail:{...current.mail,requestedOutboundEnabled:true,outboundEnabled:true}};
+   await route.fulfill({json:{result:{status:'verified',saved:true},configuration:current}});return;
+  }
+  await route.fulfill({json:current});
+ });
+ await page.goto('/admin');await page.locator('[data-tab=configuration][data-config-shortcut=general]').evaluate(button=>button.click());
+ if(await page.locator('[data-settings-mobile]').isVisible())await page.locator('[data-settings-mobile]').selectOption('smtp');else await page.locator('[data-config-tab=smtp]').click();
+ const send=page.getByRole('button',{name:'Send test email',exact:true});
+ await expect(send).toBeDisabled();await expect(page.locator('#smtp-test-guidance')).toContainText('Outgoing email permission is not saved');
+ await page.getByLabel('Test recipient email').fill('recipient@example.com');
+ current={...current,emailDispatchEnabled:true,mail:{...current.mail,requestedOutboundEnabled:true,outboundEnabled:true}};
+ await page.getByRole('button',{name:'Refresh sending status',exact:true}).click();
+ await expect(send).toBeEnabled();await expect(page.getByLabel('Test recipient email')).toHaveValue('recipient@example.com');
+ const host=page.getByLabel('SMTP server hostname',{exact:true});await host.fill('changed.example.com');
+ await expect(send).toBeDisabled();await expect(page.locator('#smtp-test-guidance')).toContainText('unsaved changes');
+ await page.getByRole('button',{name:'Refresh sending status',exact:true}).click();
+ await expect(host).toHaveValue('changed.example.com');await expect(page.locator('#smtp-test-result')).toContainText('unsaved changes');
+ await page.getByRole('button',{name:'Save & verify connection',exact:true}).click();
+ await expect(send).toBeEnabled();expect(actions).toEqual(['save_smtp_connect']);
+});
