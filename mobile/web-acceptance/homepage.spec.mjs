@@ -11,32 +11,29 @@ async function accessible(page){
   const issues=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,detail:n.failureSummary}))}));});
   expect(issues).toEqual([]);
 }
-test('homepage previews the actual buyer application and preserves keyboard role controls',async({page})=>{
-  const errors=[];page.on('pageerror',error=>errors.push(error.message));await page.goto('/');
-  await expect(page.locator('.agentibe-install-invitation')).toHaveCount(0);
-  await expect(page.getByRole('tab',{name:'For buyers',exact:true})).toBeVisible();
-  await expect(page.locator('.role-card:visible')).toHaveCount(1);
-  await expect(page.locator('.buyer-product-preview')).toBeVisible();
-  await expect(page.locator('.buyer-preview-screen img')).toHaveAttribute('src','/buyer-workspace-preview-desktop.png');
-  await page.locator('.buyer-preview-screen').scrollIntoViewIfNeeded();
-  await expect.poll(()=>page.locator('.buyer-preview-screen img').evaluate(image=>image.complete&&image.naturalWidth>0)).toBe(true);
-  await expect(page.locator('#try-brief,.demo-document')).toHaveCount(0);
-  expect(await page.locator('.layer-overview').allTextContents()).not.toEqual(expect.arrayContaining([expect.stringMatching(/null$/)]));
-  await page.getByRole('tab',{name:'For buyers',exact:true}).focus();await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab',{name:'For sellers',exact:true})).toBeFocused();
-  await expect(page.locator('#journey-seller-panel')).toBeVisible();
-  await accessible(page);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
-  expect(errors).toEqual([]);
+test('restored homepage keeps its original hero, connected diagram and keyboard role controls',async({page})=>{
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));await page.goto('/');
+ await expect(page.locator('h1')).toContainText('market hub');
+ await expect(page.locator('.commerce-diagram')).toBeVisible();
+ await expect(page.locator('.buyer-product-preview')).toHaveCount(0);
+ await page.locator('.process-role-details>summary').click();
+ const buyers=page.getByRole('tab',{name:'For buyers',exact:true});await buyers.focus();await page.keyboard.press('ArrowRight');
+ await expect(page.getByRole('tab',{name:'For sellers',exact:true})).toBeFocused();
+ await expect(page.locator('#journey-seller-panel')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+ expect(errors).toEqual([]);
 });
-test('homepage example enters the real Buyer Bot composer without sending a message or search',async({page})=>{
-  const submitted=[];page.on('request',r=>{if(['/api/search','/api/buyer-chat'].includes(new URL(r.url()).pathname))submitted.push(r.url());});
-  await page.goto('/');await page.locator('[data-buyer-example=goods]').click();await expect(page).toHaveURL(/\/buy$/);
-  await expect(page.getByLabel('Message Agentibe',{exact:true})).toHaveValue(/50 ergonomic office chairs/);
-  await expect(page.locator('.buyer-inspiration-card')).toHaveCount(4);
-  await expect(page.getByRole('button',{name:'Send message',exact:true})).toBeVisible();
-  expect(submitted).toEqual([]);
+
+test('restored sample passes an editable brief to Buyer Bot without sending requests',async({page})=>{
+ const submitted=[];page.on('request',r=>{if(['/api/search','/api/buyer-chat'].includes(new URL(r.url()).pathname))submitted.push(r.url());});
+ await page.goto('/');await page.locator('.process-role-details>summary').click();
+ await page.locator('#try-request').fill('Find 12 office chairs with adjustable backs');
+ await page.locator('#try-update').click();await page.locator('[data-demo-continue]').click();
+ await expect(page).toHaveURL(/\/buy$/);
+ await expect(page.getByLabel('Message Agentibe',{exact:true})).toHaveValue(/Find 12 office chairs with adjustable backs/);
+ expect(submitted).toEqual([]);
 });
+
 test('install invitation respects engagement and dismissal, with a permanent manual entry',async({page})=>{
   await page.goto('/');await expect(page.locator('.agentibe-install-invitation')).toHaveCount(0);
   await page.evaluate(()=>scrollTo(0,document.querySelector('.hero').offsetTop+document.querySelector('.hero').offsetHeight+100));

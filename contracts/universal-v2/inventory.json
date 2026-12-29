@@ -411,15 +411,15 @@
     },
     {
       "path": "public/showcase.html",
-      "sha256": "cb8c1494fa51d305d44512f27b5346dd9008dcccd7f138b02523d6b376bd302d"
+      "sha256": "8c12e706650c70440db9f9fcc6f9ec667a37e852eb5b13b05b3550d9450a6ce2"
     },
     {
       "path": "public/showcase.js",
-      "sha256": "adb5b1efb14a4d8e14dd3a40f8ad33aec7c462598feca58c7bb0d39ab58f22b2"
+      "sha256": "cb428d5273393a78b65101ee6ecb9b1729bec63ad02c6d098b7599fbf738d7d0"
     },
     {
       "path": "public/showcase.css",
-      "sha256": "7b61eb9cb7bdb733ce031c4b377acf3eaa3dc25891e3a3ac06163f851372d686"
+      "sha256": "844b9731c82fc85f9c2e0826bb6193c855d46d475f54705d3adc0082391067c3"
     },
     {
       "path": "public/app.html",

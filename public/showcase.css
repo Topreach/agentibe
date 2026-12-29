@@ -131,69 +131,12 @@ body{background:#f5f7f1}h1,h2,h3{font-family:'Segoe UI',Arial,sans-serif}em{font
 /* Brand glyph renders via pseudo-element so text extraction reads "agentibe" cleanly. */
 .logo>span:first-child::before,.mini-logo::before{content:'a'}
 
-/* Homepage: one role overview, with the longer sample available on request. */
-.sample-details{margin-top:30px;border:1px solid var(--line);border-radius:18px;background:#fff;overflow:hidden}
-.sample-details>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 26px;cursor:pointer;font-weight:650;list-style:none;color:var(--ink)}
-.sample-details>summary::-webkit-details-marker{display:none}
-.sample-details>summary::after{content:'+';font-size:24px;line-height:1}
-.sample-details[open]>summary::after{content:'\2212'}
-.sample-details-note{font-size:13px;font-weight:400;color:#526457;margin-left:auto}
-.sample-details-body{padding:0 24px 24px;border-top:1px solid var(--line)}
-.sample-details-body>.demo-section{margin-top:24px}
-.how.layered-how .role-card[hidden],.platform-grid>article[hidden]{display:none}
-.layered-how .role-grid{scroll-margin-top:100px}
-.layered-how .layer-overview>.text-link{display:inline-block;margin-top:18px}
-@media(max-width:760px){.sample-details>summary{padding:20px}.sample-details-note{display:none}.sample-details-body{padding:0 12px 16px}.sample-details .try-fields{grid-template-columns:1fr}.sample-details .try-wide{grid-column:auto}}
-
-/* Measured WCAG AA text contrast on pale green and white surfaces. */
+/* Keep the former layout with readable text contrast. */
 body[data-surface=showcase] :is(.how,.questions) .eyebrow,body[data-surface=showcase] .how .section-index{color:#3c6550}
 body[data-surface=showcase] .how>.section-heading>p,body[data-surface=showcase] .journey-switcher>p{color:#486453}
 body[data-surface=showcase] .journey-tabs button{color:#315e49}
 body[data-surface=showcase] .journey-tabs button[aria-selected=true]{background:#073c31;color:#fff}
 body[data-surface=showcase] :is(.mini-eyebrow,.mini-plan-note,.phone-plan){color:#426039}
-body[data-surface=showcase] .sample-details :is(.try-badge,#try-reset,.try-progress>span,#play-walkthrough,#walkthrough-status,.demo-chrome,.demo-agent-header>span:last-child,.demo-label,.demo-agent-footer,.demo-caption,.demo-offer span,.demo-offer small,.sample-choice,.demo-agent p,.demo-question){color:#315e49}
-body[data-surface=showcase] .sample-details .try-progress>.is-current{color:#075333}
-body[data-surface=showcase] .layered-how .role-actions dt{position:static}
-
-/* One connected demo: the brief flows into a compact preview below it. */
-.sample-details-body>.commerce-flow{margin:24px 0 0;padding:22px;border-radius:14px;box-shadow:none}
-body[data-surface=showcase] #flow-explanation{color:#315e49}
-body[data-surface=showcase] .platforms .platform-grid .button{color:#073c31;background:#c6f76c;border-color:#c6f76c}
-.sample-details-body .demo-controls{justify-content:flex-start;flex-wrap:wrap}
-.sample-details-body .demo-stage{padding:22px}
-.sample-details-body .demo-layout{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
-.sample-details-body .demo-document h2{font-size:clamp(25px,3vw,36px);line-height:1.2}
-.sample-details-body .document-lines{display:none}
-.sample-details-body .demo-document{padding:30px;min-width:0}
-.sample-details-body .demo-agent{padding:26px;min-width:0}
-.sample-details-body .demo-agent-header{margin-bottom:24px}
-.sample-details-body .demo-agent section:not([hidden]){animation:none}
-
-/* Product preview is captured from /buy; interaction continues in that route. */
-.buyer-product-preview{margin-top:36px;padding:28px;border:1px solid var(--line);border-radius:22px;background:#fff}
-.buyer-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:32px;margin-bottom:24px}
-.buyer-preview-heading h2{font-size:clamp(30px,4vw,46px);margin:12px 0 16px}
-.buyer-preview-heading p:last-child{max-width:680px;color:#486453}
-.buyer-preview-heading>.button{flex-shrink:0;background:#073c31;border-color:#073c31;color:white}
-.buyer-preview-screen{margin:0;border:1px solid #d4e4d3;border-radius:16px;overflow:hidden;background:#f2f6ed}
-.buyer-preview-screen a,.buyer-preview-screen picture,.buyer-preview-screen img{display:block;width:100%;height:auto}
-.buyer-preview-screen a:focus-visible{outline-offset:-4px}
-.buyer-preview-screen figcaption{padding:13px 18px;border-top:1px solid #d4e4d3;font-size:13px;color:#3d5c47;background:#f6faf2}
-.buyer-preview-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:26px 0;color:#486453;font-size:14px}
-.buyer-preview-steps strong{display:block;color:#073c31;font-size:17px;margin-bottom:7px}
-.buyer-preview-examples{display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px;border-top:1px solid var(--line);padding-top:22px;font-size:14px}
-.buyer-preview-examples>span{font-weight:650}
-.buyer-preview-examples a{text-decoration:underline;text-underline-offset:4px;color:#075333}
-.buyer-preview-note{font-size:13px;color:#486453;margin-top:18px;max-width:900px}
-.hero-availability{font-size:13px;line-height:1.6;color:#3d5c47;margin-top:18px;max-width:520px}
-body[data-surface=showcase] .question-list details p{color:#3d5c47}
-body[data-surface=showcase] .region-dialog p,body[data-surface=showcase] .region-dialog .region-help{color:#3d5c47}
-.platforms .platform-windows{height:600px}
-.platforms .browser-window{height:auto}
-.platforms .browser-window>img,.platforms .phone-window-screen>img{display:block;width:100%;height:auto}
-.platforms .phone-window{height:auto}
-.platforms .phone-window-screen{display:block;height:auto;padding:0}
-@media(max-width:760px){.platforms .platform-windows{height:430px}}
-@media(max-width:760px){.buyer-product-preview{padding:18px}.buyer-preview-heading{align-items:stretch;flex-direction:column;gap:20px}.buyer-preview-steps{grid-template-columns:1fr;gap:18px}.buyer-preview-examples{align-items:flex-start;flex-direction:column}.buyer-preview-screen figcaption{padding:12px;font-size:12px}}
-.sample-details-body .demo-chrome{letter-spacing:1px}
-@media(max-width:760px){.sample-details-body>.commerce-flow{padding:16px;margin-top:16px}.sample-details-body .demo-stage{padding:10px}.sample-details-body .demo-layout{grid-template-columns:1fr}.sample-details-body .demo-document{padding:22px}.sample-details-body .demo-agent{padding:22px}.sample-details-body .demo-controls{display:grid;grid-template-columns:1fr 1fr}.sample-details-body .demo-controls button{min-height:44px;white-space:normal}}
+body[data-surface=showcase] :is(.process-role-details>summary>span,.try-badge,#try-reset,.try-progress>span,#play-walkthrough,#walkthrough-status,.demo-chrome,.demo-agent-header>span:last-child,.demo-label,.demo-agent-footer,.demo-caption,.demo-offer span,.demo-offer small,.sample-choice,.demo-agent p,.demo-question,#flow-explanation){color:#315e49}
+body[data-surface=showcase] .try-progress>.is-current{color:#075333}
+body[data-surface=showcase] .question-list details p,body[data-surface=showcase] .region-dialog p,body[data-surface=showcase] .region-dialog .region-help{color:#3d5c47}
