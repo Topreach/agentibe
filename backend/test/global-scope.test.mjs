@@ -17,12 +17,12 @@ test('global scope searches local, domestic and foreign suppliers together, prio
   const offers = result.comparisons.flatMap(b => b.offers);
   assert.deepEqual([...new Set(offers.map(o => o.originGroup))].sort(), ['domestic', 'foreign', 'local']);
 });
-test('global scope truncates at twelve connections and discloses the omitted suppliers', async () => {
+test('global scope searches more than twelve connections within the hundred-source budget', async () => {
   const drivers = [driver('local-1', 'NG', 'Lagos'), ...Array.from({ length: 14 }, (_, i) => driver('far-' + i, 'DE', 'Berlin'))];
   const result = await retrieve(request('global'), drivers, { timeoutMs: 50 });
-  assert.equal(result.attempts.length, 12);
+  assert.equal(result.attempts.length, 15);
   assert.equal(result.attempts[0].driver, 'local-1');
-  assert.ok(result.scopeNotice.includes('3 further connected suppliers were not contacted'));
+  assert.equal(result.searchCoverage.omittedConnections,0);
 });
 test('foreign and local scopes keep their exclusive behaviour and supplier countries', async () => {
   const drivers = [driver('local-1', 'NG', 'Lagos'), driver('home-1', 'NG', 'Abuja'), driver('far-1', 'DE', 'Berlin')];

@@ -92,6 +92,7 @@ export class SharedDashboard {
   if(input.action==='quote_send')return this.quotations.send(user.id,input,actor);
   if(input.action==='quote_withdraw')return this.quotations.withdraw(user.id,input,actor);
   if(input.action==='identify_website')return this.websiteSetup.identifyPublic(user,input);
+  if(input.action==='save_capability_profile')return this.websiteSetup.saveCapabilities(user,input);
   if(['declare_offerings','confirm_platform'].includes(input.action))return this.websiteSetup.declare(user,input);
   if(input.action==='quote_draft')return this.command(user,input,client=>this.quotations.saveDraft(user.id,input,actor,{client}));
   if(input.action==='notification_read'){const row=await this.notices.markRead(user.id,input.id);return {id:row.id,read:true};}

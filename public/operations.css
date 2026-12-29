@@ -47,3 +47,7 @@
 .admin-data-section .badge{white-space:nowrap}.admin-data-section th{white-space:nowrap}.admin-data-section td{min-width:110px}.admin-data-section td:first-child{min-width:180px}.admin-data-section td:last-child{min-width:120px}.admin-table-scroll-hint{display:none;padding:10px 20px;margin:0;border-top:1px solid #e4ebde;color:#5b755c;font-size:11px;line-height:1.6}.admin-data-section[data-scrollable=true]>.admin-table-scroll-hint{display:block}
 
 .audit-history{position:relative;margin:24px 0}.audit-view-select{max-width:280px;margin-bottom:16px}.audit-history [data-table-clear]:disabled{display:none}.audit-history .admin-table-scroll-hint{font-size:11px}.audit-history .admin-record-search{max-width:480px}.audit-history .admin-record-count,.audit-history .admin-table-feedback{display:none}
+
+/* Secondary administrative text stays readable on white and tinted panels. */
+.workspace .muted,.workspace .kicker,.workspace .toolbar>span,.workspace .field-help,.workspace .settings-nav button>span,.workspace .settings-navigation-note>strong,.workspace .admin-top-context>small{color:#435b46}
+.workspace [data-table-empty] td>span,.workspace .settings-panel-heading>p,.workspace .settings-form-footer>span,.workspace .settings-toggle small,.workspace .smtp-section-help,.workspace .template-meta>span{color:#435b46}

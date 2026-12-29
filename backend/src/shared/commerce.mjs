@@ -1,4 +1,7 @@
+import {SEARCH_POLICY,searchConnectionLimit,shortlistSearchResults,platformLimitedAttempt} from '../search-policy.mjs';
 import {SharedAdmission} from './admission.mjs';
+import {rankSupplierCandidates} from '../supplier-candidate-ranking.mjs';
+import {matchingCostRequest} from '../supplier-matching.mjs';
 import {SharedNotifications} from './notifications.mjs';
 import {createHash,randomBytes} from 'node:crypto';
 import {retrieve,validateRequest} from '../engine.mjs';
@@ -58,54 +61,58 @@ class SharedFocus {
 export class SharedCommerce {
   constructor({registry,admission=new SharedAdmission({store:registry.store})}){this.admission=admission;this.registry=registry;this.store=registry.store;this.accounts=registry.accounts;this.activeSearches=0;this.focus=new SharedFocus(this);}
   async migrate(){await this.registry.migrate();await this.admission.migrate();await migrateSharedCommerce(this.store);}
-  async search(request,owner,{supplierId=null,maxConnections=12}={}){
+  async search(request,owner,{supplierId=null,maxConnections=SEARCH_POLICY.maximumConnections}={}){
+    maxConnections=searchConnectionLimit(maxConnections);request=matchingCostRequest(request);
     validateRequest(request);if(!token(owner))throw fail('Search session required.');if(this.activeSearches>=8)throw fail('Search capacity reached. Please retry.',429);this.activeSearches++;
     let searchLease;try{
-      searchLease=await this.admission.acquire('buyer-search',32);if(!searchLease)throw fail('Shared search capacity reached. Please retry.',429);
+      searchLease=await this.admission.acquire('buyer-search',32,{leaseMs:60000});if(!searchLease)throw fail('Shared search capacity reached. Please retry.',429);
       const capacityLimited=new Set(),internalFailures=new Set();
-      const routed=await this.registry.candidates(request,{supplierId}),drivers=[],selected=[],counts=new Map();let unavailable=0;
-      for(let i=0;i<routed.rows.length&&selected.length<Math.max(1,Math.min(12,maxConnections));i+=8){
+      const routed=await this.registry.candidates(request,{supplierId}),drivers=[],selected=[],counts=new Map();routed.rows=rankSupplierCandidates(routed.rows,request,owner);let unavailable=0;
+      for(let i=0;i<routed.rows.length&&selected.length<maxConnections;i+=8){
         const batch=await Promise.all(routed.rows.slice(i,i+8).map(async row=>{
           try{return {row,driver:await this.registry.driver(row)};}catch(error){if(isStorageFailure(error))throw error;return {row,driver:null,unavailable:true};}
         }));
         for(const item of batch){
           if(item.unavailable)unavailable++;
-          if(!item.driver||(counts.get(item.row.supplier_id)||0)>=2||selected.length>=Math.max(1,Math.min(12,maxConnections)))continue;
+          if(!item.driver||(counts.get(item.row.supplier_id)||0)>=2||selected.length>=maxConnections)continue;
           counts.set(item.row.supplier_id,(counts.get(item.row.supplier_id)||0)+1);selected.push(item.row);
           const source=item.driver.search.bind(item.driver),bounded={...item.driver};
           bounded.search=async(query,options)=>{
-            let supplierLease;try{
+            let supplierLease,globalLease;try{
             await this.admission.assert(searchLease);
+            globalLease=await this.admission.acquire('supplier-network-search',SEARCH_POLICY.globalSupplierConcurrency,{leaseMs:this.registry.deadlineMs+1000});
+            if(!globalLease){capacityLimited.add(item.row.id);throw Object.assign(Error('Supplier network capacity reached.'),{code:'capacity_limited'});}
             supplierLease=await this.admission.acquire('supplier-search:'+item.row.supplier_id,2,{leaseMs:this.registry.deadlineMs+1000});
             if(!supplierLease){capacityLimited.add(item.row.id);throw Object.assign(Error('Supplier search capacity reached.'),{code:'capacity_limited'});}
             if(options.signal?.aborted)throw Object.assign(Error('timeout'),{code:'timeout'});
             const raw=await source(query,options);
-            await this.admission.assert(supplierLease);
+            await this.admission.assert(supplierLease);await this.admission.assert(globalLease);
 if(options.signal?.aborted)throw fail('Supplier search cancelled.');
             if(!await this.registry.current(item.row))throw Object.assign(Error('Connection changed.'),{code:'unauthorized'});
             const listings=Array.isArray(raw)?raw:raw?.listings;if(!Array.isArray(listings)||listings.length>100)throw Object.assign(Error('Invalid supplier response.'),{code:'invalid_response'});
-            const kept=listings.slice(0,5);try{for(const offer of kept)encoded(offer,65536);}catch{throw Object.assign(Error('Oversized supplier evidence.'),{code:'invalid_response'});}
+            const kept=listings;try{for(const offer of kept)encoded(offer,65536);}catch{throw Object.assign(Error('Oversized supplier evidence.'),{code:'invalid_response'});}
             let coverage=raw?.coverage||null;try{encoded(coverage,4096);}catch{coverage=null;}
             coverage={...(coverage&&typeof coverage==='object'&&!Array.isArray(coverage)?coverage:{}),exhaustive:false,returnedByAdapter:listings.length,retainedForComparison:kept.length,applicationTruncated:listings.length>kept.length,hasMore:listings.length>kept.length||coverage?.hasMore===true};
             return {listings:kept,coverage,unsupportedFilters:Array.isArray(raw?.unsupportedFilters)?raw.unsupportedFilters.filter(value=>typeof value==='string'&&value.length<=200).slice(0,50):[]};
             }catch(error){if(isStorageFailure(error)||error.code==='admission_lost')internalFailures.add(item.row.id);throw error;}
-            finally{await this.admission.release(supplierLease);}
+            finally{await this.admission.release(supplierLease);await this.admission.release(globalLease);}
           };
           drivers.push(bounded);
         }
       }
-      const startedAt=(await this.store.pool.query('SELECT clock_timestamp() AS now')).rows[0].now,result=await retrieve(request,drivers,{timeoutMs:this.registry.deadlineMs});
+      const startedAt=(await this.store.pool.query('SELECT clock_timestamp() AS now')).rows[0].now,result=await retrieve(request,drivers,{timeoutMs:this.registry.deadlineMs,maxConnections});
       for(const attempt of result.attempts)if(capacityLimited.has(attempt.driver))attempt.status='capacity_limited';
       if(internalFailures.size)throw Object.assign(fail('Search infrastructure is temporarily unavailable. Please retry.',503),{code:'admission_unavailable'});
       await this.admission.assert(searchLease);
-      await Promise.all(result.attempts.filter(attempt=>!capacityLimited.has(attempt.driver)).map(attempt=>{const row=selected.find(row=>row.id===attempt.driver);return row?this.registry.observe(row,attempt.status,startedAt):null;}));
+      await Promise.all(result.attempts.filter(attempt=>!capacityLimited.has(attempt.driver)&&!platformLimitedAttempt(attempt.status)).map(attempt=>{const row=selected.find(row=>row.id===attempt.driver);return row?this.registry.observe(row,attempt.status,startedAt):null;}));
       const records=[],active=new Map();
       for(const row of selected)active.set(row.id,await this.registry.current(row));
+      for(const bucket of result.comparisons)bucket.offers=bucket.offers.filter(offer=>active.get(offer.source.connectionId));
+      shortlistSearchResults(result);
       for(const bucket of result.comparisons){
-        bucket.offers=bucket.offers.filter(offer=>active.get(offer.source.connectionId));
         for(const offer of bucket.offers){
           const row=selected.find(value=>value.id===offer.source.connectionId),plain=randomBytes(32).toString('hex'),snapshot=structuredClone(offer);delete snapshot.offerToken;
-          records.push({token_hash:hash(plain),owner,connection_id:row.id,generation:row.generation,data:{offer:snapshot,rowId:row.id,generation:row.generation,request:{category:request.category,quantity:request.quantity,mode:request.mode,transaction:request.transaction,scope:request.scope,buyerCountry:request.buyerCountry,supplierCountry:request.supplierCountry,searchArea:request.searchArea},retrievedAt:startedAt.getTime()}});
+          records.push({token_hash:hash(plain),owner,connection_id:row.id,generation:row.generation,data:{offer:snapshot,rowId:row.id,generation:row.generation,request:{category:request.category,quantity:request.quantity,mode:request.mode,transaction:request.transaction,scope:request.scope,buyerCountry:request.buyerCountry,supplierCountry:request.supplierCountry,searchArea:request.searchArea,requirements:request.requirements||{},destination:request.destination||null},retrievedAt:startedAt.getTime()}});
           offer.offerToken=plain;offer.attributionAvailable=row.config.trackingApproved===true;offer.pilotReadOnly=false;
         }
       }
@@ -116,7 +123,7 @@ if(options.signal?.aborted)throw fail('Supplier search cancelled.');
         if(records.length)await client.query('INSERT INTO agentibe_search_offers(token_hash,owner,connection_id,generation,data) SELECT x.token_hash,x.owner,x.connection_id,x.generation,x.data FROM json_to_recordset($1::json) AS x(token_hash text,owner text,connection_id text,generation uuid,data json)',[encoded(records,4194304)]);
         await this.admission.assert(searchLease,{client,lock:true});
       });
-      result.registry={selected:drivers.length,candidateWindow:100,maximumConnections:Math.max(1,Math.min(12,maxConnections)),maximumPerSupplier:2,maximumOffersPerConnection:5,configurationUnavailable:unavailable,capacityLimited:capacityLimited.size,sharedSearchLimit:32,sharedSupplierSearchLimit:2,routingMode:routed.groups.mode,requestedGroups:routed.groups.ids,registryIndex:'postgres_category_group_and_location',groupMatchIsNotStockConfirmation:true,exhaustive:false};
+      result.registry={selected:drivers.length,candidateWindow:100,maximumConnections:maxConnections,maximumPerSupplier:2,maximumOffersPerConnection:5,shortlistLimit:12,concurrency:8,searchDeadlineMs:25000,sharedSupplierNetworkLimit:64,configurationUnavailable:unavailable,capacityLimited:capacityLimited.size,sharedSearchLimit:32,sharedSupplierSearchLimit:2,routingMode:routed.groups.mode,requestedGroups:routed.groups.ids,registryIndex:'postgres_category_group_and_location',candidateSelection:'location_capabilities_and_session_diversification',capabilityRankingScope:'bounded_candidate_window',groupMatchIsNotStockConfirmation:true,exhaustive:false};
       return result;
     }finally{this.activeSearches--;await this.admission.release(searchLease);}
   }

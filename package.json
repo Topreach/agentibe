@@ -11,7 +11,7 @@
     "test": "node --test backend/test/*.test.mjs test/*.test.mjs",
     "demo": "node backend/src/cli.mjs --demo",
     "supplier:setup": "node backend/src/cli.mjs --supplier-setup backend/supplier-setup.example.json",
-    "extensions:build": "python scripts/build-role-packages.py",
+    "extensions:build": "node scripts/build-role-packages.mjs",
     "pilot:check": "node scripts/pilot-check.mjs",
     "sandbox:services": "node sandbox/services/server.mjs",
     "test:contracts": "node --test test/conformance/*.test.mjs",
@@ -37,7 +37,13 @@
     "shared:business-worker": "node scripts/shared-business-worker.mjs",
     "test:load:routing:shared": "node scripts/benchmark-shared-routing.mjs",
     "shared:pilot:status": "node scripts/shared-pilot-status.mjs",
-    "seo:audit": "node scripts/audit-public-discovery.mjs"
+    "seo:audit": "node scripts/audit-public-discovery.mjs",
+    "data:backup:shared": "node scripts/shared-backup.mjs",
+    "preview:buyer:capture": "node scripts/capture-buyer-preview.mjs",
+    "test:buyer:requests": "node --test backend/test/buyer-global-requests.test.mjs",
+    "buyer:acceptance": "node scripts/evaluate-buyer-requests.mjs",
+    "security:source": "node scripts/check-source-secrets.mjs",
+    "release:ubuntu": "node scripts/build-ubuntu-release.mjs"
   },
   "dependencies": {
     "firebase-admin": "14.5.1",

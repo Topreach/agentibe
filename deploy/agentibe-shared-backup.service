@@ -1,0 +1,15 @@
+[Unit]
+Description=Agentibe PostgreSQL and private configuration backup
+After=postgresql.service agentibe-shared-web.service agentibe-shared-worker.service
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+ExecStart=/usr/bin/node /opt/agentibe-operations/scripts/shared-backup.mjs
+PrivateTmp=true
+NoNewPrivileges=true
+TimeoutStartSec=15min
+
+# Install a reviewed copy under /opt/agentibe-operations; it is independent of
+# web/worker release paths. No production environment file is sourced as shell.

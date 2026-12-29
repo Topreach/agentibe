@@ -1,5 +1,7 @@
 # Agentify retrieval foundation
 
+Historical foundation overview: several implementation boundaries below have since been completed. For current launch status and acceptance gaps, see the [29 December release register](../docs/launch-implementation-2026-12-29.md), [PostgreSQL runtime](../docs/postgresql-runtime-release.md), and [shared backup operations](../docs/shared-backup-operations.md).
+
 Version 0.3.0 · 9 November 2026
 
 This is runnable server-side foundation code, separate from the inline visual prototype. It is not a production release or a live inventory integration.

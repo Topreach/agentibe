@@ -353,3 +353,68 @@ body[data-surface=mobile] .sd-nav-label{display:block;margin:14px 10px 6px}
 body[data-surface=mobile] .sd-nav-label:first-child{margin-top:0}
 
 .brandmark::before{content:'a'}
+
+.matching-requirements{min-width:0;margin:20px 0;padding:18px;border:1px solid #c9d8ce;border-radius:12px}.matching-requirements legend{font-weight:650}.matching-requirements p,.matching-requirements small{color:#435b46;line-height:1.6}.matching-requirements textarea{width:100%;box-sizing:border-box}.requirement-match{padding:16px;border:1px solid #c9d8ce;background:#f5faf5;border-radius:12px;margin-bottom:18px;color:#294a37}.requirement-match ul{padding-inline-start:20px}.requirement-match li{margin:12px 0;overflow-wrap:anywhere}.requirement-match li p{margin:5px 0}.requirement-match [data-match-status=does_not_match]{border-inline-start:3px solid #94503a;padding-inline-start:10px}.requirement-match a{color:#185e3b;text-decoration:underline}
+
+/* Keep secondary buyer copy readable on the canvas and sidebar backgrounds. */
+body[data-role=buyer] .pagehead .eyebrow,body[data-role=buyer] .auth-brand-story .eyebrow{color:#33664b}
+body[data-role=buyer] .auth-divider>span{color:#52634f}
+body[data-role=buyer] .chat-speaker,body[data-role=buyer] .prompt-review-head .eyebrow,body[data-role=buyer] .prompt-understood dt,body[data-role=buyer] .buyer-field-group legend>span,body[data-role=buyer] .buyer-field-group .hint,body[data-role=buyer] #search-status,body[data-role=buyer] #results>.hint{color:#435b46}
+body[data-role=buyer] summary>small,body[data-role=buyer] .chat-privacy-note,body[data-role=buyer] footer{color:#435b46}
+.buyer-canvas-rail .rail-role,.buyer-canvas-rail .rail-history-heading,.buyer-canvas-rail .buyer-search-history>p,.buyer-canvas-rail .rail-account>div>span{color:#435b46}
+/* Returned offers use the full reading area; the original request stays editable. */
+body[data-role=buyer].buyer-results-mode .buyer-request-disclosure{max-width:1200px;margin:0 auto 24px;border:1px solid #cbdcc3;border-radius:16px;background:#fff;padding:0 20px}
+body[data-role=buyer].buyer-results-mode .buyer-request-disclosure>summary{font-size:15px;font-weight:650;min-height:52px;padding:14px 0;color:#193d32}
+body[data-role=buyer].buyer-results-mode .buyer-results-request{font-size:14px;color:#435b46;padding:0 0 16px;overflow-wrap:anywhere}
+body[data-role=buyer].buyer-results-mode .buyer-request-disclosure[open]>.workspace{padding:0 0 22px;max-width:none}
+body[data-role=buyer].buyer-results-mode .buyer-results-heading{max-width:1200px;margin:28px auto 18px;font-size:28px;font-weight:650;scroll-margin-top:28px}
+body[data-role=buyer].buyer-results-mode #results{max-width:1200px;margin:0 auto;min-width:0}
+body[data-role=buyer].buyer-results-mode #results .result-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+body[data-role=buyer].buyer-results-mode #results .result{padding:clamp(18px,3vw,36px);min-width:0;overflow-wrap:anywhere}
+body[data-role=buyer].buyer-results-mode #results .result h3{font-size:24px;line-height:1.4}
+body[data-role=buyer].buyer-results-mode #results .result p{font-size:14px;line-height:1.7}
+body[data-role=buyer].buyer-results-mode .buyer-message-thread{max-height:none!important;overflow:visible}
+@media(max-width:760px){body[data-role=buyer].buyer-results-mode .buyer-request-disclosure{padding:0 14px}body[data-role=buyer].buyer-results-mode #results .result h3{font-size:21px}}
+/* All returned offers remain visible as comparison rows, with optional detail below. */
+.buyer-comparison-overview{margin:0 0 28px;min-width:0}
+.buyer-comparison-overview>h3{font-size:22px;font-weight:650;margin-bottom:10px}
+.buyer-comparison-overview>p{font-size:13px;color:#435b46;margin-bottom:16px}
+.buyer-comparison-scroll{max-width:100%;overflow-x:auto;border:1px solid #b9cdb0;border-radius:12px;margin-bottom:18px;background:#fff}
+.buyer-comparison-scroll:focus-visible{outline:3px solid #376e26;outline-offset:3px}
+.buyer-comparison-scroll table{border-collapse:separate;border-spacing:0;width:100%;font-size:12px;line-height:1.4;color:#193d32}
+.buyer-comparison-scroll caption{text-align:left;padding:10px 12px;font-weight:650;background:#eef5e8}
+.buyer-comparison-scroll th,.buyer-comparison-scroll td{text-align:left;padding:4px 12px;border-bottom:1px solid #dce7d5;min-width:145px;max-width:230px;vertical-align:top;overflow-wrap:anywhere}
+.buyer-comparison-scroll thead th{background:#e9f1e3;font-weight:650}
+.buyer-comparison-scroll thead th:first-child{position:sticky;left:0;z-index:2}
+.buyer-comparison-scroll th:nth-child(5),.buyer-comparison-scroll td:nth-child(5){min-width:200px}
+.buyer-comparison-scroll tbody th{position:sticky;left:0;background:#fff;border-right:1px solid #dce7d5;min-width:200px;z-index:1}
+.buyer-comparison-scroll tbody th>a{display:block;text-decoration:underline;font-weight:650}
+.buyer-comparison-scroll tbody th>span{display:block;font-weight:400;font-size:11px;margin-top:4px}
+.buyer-comparison-scroll td[data-match-status=does_not_match]{background:#fff1e9;color:#87340f;font-weight:650}
+.buyer-comparison-scroll td[data-match-status=source_claim_matches]{background:#f1f8ec}
+@media(max-width:760px){.buyer-comparison-scroll tbody th{min-width:140px;max-width:155px}.buyer-comparison-scroll th,.buyer-comparison-scroll td{padding:8px;min-width:120px}}
+.buyer-expanded-dialog,.buyer-gallery-dialog{width:calc(100vw - 32px);max-width:1600px;max-height:calc(100dvh - 32px);padding:24px;overflow:auto;overscroll-behavior:contain;background:#f8fbf5}
+.buyer-expanded-dialog .buyer-comparison-overview{margin:16px 0 0}
+.buyer-expanded-dialog .buyer-comparison-scroll{max-width:100%}
+.buyer-dialog-close{display:block;width:auto;margin:0 0 18px auto;min-height:44px;background:#193d32;color:#fff}
+.buyer-dialog-close:hover:not(:disabled){background:#245e47;color:#fff}
+.buyer-expand-comparison{margin:0 0 12px;min-height:44px}
+.buyer-comparison-scroll .buyer-view-photos{font-size:12px;min-height:44px;padding:6px 8px;margin-top:6px;width:auto}
+.buyer-photo-thumbnail{padding:0;border-radius:12px;overflow:hidden;line-height:0;background:#fff}
+.buyer-gallery-dialog{max-width:1200px}
+.buyer-gallery-dialog h2{font-size:24px;margin-bottom:12px}
+.buyer-gallery-dialog p{color:#435b46;font-size:14px;margin:12px 0}
+.buyer-gallery-image{display:block;width:100%;height:min(58dvh,650px);object-fit:contain;background:#e9efe4;border-radius:12px}
+.buyer-gallery-image[hidden]{display:none}
+.buyer-gallery-controls,.buyer-gallery-picks{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.buyer-gallery-dialog .buyer-gallery-controls>button,.buyer-gallery-dialog .buyer-gallery-picks>button{width:auto;min-height:44px;margin:0}
+.buyer-gallery-picks [aria-pressed=true]{background:#193d32;color:#fff}
+.buyer-gallery-picks>button{display:grid;justify-items:center;gap:6px;padding:8px}
+.buyer-gallery-picks img{display:block;width:72px;height:48px;object-fit:cover;border-radius:5px}
+@media(max-width:760px){.buyer-expanded-dialog,.buyer-gallery-dialog{width:calc(100vw - 12px);max-height:calc(100dvh - 12px);padding:16px;border-radius:12px}.buyer-gallery-image{height:45dvh}}
+.buyer-comparison-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px;flex-wrap:wrap}
+.buyer-comparison-heading>h3{font-size:22px;font-weight:650}
+.buyer-comparison-heading>.buyer-expand-comparison{margin:0}
+.buyer-shortlist-method{margin:16px 0;border-top:1px solid #cbdcc3;padding-top:8px;color:#435b46}
+.buyer-shortlist-method>summary{font-size:14px;min-height:44px;padding:10px 0;font-weight:650}
+.buyer-shortlist-method>p{font-size:14px;line-height:1.7;margin:8px 0}

@@ -1,4 +1,5 @@
 import {mediaUrl} from '../offer-media.mjs';
+import {attachSupplierProfile} from '../supplier-matching.mjs';
 import {createExtendedDriver} from './extended-drivers.mjs';
 import {createSnapshotDriver} from './snapshot-driver.mjs';
 import {validateProductGroups} from '../product-groups.mjs';
@@ -18,7 +19,10 @@ function context(config,request){
 function unsupported(request){return ['delivery_quote','quantity_reservation',...(request.mode==='Wholesale'?['wholesale_pricing']:[]),...(request.hardConstraints?.length?['unmapped_hard_constraints']:[])];}
 function destinationArea(value){if(typeof value==='string')return {area:value.slice(0,200)};if(value&&typeof value==='object')return {country:/^[A-Z]{2}$/.test(value.country||'')?value.country:null,area:typeof value.area==='string'?value.area.slice(0,200):null};return null;}
 
-export function makeDriver(config,{http,env=process.env,now=()=>new Date().toISOString(),accountAccess,catalog}={}){
+export function makeDriver(config,options={}){
+  return attachSupplierProfile(buildDriver(config,options),config.capabilityProfile);
+}
+function buildDriver(config,{http,env=process.env,now=()=>new Date().toISOString(),accountAccess,catalog}={}){
   if(!config||typeof config.id!=='string'||!/^[-a-zA-Z0-9_]{1,80}$/.test(config.id)||typeof config.name!=='string'||!config.name.trim()||!/^[A-Z]{2}$/.test(config.supplierCountry||''))throw new Error('Connection identity and supplier country required');
   if(!['woocommerce','shopify','agentify-search','bigcommerce','adobe','agentibe-v2','webhook-catalog'].includes(config.type))throw new Error('Unsupported connection type');
   if(typeof config.ownerAccountId!=='string'||!config.ownerAccountId.trim())throw new Error('Connection must belong to a supplier account');

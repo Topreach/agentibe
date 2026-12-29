@@ -165,11 +165,15 @@ export class SharedRegistry {
     const geo=typeof request.searchLat==='number'&&typeof request.searchLng==='number'?coordinateBox(request.searchLat,request.searchLng,request.searchRadiusKm||50):null;
     const values=[country,request.category,local?normal(request.searchArea):null,groups.lookup,global?request.buyerCountry:null,global?normal(request.searchArea||''):null,geo?.latMin??null,geo?.latMax??null,geo?.lngMin??null,geo?.lngMax??null];
     const within='($7::float8 IS NOT NULL AND lat BETWEEN $7 AND $8 AND lng BETWEEN $9 AND $10)';
-    const order=global?(geo?`CASE WHEN country=$5 AND (area=$6 OR ${within}) THEN 0 WHEN country=$5 THEN 1 ELSE 2 END, connection_id`:'CASE WHEN country=$5 AND area=$6 THEN 0 WHEN country=$5 THEN 1 ELSE 2 END, connection_id'):'connection_id';
+    const priority=`CASE WHEN $5::text IS NULL THEN 0 WHEN country=$5::text AND (area=$6::text OR ${within}) THEN 0 WHEN country=$5::text THEN 1 ELSE 2 END`;
+    // Filter unavailable publications before the bound, then carry location rank
+    // through group deduplication and the final connection lookup.
+    const eligible=`EXISTS(SELECT 1 FROM agentibe_supplier_connections c WHERE c.id=r.connection_id AND c.enabled AND NOT EXISTS(SELECT 1 FROM agentibe_connection_health h WHERE h.id=c.id AND h.revision=c.revision AND h.paused_until>clock_timestamp()))`;
+    const matching=`SELECT r.connection_id,${priority} AS priority FROM agentibe_supplier_routing r WHERE r.enabled AND ($1::text IS NULL OR country=$1) AND category=$2 AND ($3::text IS NULL OR area=$3 OR ${within}) AND ${eligible}`;
     const source=groups.lookup.length?
-      `SELECT r.connection_id FROM unnest($4::text[]) g(group_id) CROSS JOIN LATERAL(SELECT connection_id FROM agentibe_supplier_routing WHERE enabled AND ($1::text IS NULL OR country=$1) AND category=$2 AND ($3::text IS NULL OR area=$3 OR ${within}) AND group_id=g.group_id ORDER BY ${order} LIMIT 100) r`:
-      `SELECT DISTINCT connection_id FROM agentibe_supplier_routing WHERE enabled AND ($1::text IS NULL OR country=$1) AND category=$2 AND ($3::text IS NULL OR area=$3 OR ${within}) AND cardinality($4::text[])=0 ORDER BY ${order} LIMIT 100`;
-    const {rows}=await this.store.pool.query(`WITH candidates AS MATERIALIZED(${source}),shortlist AS MATERIALIZED(SELECT DISTINCT connection_id FROM candidates ORDER BY connection_id LIMIT 100) SELECT c.* FROM shortlist s JOIN agentibe_supplier_connections c ON c.id=s.connection_id LEFT JOIN agentibe_connection_health h ON h.id=c.id AND h.revision=c.revision WHERE c.enabled AND (h.paused_until IS NULL OR h.paused_until<=clock_timestamp()) ORDER BY c.id`,values);
+      `SELECT routed.connection_id,routed.priority FROM unnest($4::text[]) g(group_id) CROSS JOIN LATERAL(${matching} AND group_id=g.group_id ORDER BY priority,connection_id LIMIT 100) routed`:
+      `SELECT connection_id,MIN(priority) AS priority FROM (${matching} AND cardinality($4::text[])=0) matches GROUP BY connection_id ORDER BY priority,connection_id LIMIT 100`;
+    const {rows}=await this.store.pool.query(`WITH candidates AS MATERIALIZED(${source}),shortlist AS MATERIALIZED(SELECT connection_id,MIN(priority) AS priority FROM candidates GROUP BY connection_id ORDER BY priority,connection_id LIMIT 100) SELECT c.*,s.priority AS routing_priority FROM shortlist s JOIN agentibe_supplier_connections c ON c.id=s.connection_id LEFT JOIN agentibe_connection_health h ON h.id=c.id AND h.revision=c.revision WHERE c.enabled AND (h.paused_until IS NULL OR h.paused_until<=clock_timestamp()) ORDER BY s.priority,c.id`,values);
     return {rows,groups};
   }
   async disable(supplierId,websiteId,actor){

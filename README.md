@@ -37,3 +37,7 @@ You review and confirm the next step. Supplier information and availability depe
 **[Open Agentibe](https://agentibe.com)** to start buying or introduce your business.
 
 Use the website on your phone or laptop. Where supported, choose **Add Agentibe to your device** for quick access.
+
+For engineering verification, platform release artifacts and remaining launch gates, see the [current release register](docs/launch-implementation-2026-12-29.md).
+
+The homepage Buyer Bot preview is captured from the actual anonymous `/buy` route. After buyer-interface changes, regenerate it with `npm run preview:buyer:capture` (install the mobile browser-test dependencies first; set `AGENTIBE_BROWSER_CHANNEL=msedge` to use local Edge). The source-fingerprint check prevents publishing a preview from an older interface. Interactive examples open the real Buyer Bot rather than a separate demo application.

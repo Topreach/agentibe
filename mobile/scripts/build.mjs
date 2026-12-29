@@ -6,7 +6,11 @@ import {roleAssets} from '../../backend/src/role-assets.mjs';
 import {publicOrigin} from '../src/policy.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..'),origin=publicOrigin(process.env.AGENTIBE_MOBILE_ORIGIN||'https://agentibe.com');
 for(const role of ['buyer','seller']){
- const dir=join(root,'mobile',role,'www'),supplier=role==='seller',internal=supplier?'supplier':'buyer';await mkdir(dir,{recursive:true});
+ const dir=join(root,'mobile',role,'www'),supplier=role==='seller',internal=supplier?'supplier':'buyer';
+ // Compile before replacing generated assets, so a failed native bundle does
+ // not remove the previously working role build.
+ const native=await build({entryPoints:[join(root,'mobile/src/native.mjs')],bundle:true,format:'iife',platform:'browser',target:['es2022'],write:false,outfile:join(dir,'native.js'),define:{__AGENTIBE_ROLE__:JSON.stringify(internal),__AGENTIBE_ORIGIN__:JSON.stringify(origin)}});
+ await mkdir(dir,{recursive:true});
  // Only the generated www directory is replaced, never a native project or user data.
  await rm(dir,{recursive:true,force:true});await mkdir(dir,{recursive:true});
  let html=roleAssets(await readFile(join(root,'public/app.html'),'utf8'),internal);html=html.replace('viewport-fit=cover','viewport-fit=contain');html=html.replace(/<title>[^<]*<\/title>/,'<title>Agentibe '+(supplier?'Seller':'Buyer')+' Bot</title>');
@@ -21,6 +25,6 @@ for(const role of ['buyer','seller']){
  // Bundle only referenced runtime assets and first-party photographs; never admin/configuration source or secrets.
  for(const f of await readdir(join(root,'public'))){if(/\.(js|css)$/.test(f)&&html.includes('/'+f)||/\.(jpg|webp|png|svg)$/.test(f)){await copyFile(join(root,'public',f),join(dir,f));}}
  await copyFile(join(root,'mobile/src/native.css'),join(dir,'native.css'));
- await build({entryPoints:[join(root,'mobile/src/native.mjs')],bundle:true,format:'iife',platform:'browser',target:['es2022'],outfile:join(dir,'native.js'),define:{__AGENTIBE_ROLE__:JSON.stringify(internal),__AGENTIBE_ORIGIN__:JSON.stringify(origin)}});
+ await writeFile(join(dir,'native.js'),native.outputFiles[0].contents);
  console.log('Built local '+role+' assets for '+origin);
 }

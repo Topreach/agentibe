@@ -28,6 +28,7 @@ jobs:
           extensions: mbstring, pdo_sqlite
           coverage: none
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run security:source
       - run: npm run test:all
       - run: npm run test:contracts
       - run: npm run contracts:inventory

@@ -1,5 +1,7 @@
 # PostgreSQL runtime and release gates
 
+Current deployment evidence and follow-up: the [29 December implementation register](launch-implementation-2026-12-29.md) and [shared backup operations guide](shared-backup-operations.md) supersede historical assertions below about which service is authoritative. User-supplied Ubuntu checks on 28 December confirmed both shared services running the same pinned release and the web process using `agentibe_cutover`, schema 4. Do not rerun the initial SQLite cutover based on an older paragraph in this register.
+
 Updated 8 December 2026. The shared core now includes supplier pairing/research, buyer search and grounded AI, order reporting, commission billing, admin review and explicit web/worker startup. This does **not** certify the entire application for production, prove million-supplier capacity, or authorize an immediate database cutover.
 
 ## Implemented in this revision

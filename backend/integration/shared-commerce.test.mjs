@@ -27,7 +27,7 @@ const owner=()=>randomBytes(32).toString('hex');
 
 test('shared searches use real adapters and offers/focus remain session-bound across server instances',async()=>{
   const f=await fixture(),session=owner(),result=await f.one.search(request,session);
-  assert.equal(result.status,'completed');assert.equal(result.registry.selected,1);assert.equal(result.registry.maximumConnections,12);assert.equal(result.registry.maximumOffersPerConnection,5);
+  assert.equal(result.status,'completed');assert.equal(result.registry.selected,1);assert.equal(result.registry.maximumConnections,100);assert.equal(result.registry.maximumOffersPerConnection,5);
   const offer=result.comparisons[0].offers[0];assert.equal(offer.attributionAvailable,false);assert.ok(offer.offerToken);
   assert.ok(!JSON.stringify(result).includes(f.secret));assert.deepEqual(result.attempts[0].unsupportedFilters,['delivery_quote']);
   assert.equal((await f.two.offer(offer.offerToken,session)).offer.id,offer.id);
@@ -111,7 +111,7 @@ test('shared result limits disclose truncation and preserve source-level unconfi
  const f=await fixture(),original=f.registry.http;
  f.registry.http=async(...args)=>{const response=await original(...args),listing=response.data.listings[0];return {...response,data:{...response.data,listings:Array.from({length:6},(_,i)=>({...listing,id:'chair-'+i,title:'Office chair '+i})),coverage:{hasMore:false,exhaustive:true}}};};
  const result=await f.one.search(request,owner());
- assert.equal(result.comparisons.flatMap(g=>g.offers).length,5);
+ assert.equal(result.selection.candidateOffers,5);assert.equal(result.comparisons.flatMap(g=>g.offers).length,5);
  assert.equal(result.attempts[0].coverage.applicationTruncated,true);
  assert.equal(result.attempts[0].coverage.returnedByAdapter,6);
  assert.equal(result.attempts[0].coverage.retainedForComparison,5);

@@ -1,0 +1,40 @@
+name: Browser extension packages
+on:
+  workflow_dispatch:
+  push:
+    paths: ['extensions/**', 'scripts/build-role-packages.mjs', 'test/extension-packaging.test.mjs', '.github/workflows/extension-packages.yml']
+  pull_request:
+    paths: ['extensions/**', 'scripts/build-role-packages.mjs', 'test/extension-packaging.test.mjs', '.github/workflows/extension-packages.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run extensions:build
+      - run: node --test test/extension-packaging.test.mjs backend/test/role-extensions.test.mjs
+      - name: Check generated ZIP integrity
+        shell: bash
+        run: |
+          for role in buyer seller; do
+            for browser in chrome firefox; do
+              unzip -t "public/downloads/agentibe-${role}-${browser}-extension.zip"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agentibe-browser-extension-packages
+          path: |
+            public/downloads/agentibe-buyer-chrome-extension.zip
+            public/downloads/agentibe-buyer-firefox-extension.zip
+            public/downloads/agentibe-seller-chrome-extension.zip
+            public/downloads/agentibe-seller-firefox-extension.zip
+          if-no-files-found: error
+          retention-days: 14

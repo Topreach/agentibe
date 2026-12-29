@@ -15,7 +15,9 @@
     "test": "node --test test/*.test.mjs",
     "test:accessibility": "playwright test",
     "android:release": "node scripts/release.mjs",
-    "artwork": "node scripts/export-artwork.mjs"
+    "artwork": "node scripts/export-artwork.mjs",
+    "test:web": "playwright test --config playwright.web.config.mjs",
+    "ios:release": "node scripts/ios-release.mjs"
   },
   "dependencies": {
     "@capacitor/android": "9.0.0",

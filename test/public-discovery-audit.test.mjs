@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {auditPublicDiscovery} from '../scripts/audit-public-discovery.mjs';
-import {applyPageMetadata,discoveryDocument,discoveryPaths} from '../backend/src/page-metadata.mjs';
+import {applyPageMetadata,discoveryDocument,discoveryPaths,pageMetadata} from '../backend/src/page-metadata.mjs';
 const origin='https://agentibe.example';
+test('homepage alias has the same buyer-and-supplier metadata and canonical origin',()=>{
+ const home=pageMetadata('/'),alias=pageMetadata('/index.html');assert.equal(alias.title,home.title);assert.equal(alias.description,home.description);assert.equal(alias.canonical,'/');assert.match(home.description,/goods or services/);assert.match(home.description,/Suppliers/);
+});
 function fixture({block=false,noindex=false,missing=false,insecure=false,redirect=false}={}){
  return async url=>{const path=new URL(url).pathname;
   if(redirect)return new Response('',{status:302,headers:{Location:'https://other.example'}});

@@ -28,13 +28,14 @@ function renderSupplierEmailVerification() {
     }
   };
 }
-async function mountSupplierEmailVerification(target) {
+async function mountSupplierEmailVerification(target, { hideVerified = false } = {}) {
   const card = document.createElement("section");
   card.className = "sd-section";
   const title = document.createElement("h2");
   title.textContent = "Company email verification";
   const status = document.createElement("p");
   status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
   card.append(title, status);
   target.prepend(card);
   try {
@@ -46,9 +47,17 @@ async function mountSupplierEmailVerification(target) {
     if (!response.ok)
       throw Error(data.error || "Unable to check email verification");
     if (!card.isConnected) return;
+    if (typeof data.email !== "string" || typeof data.verified !== "boolean")
+      throw Error("Email verification status is unavailable. Please refresh or contact support.");
+    if (data.verified && hideVerified) {
+      card.remove();
+      return;
+    }
     status.textContent =
       data.email +
-      (data.verified ? " · Email verified" : " · Verification required");
+      (data.verified
+        ? " · Email verified"
+        : " · Verification required. Check your inbox and spam folder for a signup email, or request a new link below.");
     if (!data.verified) {
       const button = document.createElement("button");
       button.type = "button";
@@ -61,6 +70,7 @@ async function mountSupplierEmailVerification(target) {
             action: "request",
           });
           status.textContent = result.message;
+          if (result.queued) button.textContent = "Resend verification email";
         } catch (error) {
           status.textContent = error.message;
         } finally {

@@ -2,6 +2,8 @@
 
 These files are reviewed templates, not automatically installed server settings. Preserve existing Nginx sites, private databases, encryption keys and the production environment file.
 
+For the active PostgreSQL web/worker deployment, use the [shared backup operations guide](../docs/shared-backup-operations.md) and `agentibe-shared-backup.service` / `.timer`. The legacy backup templates below do not back up PostgreSQL. New templates must be installed and verified on Ubuntu before they take effect.
+
 See [production web/admin security release](../docs/production-admin-security-2026-12-04.md) for configuration, acceptance and security-compatible rollback requirements.
 
 The application reference uses `/opt/agentibe`, a dedicated `agentibe` account, `/etc/agentibe/agentibe.env`, private writable `/opt/agentibe/work` and loopback port 4173. Provision the private work directory as mode 0700 and key files as mode 0600; ownership must match the service account. Load the same environment for the terminal provisioning command and service.

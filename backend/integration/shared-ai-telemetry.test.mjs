@@ -13,31 +13,33 @@ async function server(store,provider){const services=await createSharedServices(
 
 test('shared counters increment atomically across pools and reject unknown labels',async()=>{
  const one=new SharedAiTelemetry({store:a}),two=new SharedAiTelemetry({store:b});
- await Promise.all([...Array(8)].map(()=>one.record('brief','accepted')),[...Array(7)].map(()=>two.record('brief','accepted')));
+ await Promise.all([...Array(8)].map(()=>one.record('brief','accepted')).concat([...Array(7)].map(()=>two.record('brief','accepted'))));
  await assert.rejects(one.record('brief','made-up'),e=>e.status===400);await assert.rejects(one.record('window','accepted'),e=>e.status===400);
  const summary=await one.summary();assert.equal(summary.totals['brief:accepted'],15);
  const row=summary.days.find(day=>day.id.endsWith(':brief:accepted'));assert.ok(row);assert.equal(row.count,15);assert.ok(row.firstAt&&row.lastAt);
 });
 
 test('the wired buyer assistant records acceptances and classified rejections only',async()=>{
+ const before=await new SharedAiTelemetry({store:a}).summary();
  const provider=ai(),f=await server(a,provider);try{
   assert.equal((await f.call('/api/buyer-brief',{text:'Find office chairs'})).status,200);
   provider.set('inferred');const rejected=await f.call('/api/buyer-brief',{text:'Fifty chairs'});assert.equal(rejected.status,503,'runtime-phase contract rejections are masked as generic failures to the client');
   provider.set('refuse');assert.equal((await f.call('/api/buyer-brief',{text:'Find office chairs'})).status,503);
   assert.equal((await f.call('/api/buyer-chat',{messages:[],images:[]})).status,400);
   const summary=await f.services.aiTelemetry.summary();
-  assert.equal(summary.totals['brief:accepted'],1);assert.equal(summary.totals['brief:rejected:inferred:quantity'],1);assert.equal(summary.totals['brief:refused'],1);
+  assert.equal(summary.totals['brief:accepted']-(before.totals['brief:accepted']||0),1);assert.equal(summary.totals['brief:rejected:inferred:quantity'],1);assert.equal(summary.totals['brief:refused'],1);
   assert.equal(summary.totals['conversation:accepted'],undefined,'non-contract input errors must not be counted');
  }finally{await f.close();}
 });
 
 test('rate limiting and unconfigured credentials record honest categories',async()=>{
+ await a.pool.query('DELETE FROM agentibe_auth_limits');
  const provider=ai();provider.options.limits={concurrency:4,perBuyerHour:1,perAddressHour:1000,platformHour:1000};const f=await server(a,provider);try{
   assert.equal((await f.call('/api/buyer-brief',{text:'chairs'})).status,200);assert.equal((await f.call('/api/buyer-brief',{text:'chairs'})).status,429);
   const summary=await f.services.aiTelemetry.summary();assert.equal(summary.totals['brief:rate_limited'],1);
  }finally{await f.close();}
  const bad=ai();bad.options.keyProvider=async()=>{throw Object.assign(Error('Buyer AI is not configured for the shared service. Configure its existing OpenAI credential.'),{status:503});};const g=await server(b,bad);try{
-  const unavailable=await g.call('/api/buyer-brief',{text:'chairs'});assert.equal(unavailable.status,503);assert.equal(unavailable.body.aiUnavailable,true,'disclosed degraded mode marks AI outages for client fallback');
+  const unavailable=await g.call('/api/buyer-brief',{text:'chairs'});assert.equal(unavailable.status,503);assert.equal(unavailable.data.aiUnavailable,true,'disclosed degraded mode marks AI outages for client fallback');
   const summary=await g.services.aiTelemetry.summary();assert.equal(summary.totals['brief:ai_unavailable'],1);
  }finally{await g.close();}
 });
@@ -45,7 +47,7 @@ test('rate limiting and unconfigured credentials record honest categories',async
 test('counters hold metadata only and aged rows are the only retention targets',async()=>{
  const telemetry=new SharedAiTelemetry({store:a});await telemetry.record('answer','rejected:evidence');
  const rows=(await a.pool.query("SELECT id,data FROM agentibe_shared_documents WHERE domain='ai_outcome'")).rows;
- for(const row of rows){assert.match(row.id,/^\d{4}-\d{2}-\d{2}:(brief|conversation|answer|followup):[a-z:]+$/);assert.deepEqual(Object.keys(row.data).sort(),['count','firstAt','lastAt']);}
+ for(const row of rows){assert.match(row.id,/^\d{4}-\d{2}-\d{2}:(brief|conversation|answer|followup):[a-z_:]+$/);assert.deepEqual(Object.keys(row.data).sort(),['count','firstAt','lastAt']);}
  await a.pool.query("UPDATE agentibe_shared_documents SET updated_at=clock_timestamp()-interval '401 days' WHERE domain='ai_outcome' AND id LIKE '%:answer:%'");
  const cleanup=new SharedRetention({store:a});const preview=await cleanup.run();assert.equal(preview.counts.aiOutcomes,1);
  const applied=await cleanup.run({apply:true});assert.equal(applied.counts.aiOutcomes,1);assert.equal(applied.businessRecordsPruned,false);

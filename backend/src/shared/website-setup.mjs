@@ -7,6 +7,7 @@ import {groupServiceOfferings,validateServiceGroups} from '../service-groups.mjs
 import {websiteIdentity} from '../website-identity.mjs';
 import {apiUseAuthorization} from '../api-authorization.mjs';
 import {approvedUrl} from '../connections/transport.mjs';
+import {normalizeSupplierProfile,sameSupplierProfile} from '../supplier-matching.mjs';
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
 const platforms=['shopify','woocommerce','bigcommerce','adobe','universal','push_feed','custom'];
 const locked=site=>['needs_admin_review','blocked','rejected'].includes(site.assessment?.status);
@@ -81,6 +82,21 @@ export class SharedWebsiteSetup {
    return {websiteId:site.id,declaration:site.declaration,requiresAgreementReview:true,configurationChanged:true,activated:false};
   });
  }
+ async saveCapabilities(user,input){
+  if(!input||Object.keys(input).some(k=>!['action','websiteId','profile','confirm','expectedVersion'].includes(k))||input.confirm!==true||!Number.isSafeInteger(input.expectedVersion)||input.expectedVersion<0)throw fail('Review and confirm the supplier capability profile.');
+  return this.update(user,site=>site.id===input.websiteId,async site=>{
+   if(locked(site))throw fail('Resolve the website security review first.',403);
+   const config=site.setup?.connectionDraft;if(!config)throw fail('Prepare this website connection before saving capabilities.',409);
+   const previous=config.capabilityProfile;
+   if((previous?.version||0)!==input.expectedVersion)throw fail('Capability details changed in another session. Reload before saving.',409);
+   const profile=normalizeSupplierProfile(input.profile,site.url);
+   if(sameSupplierProfile(previous,profile))return {saved:true,unchanged:true,profile:previous,requiresNewTest:false,activated:false};
+   if(input.expectedVersion>=Number.MAX_SAFE_INTEGER-1)throw fail('Capability profile requires reconciliation.',409);
+   config.capabilityProfile={...profile,version:input.expectedVersion+1,confirmedAt:new Date().toISOString(),confirmedBy:user.id};
+   site.progress='connection_prepared';
+   return {saved:true,profile:config.capabilityProfile,requiresNewTest:true,activated:false};
+  });
+ }
  async prepare(user,input){
   if(!input||typeof input.website!=='string')throw fail('Choose an owned website.');
   const key=websiteIdentity(input.website).key;
@@ -96,6 +112,7 @@ export class SharedWebsiteSetup {
    if(!equal(input.categories,categories)||!equal(input.productGroupIds,productGroupIds)||!equal(input.serviceGroupIds,serviceGroupIds))throw fail('Configuration categories must match this website’s confirmed offerings.',409);
    if(input.apiBaseUrl&&approvedUrl(input.apiBaseUrl).origin!==approvedUrl(site.url).origin)throw fail('A separate API origin requires operator approval.',403);
    const setup=prepareSupplierSetup({...input,accountId:user.id,website:site.url,name:draft.business.name,supplierCountry:draft.business.supplierCountry,supplierArea:draft.business.supplierArea||'',supplierRegionCode:draft.business.supplierRegionCode,supplierRegionName:draft.business.supplierRegionName,supplierLat:draft.business.supplierLat||undefined,supplierLng:draft.business.supplierLng||undefined,serviceRadiusKm:draft.business.serviceRadiusKm||undefined,categories,productGroupIds,serviceGroupIds});
+   if(site.setup?.connectionDraft?.capabilityProfile)setup.connectionDraft.capabilityProfile=site.setup.connectionDraft.capabilityProfile;
    await this.accounts.unit(user.id,{client,withPolicy:true},domain=>domain.requireCommissionAcceptance(user.id,{role:'supplier',id:user.id,accountId:user.id},site.id));
    if(JSON.stringify(site.setup)!==JSON.stringify(setup)){site.setup=setup;site.progress='connection_prepared';}
    return setup;

@@ -1,12 +1,50 @@
 (()=>{
- if(!['/','/index.html','/buy','/buyer/mobile'].includes(location.pathname))return;
- if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
- const key='agentibe.install-invitation.dismissed-until';let deferred=null;
- window.addEventListener('beforeinstallprompt',event=>{if(location.pathname==='/'||location.pathname==='/index.html'){event.preventDefault();deferred=event;}});
- const dismiss=()=>{try{localStorage.setItem(key,String(Date.now()+7*86400000));}catch{}card.remove();};
- try{if(Number(localStorage.getItem(key))>Date.now())return;}catch{}
- const card=document.createElement('aside');card.className='agentibe-install-invitation';card.setAttribute('aria-label','Install Agentibe');
- const title=document.createElement('strong'),text=document.createElement('p'),add=document.createElement('button'),later=document.createElement('button');title.textContent='Keep Agentibe Buyer Bot close';text.textContent='Add your AI Buyer Assistant to your phone or laptop for quick access.';add.type=later.type='button';add.textContent='Add to your device';later.textContent='Not now';later.onclick=dismiss;
- add.onclick=async()=>{const buyerButton=document.querySelector('.buyer-assistant-controls button');if(buyerButton){card.remove();buyerButton.click();return;}if(deferred){const pending=deferred;deferred=null;await pending.prompt();const result=await pending.userChoice;if(result.outcome==='accepted')card.remove();else dismiss();return;}text.textContent=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'In Safari, tap Share → Add to Home Screen. Choose Open as Web App if offered.':'Open your browser menu → Install Agentibe or Add to Home screen, if available. You can also open the Buyer Assistant to continue.';add.textContent='Open Buyer Assistant';add.onclick=()=>{location.href='/buyer/mobile';};};
- card.append(title,text,add,later);document.body.append(card);window.addEventListener('appinstalled',()=>card.remove());
+ const homepage=['/','/index.html'].includes(location.pathname);
+ const buyerPage=['/buy','/buyer/mobile'].includes(location.pathname);
+ const appsPage=location.pathname==='/apps';
+ if(!homepage&&!buyerPage&&!appsPage)return;
+ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const key='agentibe.install-invitation.dismissed-until';
+ let deferred=null,card=null,dismissedForPage=false,installed=standalone();
+ const markInstalled=()=>{for(const button of document.querySelectorAll('[data-install-agentibe]')){button.disabled=true;button.textContent='Already installed';}};
+ if(installed)markInstalled();
+ const remove=()=>{card?.remove();card=null;};
+ const dismissed=()=>{try{return Number(localStorage.getItem(key))>Date.now();}catch{return false;}};
+ const dismiss=()=>{dismissedForPage=true;try{localStorage.setItem(key,String(Date.now()+7*86400000));}catch{}remove();};
+ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferred=event;});
+ window.addEventListener('appinstalled',()=>{installed=true;deferred=null;remove();markInstalled();});
+ function show(manual=false){
+  if(card||installed||standalone()||document.visibilityState==='hidden'||!manual&&(dismissedForPage||dismissed()))return;
+  card=document.createElement('aside');card.className='agentibe-install-invitation';card.setAttribute('aria-label','Install Agentibe');
+  const title=document.createElement('strong'),text=document.createElement('p'),actions=document.createElement('div'),add=document.createElement('button'),later=document.createElement('button');
+  title.textContent='Keep Agentibe within reach';
+  text.textContent='Add Buyer Bot to your home screen for quick access. You can keep using the website without installing.';
+  actions.className='install-invitation-actions';add.type=later.type='button';add.textContent='Add to your device';later.textContent='Not now';later.onclick=dismiss;
+  add.onclick=async()=>{
+   if(deferred){
+    const pending=deferred;deferred=null;add.disabled=true;
+    try{await pending.prompt();const result=await pending.userChoice;if(result.outcome==='accepted')remove();else dismiss();}
+    catch{add.disabled=false;text.textContent='Installation could not open. You can try again from Apps & extensions.';}
+    return;
+   }
+   text.textContent=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'In Safari, tap Share, then Add to Home Screen. Choose Open as Web App if offered.':'Use your browser menu to choose Install Agentibe or Add to Home screen, when available.';
+   add.textContent='Open Buyer Bot';add.onclick=()=>{location.href='/buyer/mobile';};
+  };
+  actions.append(add,later);card.append(title,text,actions);document.body.append(card);
+ }
+ // Loading the homepage does not obstruct its hero with an install invitation.
+ if(homepage)window.addEventListener('scroll',()=>{
+  if(window.scrollY<Math.max(240,window.innerHeight/2))return;
+  const hero=document.querySelector('.hero');if(hero&&hero.getBoundingClientRect().bottom>0)return;
+  show();
+ },{passive:true});
+ if(buyerPage)document.addEventListener('pointerup',event=>{
+  if(event.target.closest('input,textarea,select,[contenteditable],dialog,.agentibe-install-invitation'))return;
+  show();
+ });
+ // Explicit install remains available after dismissing the automatic invitation.
+ document.addEventListener('click',event=>{
+  if(!event.target.closest('[data-install-agentibe]'))return;
+  event.preventDefault();show(true);
+ });
 })();

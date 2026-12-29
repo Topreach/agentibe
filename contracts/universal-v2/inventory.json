@@ -1,12 +1,12 @@
 {
-  "baseline": "A01 snapshot with A03 reviewed dispositions",
-  "scope": "whitelisted connector source and public illustrative contract only; no env files, supplier data, vault rows or account DBs read",
+  "baseline": "2026-12-29 reviewed release source snapshot; A03 dispositions retained",
+  "scope": "Explicitly whitelisted application, connector, public and production-tool source files only; no environment files, supplier data, vault rows or account databases read",
   "versions": {
     "package.json": {
       "name": "agentibe-development-workspace",
       "version": "0.9.0",
       "engines": {
-        "node": ">=22.13"
+        "node": ">=22.16"
       },
       "devDependencies": {
         "ajv": "8.20.0",
@@ -39,7 +39,7 @@
   "sources": [
     {
       "path": "backend/src/connections/drivers.mjs",
-      "sha256": "c6144156d33e75b5ba7035bcf340fef90745aef7d6529e2ff58e6e497aaa1bca"
+      "sha256": "785138d51d6de65caee83124ebbdfa635b3b3f7fd7ef71774a1187950f17297e"
     },
     {
       "path": "backend/src/connections/extended-drivers.mjs",
@@ -47,7 +47,7 @@
     },
     {
       "path": "backend/src/connections/setup.mjs",
-      "sha256": "5917b290727301225a3958ab5162ba497692090da5fac2fa733219785edd9643"
+      "sha256": "d02296e2479e7e1d3499f154dbbad5bce87d2d9460d4c0393f7797ea076bf5ac"
     },
     {
       "path": "backend/src/connections/transport.mjs",
@@ -91,7 +91,7 @@
     },
     {
       "path": "supplier-connectors/wordpress/agentibe-wordpress-connector/attribution.php",
-      "sha256": "6319cc6cf04364378c85db0c2cafdc77868605d0611297ffffd31622081786a6"
+      "sha256": "be9f7ea2033b9e1ca6e58b4d0b11b7a07bf0c5d29e635b5c967724de7b5d3bb2"
     },
     {
       "path": "supplier-connectors/php/src/Kernel.php",
@@ -139,7 +139,7 @@
     },
     {
       "path": "backend/src/supplier-routing.mjs",
-      "sha256": "c328a3f2d35233ca7aaf72110f51a6a5d7f965c5ae76f36e67d1874022c36c86"
+      "sha256": "7ad2ecfdbd6f6f299ee632292e724e4b1e0aa9562d2279b1f62711437cc6a1cf"
     },
     {
       "path": "backend/src/enquiry-command.mjs",
@@ -223,7 +223,7 @@
     },
     {
       "path": "scripts/dev-server.mjs",
-      "sha256": "e87bccd1320616f73242d6e1ca453f25196bae1862fea52e438ace38628b3851"
+      "sha256": "422eb249c7ad3ccf96b038f944126c905fec42c0ea2c5274da2c984989e959d1"
     },
     {
       "path": "backend/src/shared/mobile-access.mjs",
@@ -271,11 +271,11 @@
     },
     {
       "path": "backend/src/shared/registry.mjs",
-      "sha256": "d98fbed58ef649d970b5c9d0594fbc0c1ce63388bda97711559d77558cd8d68a"
+      "sha256": "77792a931b0f931e2094bc666d7fb2f6d05b863fa61af35fdd1bb87ca32f2e3d"
     },
     {
       "path": "backend/src/shared/commerce.mjs",
-      "sha256": "fe61fa56ecf2ab896bd0916c41bc67d187c83daf7187e919bc960bcdeef2ebbd"
+      "sha256": "d236c2f54986cd4a06d71c965a2868c759412bc523e74d9746e3884e9df31f21"
     },
     {
       "path": "backend/src/shared/quotations.mjs",
@@ -283,7 +283,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "73769da731ae0074ee844f5dc99b3100a772362ed6e9196ab628c4447c50c15c"
+      "sha256": "885ac1ada03e8748be79c522248993b884171de30b5adcd889c7738c2fa7f17a"
     },
     {
       "path": "public/buyer-chat.js",
@@ -299,7 +299,7 @@
     },
     {
       "path": "backend/src/shared/schema.mjs",
-      "sha256": "0ea0acd42073d3e1d329090f411c012492308411b774062cb284af17f168b59f"
+      "sha256": "979ef4ca388a62962135bd953f2a54eff08e0f84869e50528b38dc51a2d9c40d"
     },
     {
       "path": "backend/src/shared/admission.mjs",
@@ -315,7 +315,7 @@
     },
     {
       "path": "backend/src/shared/services.mjs",
-      "sha256": "da33d2ff3be7220c8327a945219f46c5084520d2392e0cf1b0d8eb09e9720d83"
+      "sha256": "e30cf7cf60f790af1b61071d4069b217a19ddbed0673c390fcf9b89d5b1bf119"
     },
     {
       "path": "backend/integration/run-shared.mjs",
@@ -323,19 +323,19 @@
     },
     {
       "path": "backend/src/shared/dashboard.mjs",
-      "sha256": "9baea8aeb062878fb91e3a0b6b3e4e30175bf2e61c5b5b0d2e4ca87a259ee37d"
+      "sha256": "0067fd2a8475b03007589ec18d9b8cf5b1f0e0668476dc5e2f8fdb62bea53779"
     },
     {
       "path": "public/supplier-connection-wizard.js",
-      "sha256": "e7f8baca973c7d9ad68e2865c2bf2c01f8178d43bed322b230bbf5e30daa2f17"
+      "sha256": "0f6fca0798887d9bb1cb4d202075606e6869f6cc16d025efa2f0cc07c3f2abf9"
     },
     {
       "path": "public/supplier-dashboard.js",
-      "sha256": "d2e4084ade51d894d18159e82a467c620df37a576b2482ac616c33ce1c17ab9c"
+      "sha256": "9bead015102e0e640ea604cab593b4e7e57dda7846574c3114223c75a1f56b05"
     },
     {
       "path": "backend/src/shared/website-setup.mjs",
-      "sha256": "60296204c0e236477c0e02acd7a1efbc6e9eb258f1f3f530fc64c7f235c44817"
+      "sha256": "d05b4ea4d45247fead8991f4ec76ba5f62e424f965bef75a367e24c37eacc911"
     },
     {
       "path": "backend/src/shared/push.mjs",
@@ -367,7 +367,7 @@
     },
     {
       "path": "public/operations.js",
-      "sha256": "7bdfc718ea96c44a068d7c7d106a894c377425a18d93e6b7a2317fcc1d7c27ef"
+      "sha256": "37e2172a1e6d21d0b8a38d76aeca8fb45b92d7329f1531be93a860ac85efa712"
     },
     {
       "path": "public/admin-auth-ui.js",
@@ -403,7 +403,7 @@
     },
     {
       "path": "public/operations.css",
-      "sha256": "7e953fe98bd3cd5b65f6ca4399cbdded0dcc9de9b9e731bf32263a8116ef9673"
+      "sha256": "6b467249e4b91e2f65ceba90e164c6d375451a462c4ed051f60a98e8c1f07b21"
     },
     {
       "path": "public/homepage-brief.js",
@@ -411,23 +411,23 @@
     },
     {
       "path": "public/showcase.html",
-      "sha256": "557c398496d31e7baf1a8ad709215023847ab49fbccc8d843b272dbb18aeda52"
+      "sha256": "cb8c1494fa51d305d44512f27b5346dd9008dcccd7f138b02523d6b376bd302d"
     },
     {
       "path": "public/showcase.js",
-      "sha256": "a51dcc3041600b444ccc2f1ba70aecf92687e2fa967fae57b2dfbfd1ef36332e"
+      "sha256": "adb5b1efb14a4d8e14dd3a40f8ad33aec7c462598feca58c7bb0d39ab58f22b2"
     },
     {
       "path": "public/showcase.css",
-      "sha256": "be38ebc95a130b5c691dcd2e927c8721baf3dea2ab01ad1c7ea9f4c1e13ccab1"
+      "sha256": "7b61eb9cb7bdb733ce031c4b377acf3eaa3dc25891e3a3ac06163f851372d686"
     },
     {
       "path": "public/app.html",
-      "sha256": "a6a2ed0b460a3d009e60c86bad4c4d6d538d54f714357c3fe27bfd9ecdbd9e09"
+      "sha256": "e1bea25b5ee51acf59c55bce848c0c057393d2f77062fb8e1d711f4faf0415b8"
     },
     {
       "path": "public/role-workspace.js",
-      "sha256": "d0d98d50782302317a8e7e204701024cc754683134bf5c1b67bd8df37c96926d"
+      "sha256": "38c26a4631795e2c563190ef941534fff5588531a4b0a1c7ab494d4995593529"
     },
     {
       "path": "backend/src/interests.mjs",
@@ -443,23 +443,23 @@
     },
     {
       "path": "public/interest-forms.js",
-      "sha256": "bf104b2a10f39f1217cd1cb523a1bd04f617b8c23fcf49c3874bebb1a731a4d1"
+      "sha256": "4ebdca1a7698475731467e0ae11c3d11d85b6196959f29869f6c91c33eeed975"
     },
     {
       "path": "public/privacy.html",
-      "sha256": "3944c2f7b7f30ab8847f7763473865fbc5c8c027b876a24ac5603105526f0bc2"
+      "sha256": "69d1c62704c12d6b73d6e046dc140befc4a04aa384ea71516c24cb4e5bcd3b89"
     },
     {
       "path": "public/terms.html",
-      "sha256": "fa788f22b2378af5740afb14ac5161456572118840f1ca264c99102080cfd443"
+      "sha256": "abcc9391ed22fd1a27f4b67220fc1700195e71058450388a6119f53ef57e4a63"
     },
     {
       "path": "public/supplier-commission-terms.html",
-      "sha256": "07ea4cdf4610c92c59b8c662b65fb5d41c2a7e66c9b0d2d587544d591157eec8"
+      "sha256": "0bf60a0d990c496627b536cf71af2ca2f546f63657cf2eaad471b1170afcc074"
     },
     {
       "path": "public/contact.html",
-      "sha256": "4655ceed7685ceffe505d5090dcb46ec3aa74eef3d34e0ab8eed1e700a68120d"
+      "sha256": "91a34b840cb84662f7c82bfeef8588187b71aec7b97d8d2ef8b53a16fa788708"
     },
     {
       "path": "public/trust-pages.css",
@@ -467,7 +467,7 @@
     },
     {
       "path": "backend/src/page-metadata.mjs",
-      "sha256": "85656fc1e9dc946168fb6aa5a5bd0b7ea004d0a529b6f0b103b6f27a0985857b"
+      "sha256": "40c38285ac48b96fb36270161d89377c2dce7026fd39f19930850ac2e55fee8e"
     },
     {
       "path": "backend/src/static-delivery.mjs",
@@ -475,7 +475,7 @@
     },
     {
       "path": "public/account-deletion.html",
-      "sha256": "58c1c5ec16807e9ba60c84dcdb2f91f4346636272ff5c6c2ffab591d4ca18ced"
+      "sha256": "5219c65710171c80f6ce772bcce71a727b04dccc77741be7349b0632d019b166"
     },
     {
       "path": "backend/src/buyer-favourites.mjs",
@@ -527,7 +527,7 @@
     },
     {
       "path": "backend/src/shared/admin-operations.mjs",
-      "sha256": "ded807778a76bde5e775462516a613aadf4330d3a47a02d335433c7723459667"
+      "sha256": "4fe0001ddbc448aa42ae261608cf47ca791aab580203269c73b884ee30c6c43b"
     },
     {
       "path": "backend/src/shared/billing.mjs",
@@ -539,7 +539,7 @@
     },
     {
       "path": "backend/src/shared/merchant.mjs",
-      "sha256": "9faa096b452d0d7fbeb101cd1772eaa9690729cb9e58d32f53e94d98af9135bd"
+      "sha256": "93a6e3f60afecc234069fcdd6df4738f8e33abdf12519e020835ef36f462e969"
     },
     {
       "path": "backend/src/shared/merchant-http.mjs",
@@ -551,7 +551,7 @@
     },
     {
       "path": "scripts/shared-server.mjs",
-      "sha256": "aec5fc51957c968df01a7311e37b4a9788a8b318f6de64d26b1b86663ed5d246"
+      "sha256": "648ce688b9a997ce49609b1c0f50ff6159e42491d91554d3f241bfeb4c80efe6"
     },
     {
       "path": "backend/src/shared/stripe-webhook.mjs",
@@ -559,7 +559,7 @@
     },
     {
       "path": "backend/src/shared/admin-mail.mjs",
-      "sha256": "3e6a373769f914253dd301f86065d883e61c6ce0fb27af2e17c4bd4a870cd055"
+      "sha256": "beedcfb3bc9cccef092b2fb0c45127e104a07753f6c7ed978a06170c1de168c5"
     },
     {
       "path": "backend/src/shared/supplier-research.mjs",
@@ -599,7 +599,7 @@
     },
     {
       "path": "public/company-social.js",
-      "sha256": "2ee301f10b902d3ae5aa6228bdb3f614fd1728b91aad4130e34301a5e123d976"
+      "sha256": "24d8e4196c0ecdca83c538a617b5f6135503280614604e99367aa2c8c2740494"
     },
     {
       "path": "public/company-social.css",
@@ -612,6 +612,74 @@
     {
       "path": "backend/src/shared/extension-devices.mjs",
       "sha256": "89a8928f922fd02f0d99e23afb3e7fa202268da35ab05d895736c7c1939fa619"
+    },
+    {
+      "path": "scripts/shared-backup.mjs",
+      "sha256": "87bdd6958cd1c5707656ee505afb5d4121a48b6ea563d40ebbe6601991781766"
+    },
+    {
+      "path": "scripts/build-role-packages.mjs",
+      "sha256": "cfad6c66ab44aa215232475d6d21605a3d0a445ac7214727f7c7b491116a87d8"
+    },
+    {
+      "path": "public/install-invitation.js",
+      "sha256": "800a50e5c8f98e45b7ba99c0208eac7e82a99c39054c6347ca28b86dbee61aee"
+    },
+    {
+      "path": "public/install-invitation.css",
+      "sha256": "25bc38888aab84db683ee37f631e65b86cd85bdb5282cf28061dff51b334cac5"
+    },
+    {
+      "path": "public/apps.html",
+      "sha256": "4be0d0b066a0aa306c9e88420fe08461d71e0470c1c74d70b7373c9dfa0df1b0"
+    },
+    {
+      "path": "public/apps.css",
+      "sha256": "c32da8bc6eabcb8c4d6d10477824c25ce5899184919c0370596bfb16b246dada"
+    },
+    {
+      "path": "scripts/capture-buyer-preview.mjs",
+      "sha256": "567a39b3eca957237dd2eb7421c69a488206c7909102fa4fc001b5e1682758c8"
+    },
+    {
+      "path": "public/buyer-workspace-preview.json",
+      "sha256": "248c729be74aa5ee8e82d6be041ad811d05a05be533d7fa1050a51f1d1b75e3b"
+    },
+    {
+      "path": "backend/src/supplier-matching.mjs",
+      "sha256": "aab11afeb14011e37624a768bd80af36c603565617a7ceab404b788ede3a46e6"
+    },
+    {
+      "path": "backend/src/supplier-candidate-ranking.mjs",
+      "sha256": "d931628fbbde1727e2e4fddcd83b84fcf560d03257b7ee180e5ae69b5f6fc519"
+    },
+    {
+      "path": "public/buyer-requirements.js",
+      "sha256": "858b58c19795321dc8103991963540fb1f456a4949b2afd39c0f60c93930c5e2"
+    },
+    {
+      "path": "public/supplier-capabilities.js",
+      "sha256": "6311e0c9661b82fa435c15c1ece1dcc56bcc5061fe688283916e88f1b89bfe09"
+    },
+    {
+      "path": "backend/src/buyer-sourcing-intent.mjs",
+      "sha256": "6a3af18a68bb5fe43894434ddf5c84252a0541d24752a8418d081b181378ecf9"
+    },
+    {
+      "path": "backend/src/search-policy.mjs",
+      "sha256": "04a2999b1daba4ff43f8aad20ec5961c40c4abdc84a5b01b7ff40e900929f196"
+    },
+    {
+      "path": "scripts/release-security.mjs",
+      "sha256": "1bdfbd8543a6a9bc73fd6bbd135daa3b4331fa4e09ac29e97c03744067fd1f98"
+    },
+    {
+      "path": "scripts/check-source-secrets.mjs",
+      "sha256": "e07db42358c414df8d8cd58e940ee265c8768626aca295dc543e6105debcd5c0"
+    },
+    {
+      "path": "scripts/build-ubuntu-release.mjs",
+      "sha256": "f0d2b16093fb806d2b0a370b66afb2b66da27cae2a6d3a8e06f052e04e8b54d3"
     }
   ],
   "runtime_mutations": false,

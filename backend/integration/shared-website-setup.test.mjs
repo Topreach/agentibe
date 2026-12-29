@@ -8,11 +8,24 @@ import {migrateSharedSchema} from '../src/shared/schema.mjs';
 import {createSharedServices} from '../src/shared/services.mjs';
 import {createPreviewServer} from '../../scripts/dev-server.mjs';
 import {registryFixture} from './registry-fixture.mjs';
+import {randomBytes} from 'node:crypto';
 if(!process.env.AGENTIBE_TEST_PG_URL)throw Error('Isolated PostgreSQL required.');
 const store=new SharedPostgres({connectionString:process.env.AGENTIBE_TEST_PG_URL});await migrateSharedSchema(store);test.after(()=>store.close());
 async function fixture(){const f=await registryFixture(store);await f.test();await f.publish();const services=await createSharedServices({store,keyRing:f.keyRing,publicOrigin:'https://agentibe.example',http:f.registry.http}),user=await services.suppliers.user(f.id);return {...f,services,user,setup:services.workspace.websiteSetup};}
 const declare=f=>({action:'declare_offerings',websiteId:f.siteId,category:'goods',platform:'shopify',productGroupIds:['office_chairs'],serviceGroupIds:[],confirm:true});
 const config=f=>({id:'test-setup',name:'Untrusted name',accountId:'spoofed-account',website:f.url,productSystem:'shopify',supplierCountry:'US',categories:['goods'],productGroupIds:['office_chairs'],serviceGroupIds:[],connectionMethod:'existing_api'});
+
+test('capability updates are versioned and owned, fence published offers, and become searchable only after a new test',async()=>{
+ const f=await fixture(),before=await f.registry.row(f.config.id),input={action:'save_capability_profile',websiteId:f.siteId,expectedVersion:0,confirm:true,profile:{capabilities:['bulk manufacturing'],certifications:['ISO 9001'],deliveryCountries:['BH'],maximumQuantity:500,sourceUrl:f.url+'/capabilities'}};
+ await assert.rejects(f.services.workspace.act(f.user,{...input,confirm:false}));
+ const saved=await f.services.workspace.act(f.user,input);assert.equal(saved.requiresNewTest,true);assert.equal(saved.activated,false);assert.equal(saved.profile.version,1);assert.equal(await f.registry.current(before),null);assert.equal(await f.registry.row(f.config.id),null);
+ await assert.rejects(f.services.workspace.act(f.user,input),e=>e.status===409);
+ const other=await fixture();await assert.rejects(other.services.workspace.act(other.user,input),/evidence page/);
+ await f.expireTest();await f.test();await f.publish();const current=await f.registry.row(f.config.id);assert.equal(current.config.capabilityProfile.version,1);
+ const unchanged=await f.services.workspace.act(f.user,{...input,expectedVersion:1});assert.equal(unchanged.requiresNewTest,false);assert.ok(await f.registry.current(current));
+ const result=await f.services.commerce.search({category:'goods',transaction:'buy',scope:'foreign',buyerCountry:'BH',supplierCountry:'NG',searchPhrase:'chair',quantity:50,mode:'Wholesale',requirements:{capabilities:['bulk manufacturing'],destinationCountry:'BH'}},randomBytes(32).toString('hex'),{supplierId:f.id});
+ const match=result.comparisons.flatMap(g=>g.offers)[0].requirementMatch;assert.ok(match.rows.some(r=>r.criterion==='Capability'&&r.status==='source_claim_matches'));assert.ok(match.rows.some(r=>r.criterion==='Delivery coverage'&&r.status==='source_claim_matches'));
+});
 test('owned website declaration and setup invalidate only that website and repeat saves do not reset a passed configuration',async()=>{
  const f=await fixture();await f.drafts.record(f.token,f.url,'assessment',{status:'not_assessed',ai:{status:'not_completed',categories:[]}});
  const result=await f.setup.declare(f.user,declare(f));assert.equal(result.activated,false);assert.equal(result.configurationChanged,true);

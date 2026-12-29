@@ -1,0 +1,114 @@
+{
+  "route": "/buy",
+  "capture": "anonymous actual application; no submitted requests",
+  "sources": [
+    {
+      "path": "public/app.html",
+      "sha256": "e1bea25b5ee51acf59c55bce848c0c057393d2f77062fb8e1d711f4faf0415b8"
+    },
+    {
+      "path": "public/app.css",
+      "sha256": "3959d58aea88914b40eedf9636f9e5b635f7ad0b4e6727552d9cae8db49b93c7"
+    },
+    {
+      "path": "public/buyer-requirements.js",
+      "sha256": "858b58c19795321dc8103991963540fb1f456a4949b2afd39c0f60c93930c5e2"
+    },
+    {
+      "path": "public/app.js",
+      "sha256": "885ac1ada03e8748be79c522248993b884171de30b5adcd889c7738c2fa7f17a"
+    },
+    {
+      "path": "public/role-push.js",
+      "sha256": "14b32469e26c1131acc5e46993ef61f06d82cee7f8c67082907b2ae663e42336"
+    },
+    {
+      "path": "public/homepage-brief.js",
+      "sha256": "508b4697edd179e557bc90fda8f553f7d8dcffa380a3fc70cadf1674ff87a474"
+    },
+    {
+      "path": "public/role-workspace.js",
+      "sha256": "38c26a4631795e2c563190ef941534fff5588531a4b0a1c7ab494d4995593529"
+    },
+    {
+      "path": "public/buyer-enquiries.js",
+      "sha256": "e92bf6e678a13e1adc22dded14c14798f5101423eb546c5b3e863a216bb79d07"
+    },
+    {
+      "path": "public/buyer-recommendations.js",
+      "sha256": "6359e25d5f82943625e93bcc838d7409d9d98a8341ffe64e0a7ba6e708857f8f"
+    },
+    {
+      "path": "public/buyer-favourites.js",
+      "sha256": "eba339c9d9ed784c322f68a9b1494f9c1cf8540121365927aa10bc252e3b8a4e"
+    },
+    {
+      "path": "public/buyer-orders.js",
+      "sha256": "478e9f7b078da588beea9ab78adb0b066a044a21ffdd10544cf8cae4b9eecd7a"
+    },
+    {
+      "path": "public/buyer-voice.js",
+      "sha256": "c0f0c893d075e47d509b2a296394ab0db90f182bdd3a42c9b865d670fd28beee"
+    },
+    {
+      "path": "public/buyer-chat.js",
+      "sha256": "3dc2a2242ffc393c489eae7e84ed64976a0f8330bc6263de3fc2cf853ed0dab9"
+    },
+    {
+      "path": "public/role-mobile.js",
+      "sha256": "fb2b094a45036450c98ef6262511868ab89e3b7c63362681bc90098f3aabeac7"
+    },
+    {
+      "path": "public/buyer-assistant.css",
+      "sha256": "9ad26b74793f00e8c75cc474e21a4a9c597a2bb8af29136e26cc439516338efd"
+    },
+    {
+      "path": "public/buyer-assistant.js",
+      "sha256": "6f72cd7377e1d0ba89513bbb38373af0d896952c3657374dc3ed8ef2b3b910a7"
+    },
+    {
+      "path": "public/install-invitation.css",
+      "sha256": "25bc38888aab84db683ee37f631e65b86cd85bdb5282cf28061dff51b334cac5"
+    },
+    {
+      "path": "public/install-invitation.js",
+      "sha256": "800a50e5c8f98e45b7ba99c0208eac7e82a99c39054c6347ca28b86dbee61aee"
+    },
+    {
+      "path": "public/company-social.css",
+      "sha256": "a79a900695f577e2a109394a80cb4cce110948fa06fbd261b5f9c6f82995f188"
+    },
+    {
+      "path": "public/company-social.js",
+      "sha256": "24d8e4196c0ecdca83c538a617b5f6135503280614604e99367aa2c8c2740494"
+    },
+    {
+      "path": "backend/src/role-assets.mjs",
+      "sha256": "9614c8719757453dfcc785d29d76e0d7c8b4f5cdcede7610ed16eb8adea6b9d1"
+    },
+    {
+      "path": "scripts/capture-buyer-preview.mjs",
+      "sha256": "567a39b3eca957237dd2eb7421c69a488206c7909102fa4fc001b5e1682758c8"
+    },
+    {
+      "path": "public/buyer-furniture.jpg",
+      "encoding": "binary",
+      "sha256": "103da7f62d56a92b2cf82b8935abc17388503c30b3b040e0dc5da5d3c2034d40"
+    },
+    {
+      "path": "public/buyer-electronics.jpg",
+      "encoding": "binary",
+      "sha256": "ab254bd0989427d7965800ef7e5b123c7a264b2e5cf2d7efef1ba30f95d0f390"
+    },
+    {
+      "path": "public/buyer-development.jpg",
+      "encoding": "binary",
+      "sha256": "fcca1932b487a74e32e010e68876eedd733462e6516d6625cceb14251ee2fcfe"
+    },
+    {
+      "path": "public/buyer-home.jpg",
+      "encoding": "binary",
+      "sha256": "d6b3f33276844d69a79a3e4bf50b39cbb4db1b5ef1500eb572ffb78f7c738c01"
+    }
+  ]
+}

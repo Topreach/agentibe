@@ -2,9 +2,9 @@ name: Mobile application verification
 on:
   workflow_dispatch:
   push:
-    paths: ['mobile/**', 'public/**', 'backend/src/mobile*', 'backend/src/native-push*', '.github/workflows/mobile.yml']
+    paths: ['mobile/**', 'public/**', 'backend/src/mobile*', 'backend/src/native-push*', 'backend/src/shared/**', 'backend/src/role-assets.mjs', 'scripts/web-review-server.mjs', 'package.json', 'package-lock.json', '.github/workflows/mobile.yml']
   pull_request:
-    paths: ['mobile/**', 'public/**', 'backend/src/mobile*', 'backend/src/native-push*', '.github/workflows/mobile.yml']
+    paths: ['mobile/**', 'public/**', 'backend/src/mobile*', 'backend/src/native-push*', 'backend/src/shared/**', 'backend/src/role-assets.mjs', 'scripts/web-review-server.mjs', 'package.json', 'package-lock.json', '.github/workflows/mobile.yml']
 permissions:
   contents: read
 concurrency:
@@ -73,6 +73,14 @@ jobs:
         working-directory: mobile
       - run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
         working-directory: mobile/${{ matrix.role }}/ios/App
+      - run: npm run ios:release -- ${{ matrix.role }} --unsigned
+        working-directory: mobile
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agentibe-${{ matrix.role }}-ios-unsigned-archive
+          path: mobile/${{ matrix.role }}/ios/build/release-*/
+          if-no-files-found: error
+          retention-days: 7
 
   accessibility:
     runs-on: ubuntu-latest
@@ -87,7 +95,10 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: .
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:accessibility
+      - run: npm run test:web

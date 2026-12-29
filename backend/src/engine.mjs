@@ -1,4 +1,6 @@
 import {costComparison} from './offer-costs.mjs';
+import {SEARCH_POLICY,searchConnectionLimit} from './search-policy.mjs';
+import {normalizeBuyerRequirements,supplierRequirementMatch,matchingCostRequest} from './supplier-matching.mjs';
 import {mediaUrl} from './offer-media.mjs';
 import {normalizeServiceDemand,serviceDemandMatch} from './service-demand.mjs';
 import {validateServiceGroups,groupMatches,buildServiceIndex,groupServiceOfferings} from './service-groups.mjs';
@@ -21,6 +23,8 @@ export function withinRadius(lat,lng,request,serviceRadiusKm){if(!coordinatesVal
 export function localMatch(area,lat,lng,request,serviceRadiusKm){return clean(area)===clean(request.searchArea)||withinRadius(lat,lng,request,serviceRadiusKm);}
 
 export function validateRequest(request) {
+  if(request.requestedSupplierCount!==undefined&&(!Number.isInteger(request.requestedSupplierCount)||request.requestedSupplierCount<1||request.requestedSupplierCount>1000000))throw Error('Requested supplier count must be a whole number between 1 and 1,000,000. This does not change search capacity.');
+  if(request.requirements!==undefined)normalizeBuyerRequirements(request.requirements);
   categoryProfile(request.category);
   normalizeServiceDemand(request);
   if(request.productGroupIds!==undefined){validateProductGroups(request.productGroupIds);if(request.category!=='goods'&&request.productGroupIds.length)throw Error('Product groups apply only to goods');}
@@ -102,12 +106,14 @@ export function comparison(listings, request) {
   }
   return [...groups].map(([priceBasisGroup, group]) => ({
     priceBasisGroup:priceBasisGroup.split(':').slice(0,2).join(':'), scopeGroup:priceBasisGroup, meaning: 'Same currency and nominal price basis; service mode, duration and deliverables are grouped where supplied. Equivalent quality, variants and scope are not established.',
-    offers: [...group].sort((a, b) => (a.price.amount ?? Infinity) - (b.price.amount ?? Infinity)).map(listing=>({...presentListing(listing),costComparison:costComparison(listing,request),...(request.category==='services'?{serviceMatch:serviceDemandMatch(listing,request)}:{})})),
-    order: 'Listed amount only, unknown prices last. See the confirmed-cost matrix; incomplete charges, quality and scope prevent a best-buy recommendation.'
+    offers: group.map(listing=>({...presentListing(listing),requirementMatch:supplierRequirementMatch(listing,request),costComparison:costComparison(listing,matchingCostRequest(request)),...(request.category==='services'?{serviceMatch:serviceDemandMatch(listing,request)}:{})})).sort((a,b)=>a.requirementMatch.conflicts-b.requirementMatch.conflicts||a.requirementMatch.unconfirmed-b.requirementMatch.unconfirmed||b.requirementMatch.matched-a.requirementMatch.matched||(a.price.amount??Infinity)-(b.price.amount??Infinity)),
+    order: 'Requirement conflicts first, then unresolved requirements and sourced matches; listed amount breaks ties within this price/scope group. This is not a verified quality or best-buy ranking.'
   }));
 }
 
-export async function retrieve(request, drivers, { timeoutMs = 4000 } = {}) {
+export async function retrieve(request, drivers, { timeoutMs = 4000,maxConnections=SEARCH_POLICY.maximumConnections,concurrency=SEARCH_POLICY.concurrency,deadlineMs=SEARCH_POLICY.deadlineMs } = {}) {
+  searchConnectionLimit(maxConnections);
+  if(!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000||!Number.isInteger(concurrency)||concurrency<1||concurrency>8||!Number.isInteger(deadlineMs)||deadlineMs<1||deadlineMs>25000)throw Error('Use bounded supplier deadlines and up to eight concurrent requests.');
   request=normalizeServiceDemand(request);
   validateRequest(request);
   const requested=request.category==='services'?(request.serviceGroupIds||[]):[];
@@ -124,25 +130,32 @@ export async function retrieve(request, drivers, { timeoutMs = 4000 } = {}) {
     const distance = driver => coordinatesValid(driver.supplierLat, driver.supplierLng) && coordinatesValid(request.searchLat, request.searchLng) ? haversineKm(request.searchLat, request.searchLng, driver.supplierLat, driver.supplierLng) : Number.MAX_SAFE_INTEGER;
     eligible.sort((a, b) => rank(a) - rank(b) || distance(a) - distance(b));
   }
-  if (eligible.length > 12 && request.scope === 'global') { truncated = eligible.length - 12; eligible.length = 12; }
-  else if (eligible.length > 12) throw new Error('Driver budget exceeded; configure at most twelve eligible connections per request.');
-  const attempts = await Promise.all(eligible.map(async driver => {
+  if(eligible.length>maxConnections){truncated=eligible.length-maxConnections;eligible.length=maxConnections;}
+  const deadline=Date.now()+deadlineMs,attempts=new Array(eligible.length);let cursor=0;
+  const searchOne=async driver => {
+    const remaining=deadline-Date.now();if(remaining<=0)return {driver:driver.id,status:'not_contacted_deadline',listings:[]};
+    const timeoutKind=remaining<timeoutMs?'search_deadline':'timeout';
     const controller = new AbortController();
     let timer;
     try {
-      const timeout = new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('timeout')); }, timeoutMs); });
+      const timeout = new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error(timeoutKind)); }, Math.min(timeoutMs,remaining)); });
       const result = await Promise.race([driver.search(request, { signal: controller.signal }), timeout]);
       const listings = Array.isArray(result) ? result : result?.listings;
       if (!Array.isArray(listings) || listings.length > 100) throw new Error('Invalid supplier response');
       const warnings = [...new Set((Array.isArray(result?.unsupportedFilters) ? result.unsupportedFilters : []).filter(value => typeof value === 'string' && value.length <= 200))].slice(0, 50);
       const checked = listings.map(validateListing).map(listing => ({...listing, originGroup: originGroup(listing.supplier, request), distanceKm:coordinatesValid(listing.supplier?.lat,listing.supplier?.lng)&&coordinatesValid(request.searchLat,request.searchLng)?Math.round(haversineKm(request.searchLat,request.searchLng,listing.supplier.lat,listing.supplier.lng)*10)/10:null, unsupportedFilters: [...new Set([...(Array.isArray(listing.unsupportedFilters) ? listing.unsupportedFilters : []), ...warnings])].filter(value => typeof value === 'string' && value.length <= 200).slice(0, 100)}));
-      return { driver: driver.id, status: 'success', listings: checked, coverage: result?.coverage ?? null, unsupportedFilters: warnings };
+      const ordered=comparison(checked,request).flatMap(group=>group.offers).sort((a,b)=>a.requirementMatch.conflicts-b.requirementMatch.conflicts||a.requirementMatch.unconfirmed-b.requirementMatch.unconfirmed||b.requirementMatch.matched-a.requirementMatch.matched);
+      const retained=new Set(ordered.slice(0,SEARCH_POLICY.maximumOffersPerConnection).map(offer=>JSON.stringify([offer.supplier.id,offer.id,offer.source.url])));
+      const kept=checked.filter(offer=>retained.has(JSON.stringify([offer.supplier.id,offer.id,offer.source.url]))).slice(0,SEARCH_POLICY.maximumOffersPerConnection);
+      const supplied=result?.coverage&&typeof result.coverage==='object'&&!Array.isArray(result.coverage)?result.coverage:{};
+      return { driver: driver.id, status: 'success', listings: kept, coverage:{...supplied,exhaustive:false,returnedByAdapter:listings.length,retainedForComparison:kept.length,applicationTruncated:listings.length>kept.length,hasMore:listings.length>kept.length||supplied.hasMore===true}, unsupportedFilters: warnings };
     } catch (error) {
       const allowed=['timeout','unauthorized','rate_limited','invalid_response','blocked_endpoint','redirect_blocked','transport_error','supplier_error','unsupported','invalid_request'];
-      return { driver: driver.id, status: error.message === 'timeout' ? 'timeout' : allowed.includes(error.code) ? error.code : 'failed', listings: [] };
+      return { driver: driver.id, status: ['timeout','search_deadline'].includes(error.message) ? error.message : allowed.includes(error.code) ? error.code : 'failed', listings: [] };
     }
     finally { clearTimeout(timer); }
-  }));
+  };
+  await Promise.all(Array.from({length:Math.min(concurrency,eligible.length)},async()=>{while(cursor<eligible.length){const index=cursor++;attempts[index]=await searchOne(eligible[index]);}}));
   const successes = attempts.filter(attempt => attempt.status === 'success');
   const comparisons = comparison(successes.flatMap(attempt => attempt.listings), request);
   return {
@@ -150,8 +163,9 @@ export async function retrieve(request, drivers, { timeoutMs = 4000 } = {}) {
     serviceRouting:{requestedGroups:requested,selectedConnections:eligible.map(d=>d.id),mode:request.serviceInference?'suggested_from_description':requested.length?'confirmed_service_groups':'category_and_location',requiresBuyerReview:!!request.serviceInference},
     status: !successes.length ? 'failed' : successes.length < attempts.length ? 'partial' : comparisons.length ? 'completed' : 'no_match',
     attempts: attempts.map(({ driver, status, coverage, unsupportedFilters }) => ({ driver, status, ...(status==='success'?{coverage,unsupportedFilters}:{}) })), comparisons,
+    searchCoverage:{maximumConnections:maxConnections,selectedConnections:eligible.length,attemptedConnections:attempts.filter(a=>a.status!=='not_contacted_deadline').length,respondedConnections:successes.length,notAttemptedConnections:attempts.filter(a=>a.status==='not_contacted_deadline').length,omittedConnections:truncated,concurrency,deadlineMs,exhaustive:false},
     scopeNotice: (request.scope === 'global'
-      ? 'Local, domestic and worldwide connected suppliers were searched together — each offer is labelled by its supplier origin. ' + (truncated ? truncated + ' further connected suppliers were not contacted; local and domestic suppliers were searched first. ' : '')
+      ? 'Local, domestic and worldwide connected suppliers are eligible for this search — each returned offer is labelled by its supplier origin. ' + (truncated ? truncated + ' further connected suppliers were not contacted; local and domestic suppliers were prioritised. ' : '')
       : 'Only configured authorized suppliers were searched. ')
       + (coordinatesValid(request.searchLat,request.searchLng)
         ? 'Local matching uses the buyer-provided coordinates: suppliers within '+(request.searchRadiusKm||50)+' km by declared location count as local alongside the area label. Distances are approximate straight-line estimates, not travel or delivery guarantees.'

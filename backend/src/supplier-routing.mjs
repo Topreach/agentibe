@@ -1,9 +1,17 @@
 import {productGroups} from './product-groups.mjs';
 import {serviceGroups} from './service-groups.mjs';
-const normalize=value=>String(value||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const normalize=value=>String(value||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function ancestor(id,parent,groups){const seen=new Set();while(id&&!seen.has(id)){if(id===parent)return true;seen.add(id);id=groups.find(g=>g.id===id)?.parent;}return false;}
+const translatedAliases={
+ office_chairs:['كراسي مكتب','كرسي مكتب','chaises de bureau','sillas de oficina','cadeiras de escritório'],
+ laptops:['حاسوب محمول','كمبيوتر محمول','ordinateur portable','ordenador portátil','computadora portátil','computador portátil'],
+ mobile_app_development:['تطوير تطبيقات الجوال','تطوير تطبيق جوال',"développement applications mobiles",'desarrollo de aplicaciones móviles','desenvolvimento de aplicativos móveis'],
+ web_development:['تطوير المواقع','تطوير موقع','création de sites web','desarrollo web','desenvolvimento web'],
+ cloud_hosting:['استضافة سحابية','hébergement cloud','alojamiento en la nube','hospedagem em nuvem'],
+ cybersecurity:['الأمن السيبراني','أمن سيبراني','cybersécurité','ciberseguridad','cibersegurança']
+};
 export function routingGroups(request){const groups=request.category==='goods'?productGroups:request.category==='services'?serviceGroups:[],explicit=request.category==='goods'?request.productGroupIds:request.serviceGroupIds;if(explicit?.length)return {ids:explicit,lookup:groups.filter(g=>explicit.some(id=>ancestor(g.id,id,groups))).map(g=>g.id),mode:'confirmed_groups'};
- const text=' '+normalize(request.searchPhrase)+' ',matches=groups.filter(g=>g.aliases.some(a=>{const term=normalize(a),singular=term.endsWith('s')?term.slice(0,-1):term;return text.includes(' '+term+' ')||text.includes(' '+singular+' ');})),specific=matches.filter(g=>!matches.some(other=>other.id!==g.id&&ancestor(other.id,g.id,groups))).map(g=>g.id);
+ const text=' '+normalize(request.searchPhrase)+' ',matches=groups.filter(g=>[...g.aliases,...(translatedAliases[g.id]||[])].some(a=>{const term=normalize(a),singular=term.endsWith('s')?term.slice(0,-1):term;return text.includes(' '+term+' ')||text.includes(' '+singular+' ');})),specific=matches.filter(g=>!matches.some(other=>other.id!==g.id&&ancestor(other.id,g.id,groups))).map(g=>g.id);
  return {ids:specific,lookup:groups.filter(g=>specific.some(id=>ancestor(g.id,id,groups)||ancestor(id,g.id,groups))).map(g=>g.id),mode:specific.length?'description_group_hint':'category_and_location'};
 }
 // Bounding-box prefilter for a radius search: latitude ±r/111.32°, longitude

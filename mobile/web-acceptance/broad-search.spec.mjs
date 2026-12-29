@@ -1,0 +1,20 @@
+import {test,expect} from '@playwright/test';
+import {comparison} from '../../backend/src/engine.mjs';
+import {shortlistSearchResults} from '../../backend/src/search-policy.mjs';
+import {readFile} from 'node:fs/promises';
+const axeSource=await readFile(new URL('../node_modules/axe-core/axe.min.js',import.meta.url),'utf8');
+const brief={summary:'Buy one phone from local shops in Manama',category:'goods',transaction:'buy',mode:'Retail',scope:'local',quantity:1,buyerCountry:'BH',supplierCountry:null,searchArea:'Manama',budget:30,currency:'BHD',budgetBasis:'per_unit',quality:null,delivery:null,technologies:null,evidence:[],questions:[],sourcingIntent:{requestedSupplierCount:30}};
+test('hundred-source search shows only twelve selected matches, transparent coverage and a working expanded comparison',async({page,baseURL})=>{
+ await page.route('**/*',r=>new URL(r.request().url()).origin===baseURL?r.continue():r.abort());await page.addInitScript(()=>localStorage.setItem('agentibe.install-invitation.dismissed-until',String(Date.now()+86400000)));
+ await page.route('**/api/buyer-chat',r=>r.fulfill({json:{reply:'Review the brief before searching.',brief,observations:[],needsBuyerReview:true}}));
+ await page.route('**/api/search',r=>{
+  const offers=Array.from({length:100},(_,i)=>({id:'phone-'+i,title:'Phone option '+i,category:'goods',transaction:'buy',supplier:{id:'supplier-'+i,name:'Shop '+i,country:'BH',area:'Manama'},price:{amount:100-i,currency:'BHD',basis:'per_unit'},attributes:{},source:{connectionId:'connection-'+i,url:'https://supplier-'+i+'.example/phone',retrievedAt:'2026-12-29T00:00:00Z'}}));
+  const result=shortlistSearchResults({status:'completed',comparisons:comparison(offers,r.request().postDataJSON()),attempts:[],registry:{selected:100,maximumConnections:100},searchCoverage:{selectedConnections:100,attemptedConnections:100,respondedConnections:100,notAttemptedConnections:0,omittedConnections:0}});return r.fulfill({json:result});
+ });
+ await page.goto('/buy');await page.getByLabel('Message Agentibe',{exact:true}).fill('I am in Bahrain. Buy one phone locally in Manama, maximum BHD 30 per unit. Search 30 suppliers.');await page.getByRole('button',{name:'Send message',exact:true}).click();await expect(page.locator('.prompt-understood')).toContainText('up to 100 connections');await page.locator('.prompt-consent input').check();await page.getByRole('button',{name:/Confirm brief & search suppliers/}).click();
+ const overview=page.locator('.buyer-comparison-overview');await expect(overview.locator('tbody tr')).toHaveCount(12);await expect(overview).toContainText('12 shortlisted options shown from 100 returned offers across 100 suppliers');await expect(overview).toContainText('70 known conflicts were excluded');await expect(page.locator('#results .result')).toHaveCount(12);await expect(overview.getByRole('link',{name:'Phone option 99',exact:true})).toBeVisible();
+ await overview.locator('.buyer-shortlist-method>summary').click();await expect(overview.locator('.buyer-shortlist-method')).toContainText('Attempted 100 of 100');await expect(overview.locator('.buyer-shortlist-method')).toContainText('not the whole market');await overview.getByRole('button',{name:'Expand comparison',exact:true}).click();const expanded=page.getByRole('dialog',{name:'Expanded supplier comparison',exact:true});await expect(expanded.locator('tbody tr')).toHaveCount(12);
+ await page.route('**/broad-axe.js',r=>r.fulfill({contentType:'text/javascript',body:axeSource}));await page.addScriptTag({url:'/broad-axe.js'});expect(await page.evaluate(async()=>(await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})))).toEqual([]);
+ await page.keyboard.press('Escape');await expect(expanded).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+ await page.getByRole('heading',{name:'Supplier results',exact:true}).evaluate(el=>el.scrollIntoView({block:'start'}));await page.screenshot({path:'../work/broad-search-'+test.info().project.name+'.png'});
+});
