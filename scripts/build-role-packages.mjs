@@ -38,6 +38,8 @@ export async function buildExtensions(root=fileURLToPath(new URL('../',import.me
     const file=join(downloads,`agentibe-${role}-${browser}-extension.zip`);await writeFile(file,packageZip(entries));
     if(browser==='chrome')await copyFile(file,join(downloads,`agentibe-${role}-extension.zip`));
   }
-  console.log('Built Buyer and Seller packages for Chrome/Edge and Firefox. Store publication is separate.');
+  const legacyNames=['manifest.json','app.html','app.css','app.js','buyer-chat.js','role-workspace.js','icon.svg','brand.css','agentibe-logo.png','agentibe-logo-icon.png','buyer-home.jpg','buyer-development.jpg','buyer-electronics.jpg','buyer-furniture.jpg'];
+  await writeFile(join(downloads,'agentibe-extension.zip'),packageZip(await Promise.all(legacyNames.map(async name=>({name,data:await readFile(join(root,'extension',name))})))));
+  console.log('Built Buyer and Seller packages for Chrome/Edge and Firefox, plus the legacy preview. Store publication is separate.');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)await buildExtensions();

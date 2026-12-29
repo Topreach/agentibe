@@ -352,7 +352,7 @@ body[data-surface=mobile].supplier-dashboard-mode .dash-tabs>button{width:100%;m
 body[data-surface=mobile] .sd-nav-label{display:block;margin:14px 10px 6px}
 body[data-surface=mobile] .sd-nav-label:first-child{margin-top:0}
 
-.brandmark::before{content:'a'}
+.brandmark::before{content:none}
 
 .matching-requirements{min-width:0;margin:20px 0;padding:18px;border:1px solid #c9d8ce;border-radius:12px}.matching-requirements legend{font-weight:650}.matching-requirements p,.matching-requirements small{color:#435b46;line-height:1.6}.matching-requirements textarea{width:100%;box-sizing:border-box}.requirement-match{padding:16px;border:1px solid #c9d8ce;background:#f5faf5;border-radius:12px;margin-bottom:18px;color:#294a37}.requirement-match ul{padding-inline-start:20px}.requirement-match li{margin:12px 0;overflow-wrap:anywhere}.requirement-match li p{margin:5px 0}.requirement-match [data-match-status=does_not_match]{border-inline-start:3px solid #94503a;padding-inline-start:10px}.requirement-match a{color:#185e3b;text-decoration:underline}
 

@@ -1,3 +1,4 @@
+import {brandedEmail} from '../email-branding.mjs';
 import {AdminConfiguration,emailTemplateDefaults} from '../admin-configuration.mjs';
 import {publicSocialLinks} from '../social-links.mjs';
 import {adminRoles} from '../admin-auth.mjs';
@@ -22,7 +23,7 @@ export function smtpDiagnostic(cause){
 const ids=['supplier_policy','social','general','google','smtp','mail',...Object.keys(emailTemplateDefaults).map(id=>'template:'+id)];
 /** Reuses the existing validation domain without constructing a SQLite store. */
 export class SharedConfiguration {
- constructor({store,auth,resolve=lookup,transportFactory=nodemailer.createTransport,outboundGate=true,inboundGate=false}){Object.assign(this,{store,auth,resolve,transportFactory});this.outboundGate=outboundGate===true;this.inboundGate=inboundGate===true;this.admission=new SharedAdmission({store});}
+ constructor({store,auth,resolve=lookup,transportFactory=nodemailer.createTransport,outboundGate=true,inboundGate=false,publicOrigin='https://agentibe.com'}){Object.assign(this,{store,auth,resolve,transportFactory,publicOrigin});this.outboundGate=outboundGate===true;this.inboundGate=inboundGate===true;this.admission=new SharedAdmission({store});}
  async records(client=this.store.pool){const rows=(await client.query("SELECT id,revision,data FROM agentibe_shared_documents WHERE domain='admin_config' AND tenant_id='platform' AND id=ANY($1::text[])",[ids])).rows;return new Map(rows.map(row=>[row.id,row]));}
  context(rows){
   const domain=Object.create(AdminConfiguration.prototype),writes=[];
@@ -73,7 +74,7 @@ export class SharedConfiguration {
  sender(){return {configured:()=>this.mailReady(),send:async(message,{idempotencyKey,signal,expectedSmtpRevision}={})=>{
   if(signal?.aborted)throw fail('Email delivery cancelled.',503);if(!/^[-a-f0-9]{36}$/.test(idempotencyKey||'')||typeof message.to!=='string'||! /^[^\s<>@\r\n]+@[^\s<>@\r\n]+\.[^\s<>@\r\n]+$/.test(message.to)||message.to.length>254||/[,;:"\\\[\]]/.test(message.to)||typeof message.subject!=='string'||!message.subject.trim()||message.subject.length>200||/[\u0000-\u001f]/.test(message.subject)||typeof message.text!=='string'||message.text.includes('\0')||Buffer.byteLength(message.text)>16384)throw fail('Invalid account email envelope.');
   if(message.replyTo!==undefined&&(typeof message.replyTo!=='string'||message.replyTo.length>254||! /^[^\s<>@,;:"\\\[\]\r\n]+@[^\s<>@,;:"\\\[\]\r\n]+\.[^\s<>@,;:"\\\[\]\r\n]+$/.test(message.replyTo)))throw fail('Invalid reply address.');const initial=await this.mailReady();if(expectedSmtpRevision!==undefined&&String(initial.smtp.row.revision)!==String(expectedSmtpRevision))throw Object.assign(fail('SMTP settings changed before test delivery.',409),{code:'SMTP_SETTINGS_CHANGED'});let transport,timer;try{transport=await this.transport(initial.smtp);const latest=await this.mailReady();if(latest.smtp.row.revision!==initial.smtp.row.revision||latest.mail.row.revision!==initial.mail.row.revision||signal?.aborted)throw fail('Email settings changed before delivery.',409);
-   const c=latest.smtp.data,result=await Promise.race([transport.sendMail({from:{name:c.fromName,address:c.fromEmail},to:message.to,subject:message.subject,text:message.text,replyTo:message.replyTo||c.replyTo||undefined,messageId:'<agentibe-'+idempotencyKey+'@'+c.fromEmail.split('@')[1]+'>',headers:{'X-Agentibe-Message-Id':idempotencyKey},disableFileAccess:true,disableUrlAccess:true}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(fail('Email delivery outcome is unknown.',503)),12000);})]);if(!result.accepted?.length)throw fail('Email recipient was not accepted.',503);if(signal?.aborted)throw fail('Email delivery outcome is unknown.',503);return {submitted:true};
+   const c=latest.smtp.data,result=await Promise.race([transport.sendMail({from:{name:c.fromName,address:c.fromEmail},to:message.to,subject:message.subject,text:message.text,...await brandedEmail({subject:message.subject,text:message.text,origin:this.publicOrigin}),replyTo:message.replyTo||c.replyTo||undefined,messageId:'<agentibe-'+idempotencyKey+'@'+c.fromEmail.split('@')[1]+'>',headers:{'X-Agentibe-Message-Id':idempotencyKey},disableFileAccess:true,disableUrlAccess:true}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(fail('Email delivery outcome is unknown.',503)),12000);})]);if(!result.accepted?.length)throw fail('Email recipient was not accepted.',503);if(signal?.aborted)throw fail('Email delivery outcome is unknown.',503);return {submitted:true};
   }finally{clearTimeout(timer);transport?.close();}
  }};}
 }

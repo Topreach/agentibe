@@ -5,7 +5,7 @@ async function mountAdminLogin() {
   } catch {}
   const session = await api("/api/admin/session");
   root.innerHTML =
-    '<section class="login"><a class="brand" href="/">agentibe.</a><p class="kicker">PRIVATE ADMINISTRATION</p><h1>Sign in securely.</h1><p>Use your administrator account. Buyer and supplier accounts cannot access this workspace.</p>' +
+    '<section class="login"><a class="brand" href="/"><img class="agentibe-wordmark" src="/agentibe-logo.png" alt="Agentibe AI" width="600" decoding="async"></a><p class="kicker">PRIVATE ADMINISTRATION</p><h1>Sign in securely.</h1><p>Use your administrator account. Buyer and supplier accounts cannot access this workspace.</p>' +
     (!session.configured
       ? '<p class="warning">An authorised server operator must create the first administrator using the private provisioning command. Public registration is unavailable.</p>'
       : "") +
@@ -44,7 +44,7 @@ async function mountAdminLogin() {
 function renderAdminChallenge(state) {
   const enroll = state.next === "enroll";
   root.innerHTML =
-    '<section class="login admin-mfa-login"><a class="brand" href="/">agentibe.</a><p class="kicker">' +
+    '<section class="login admin-mfa-login"><a class="brand" href="/"><img class="agentibe-wordmark" src="/agentibe-logo.png" alt="Agentibe AI" width="600" decoding="async"></a><p class="kicker">' +
     (enroll ? "SET UP TWO-STEP VERIFICATION" : "TWO-STEP VERIFICATION") +
     "</p><h1>" +
     (enroll ? "Protect your admin account." : "Verify it’s you.") +
@@ -144,7 +144,7 @@ function mountAdminRecoveryPage() {
     token = new URLSearchParams(location.hash.slice(1)).get("token");
   if (reset) history.replaceState(null, "", location.pathname);
   root.innerHTML =
-    '<section class="login"><a class="brand" href="/">agentibe.</a><p class="kicker">ADMINISTRATOR RECOVERY</p><h1>' +
+    '<section class="login"><a class="brand" href="/"><img class="agentibe-wordmark" src="/agentibe-logo.png" alt="Agentibe AI" width="600" decoding="async"></a><p class="kicker">ADMINISTRATOR RECOVERY</p><h1>' +
     (reset ? "Choose a new password." : "Forgot your password?") +
     "</h1><p>" +
     (reset

@@ -4,11 +4,11 @@
   "sources": [
     {
       "path": "public/app.html",
-      "sha256": "e1bea25b5ee51acf59c55bce848c0c057393d2f77062fb8e1d711f4faf0415b8"
+      "sha256": "76a8a5197f9f053a2629117bfb8efcfe2057b69e3f781c45b3cdb685c5c68c5e"
     },
     {
       "path": "public/app.css",
-      "sha256": "3959d58aea88914b40eedf9636f9e5b635f7ad0b4e6727552d9cae8db49b93c7"
+      "sha256": "7476467af0be8921d76f94625b65c76bcfcd36728bc1cd9ab184b379425fc38b"
     },
     {
       "path": "public/buyer-requirements.js",
@@ -16,7 +16,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "885ac1ada03e8748be79c522248993b884171de30b5adcd889c7738c2fa7f17a"
+      "sha256": "34d9afccd5b66c687907806fec453700ccc6e8b26cae399fcaee19383340d2cf"
     },
     {
       "path": "public/role-push.js",
@@ -28,7 +28,7 @@
     },
     {
       "path": "public/role-workspace.js",
-      "sha256": "38c26a4631795e2c563190ef941534fff5588531a4b0a1c7ab494d4995593529"
+      "sha256": "2131e137fefc4aa806362c8fe9ca93527ab52481630db7414edb8ea32e54d6c3"
     },
     {
       "path": "public/buyer-enquiries.js",
@@ -83,12 +83,16 @@
       "sha256": "24d8e4196c0ecdca83c538a617b5f6135503280614604e99367aa2c8c2740494"
     },
     {
+      "path": "public/brand.css",
+      "sha256": "933ca7c36e5320c810b6bdbd8442ac324968455321f496e31c5ff8039d48b57f"
+    },
+    {
       "path": "backend/src/role-assets.mjs",
       "sha256": "9614c8719757453dfcc785d29d76e0d7c8b4f5cdcede7610ed16eb8adea6b9d1"
     },
     {
       "path": "scripts/capture-buyer-preview.mjs",
-      "sha256": "567a39b3eca957237dd2eb7421c69a488206c7909102fa4fc001b5e1682758c8"
+      "sha256": "ead75307f7eb4fa658f62544216279c034681b3c19969e8ea17a3b1fae7e889a"
     },
     {
       "path": "public/buyer-furniture.jpg",
@@ -109,6 +113,16 @@
       "path": "public/buyer-home.jpg",
       "encoding": "binary",
       "sha256": "d6b3f33276844d69a79a3e4bf50b39cbb4db1b5ef1500eb572ffb78f7c738c01"
+    },
+    {
+      "path": "public/agentibe-logo.png",
+      "encoding": "binary",
+      "sha256": "690fe8af03bc43f11309d1666a90734fb72bb067bd8e08c0232aee28811a6126"
+    },
+    {
+      "path": "public/agentibe-logo-icon.png",
+      "encoding": "binary",
+      "sha256": "10dfe6c4fb0644a7512452ed3c8654bb0504270f217bf0a8bdf0d219056b4c87"
     }
   ]
 }

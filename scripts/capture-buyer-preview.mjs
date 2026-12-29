@@ -29,6 +29,7 @@ try{
  const paths=[...new Set(['public/app.html',...linked,'backend/src/role-assets.mjs','scripts/capture-buyer-preview.mjs'])];
  const sources=await Promise.all(paths.map(async path=>({path,sha256:createHash('sha256').update((await readFile(new URL(path,root),'utf8')).replaceAll('\r\n','\n')).digest('hex')})));
  for(const image of ['furniture','electronics','development','home']){const path='public/buyer-'+image+'.jpg';sources.push({path,encoding:'binary',sha256:createHash('sha256').update(await readFile(new URL(path,root))).digest('hex')});}
+ for(const path of ['public/agentibe-logo.png','public/agentibe-logo-icon.png'])sources.push({path,encoding:'binary',sha256:createHash('sha256').update(await readFile(new URL(path,root))).digest('hex')});
  await writeFile(new URL('public/buyer-workspace-preview.json',root),JSON.stringify({route:'/buy',capture:'anonymous actual application; no submitted requests',sources},null,2)+'\n');
  console.log('Captured the actual Buyer Bot desktop/phone screens and recorded source hashes.');
 }finally{await browser?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

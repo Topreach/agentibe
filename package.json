@@ -43,7 +43,8 @@
     "test:buyer:requests": "node --test backend/test/buyer-global-requests.test.mjs",
     "buyer:acceptance": "node scripts/evaluate-buyer-requests.mjs",
     "security:source": "node scripts/check-source-secrets.mjs",
-    "release:ubuntu": "node scripts/build-ubuntu-release.mjs"
+    "release:ubuntu": "node scripts/build-ubuntu-release.mjs",
+    "brand:build": "node scripts/build-brand-assets.mjs"
   },
   "dependencies": {
     "firebase-admin": "14.5.1",

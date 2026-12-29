@@ -51,7 +51,7 @@ const supportedApis=new Set(['/api/buyer-recommendations','/api/buyer-favourites
  * fall back to another identity store, a process-local vault or a JSON ledger. */
 export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,publicOrigin,http,driverFactory,verifyAttribution=null,mailSender=null,mailEnabled=false,googleService=null,pushEnv=process.env,pushSend,pushKeyRing=keyRing,adminKeyRing=keyRing,configurationOptions={},googleFetch,adminWorkspaceEnabled=false,buyerAiOptions={},nativeProvider,nativeEnabled=process.env.AGENTIBE_NATIVE_PUSH_ENABLED==='true',websiteResearchOptions={},billingProviders={},billingEnabled=false,billingProviderId=null,stripeOptions=null,stripeWebhookSecret=null,requireWorkerHeartbeat=false,supplierResearchOptions={},inboundMailEnabled=false,supplierImageOptions={}}){
  await requireSharedSchema(store);
- const administrators=new SharedAdminAuth({store,keyRing:adminKeyRing}),configuration=new SharedConfiguration({...configurationOptions,store,auth:administrators,outboundGate:mailEnabled,inboundGate:inboundMailEnabled});
+ const administrators=new SharedAdminAuth({store,keyRing:adminKeyRing}),configuration=new SharedConfiguration({...configurationOptions,store,auth:administrators,publicOrigin,outboundGate:mailEnabled,inboundGate:inboundMailEnabled});
  const accounts=new SharedAccounts({store}),drafts=new SharedOnboarding({store});
  const buyers=new SharedAuth({store,role:'buyer'}),suppliers=new SharedAuth({store,role:'supplier',onRegistered:async(user,{client})=>{
   await drafts.claim(user,{client});const profile=user.registration;

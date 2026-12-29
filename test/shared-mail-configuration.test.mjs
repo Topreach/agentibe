@@ -16,7 +16,7 @@ test('SMTP delivery is disabled unless explicitly enabled and TLS verification c
 });
 test('SMTP envelopes use stable message IDs, never permit file/URL attachments and honour cancellation before sending',async()=>{
  const sent=[],sender=createSharedSmtpSender({env,transportFactory:()=>({sendMail:async input=>sent.push(input),close(){}})}),id=randomUUID(),message={to:'owner@example.com',subject:'Verify your company email',text:'Fixture mail body.'};
- await sender.send(message,{idempotencyKey:id});await sender.send(message,{idempotencyKey:id});assert.equal(sent[0].messageId,sent[1].messageId);assert.equal(sent[0].disableFileAccess,true);assert.equal(sent[0].disableUrlAccess,true);
+ await sender.send(message,{idempotencyKey:id});await sender.send(message,{idempotencyKey:id});assert.equal(sent[0].messageId,sent[1].messageId);assert.equal(sent[0].disableFileAccess,true);assert.equal(sent[0].disableUrlAccess,true);assert.match(sent[0].html,/Agentibe AI/);assert.equal(sent[0].text,message.text);assert.ok(Buffer.isBuffer(sent[0].attachments[0].content));
  await assert.rejects(sender.send({...message,to:'bad\r\nBcc:other@example.com'},{idempotencyKey:id}));
  const controller=new AbortController();controller.abort();await assert.rejects(sender.send(message,{idempotencyKey:id,signal:controller.signal}),/mail_cancelled/);assert.equal(sent.length,2);
 });

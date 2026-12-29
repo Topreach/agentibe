@@ -1,0 +1,17 @@
+/* Shared Agentibe AI identity. Role names remain ordinary accessible text. */
+.agentibe-wordmark{display:block;width:170px;max-width:100%;height:auto;object-fit:contain}
+:is(a.logo,a.brand,a.apps-brand){display:inline-flex;align-items:center;max-width:100%;line-height:1;text-decoration:none}
+:is(a.logo,a.brand,a.apps-brand)::before,:is(a.logo,a.brand,a.apps-brand)::after{content:none!important}
+.header .logo{min-width:0}.header .logo .agentibe-wordmark{width:174px}
+.footer .logo .agentibe-wordmark{width:160px}
+.topbar .brand .agentibe-wordmark{width:142px}
+.rail>.brand .agentibe-wordmark{width:160px;filter:brightness(0) invert(1)}
+.login .brand .agentibe-wordmark{width:190px}
+.agentibe-symbol{display:inline-block;object-fit:contain;background:#fff;border-radius:8px;vertical-align:middle}
+:is(.brandmark,.mini-brand,.mini-logo,.diagram-agent-mark,.install-brand-mark){background:#fff url('/agentibe-logo-icon.png') center/contain no-repeat!important;color:transparent!important;font-size:0!important}
+:is(.brandmark,.mini-brand,.mini-logo,.diagram-agent-mark,.install-brand-mark)::before,:is(.brandmark,.mini-brand,.mini-logo,.diagram-agent-mark,.install-brand-mark)::after{content:none!important}
+@media(max-width:760px){.header .logo .agentibe-wordmark{width:132px}.topbar .brand .agentibe-wordmark{width:126px}.agentibe-wordmark{width:150px}}
+
+:is(a.sd-brand,a.rail-brand){display:flex;align-items:center;max-width:100%}:is(a.sd-brand,a.rail-brand) .agentibe-wordmark{width:162px}a.sd-brand .agentibe-wordmark{filter:brightness(0) invert(1)}a.rail-brand .agentibe-wordmark{filter:none}
+:is(.ab-brand-mark,.rail-avatar,.auth-emblem,.seller-ai-mark,.canvas-agent-mark){background:#fff url('/agentibe-logo-icon.png') center/contain no-repeat!important;color:transparent!important;font-size:0!important}
+:is(.ab-brand-mark,.rail-avatar,.auth-emblem,.seller-ai-mark,.canvas-agent-mark)::before,:is(.ab-brand-mark,.rail-avatar,.auth-emblem,.seller-ai-mark,.canvas-agent-mark)::after{content:none!important}
