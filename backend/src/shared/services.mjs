@@ -1,3 +1,5 @@
+import {publicPrivacy} from '../privacy-policy.mjs';
+import {SharedAccountDeletion} from './account-deletion.mjs';
 import {SharedExtensionDevices} from './extension-devices.mjs';
 import {SharedSupplierMedia} from './supplier-media.mjs';
 import {SharedAdminMail} from './admin-mail.mjs';
@@ -65,6 +67,8 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const stripeWebhook=new SharedStripeWebhook({billing,secret:stripeWebhookSecret});
  const merchant=new SharedMerchant({store,commerce,registry,keyRing,http});if(!verifyAttribution)registry.verifyAttribution=async input=>{await billing.refresh();return billing.enabled&&await billing.current(input.supplierId)&&await merchant.current(input);};
  const accountMail=new SharedAccountMail({auth:suppliers,keyRing:mailKeyRing,publicOrigin,sender:mailSender||configuration.sender(),enabled:mailEnabled,configuration});
+ const buyerAccountMail=new SharedAccountMail({auth:buyers,keyRing:mailKeyRing,publicOrigin,sender:mailSender||configuration.sender(),enabled:mailEnabled,configuration});
+ const accountDeletion=new SharedAccountDeletion({store,buyers,suppliers,buyerMail:buyerAccountMail,supplierMail:accountMail,lifecycle,publicOrigin});
  const workspace=new SharedDashboard({store,accounts,drafts,auth:suppliers,enquiries,quotations,registry,credentials,merchant});
  const supplierMedia=new SharedSupplierMedia({store,auth:suppliers,drafts,workspace,publicOrigin,...supplierImageOptions});
  const supplierResearch=new SharedSupplierResearch({store,auth:suppliers,accounts,drafts,...supplierResearchOptions});workspace.research=supplierResearch;
@@ -94,6 +98,7 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
  const adminHttp=new SharedAdminHttp({auth:administrators,publicOrigin,configuration,workspace:adminWorkspace,readiness:adminWorkspaceEnabled?readiness:null,monitoring:adminWorkspaceEnabled?token=>adminOperations.monitoring(token):null});
  const extensionDevices=new SharedExtensionDevices({store,auth:suppliers,publicOrigin});
  const boundary=async(request,response,{json,body})=>{
+  if(await accountDeletion.handle(request,response,{json,body}))return true;
   if(await extensionDevices.handle(request,response,{json,body}))return true;
   if(await supplierMedia.handle(request,response,{json,body}))return true;
   if(await adminMail.handle(request,response,{json,body}))return true;
@@ -111,6 +116,10 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   if(await adminHttp.handle(request,response,{json,body}))return true;
   if(await push.handle(request,response,{json,body}))return true;
   const path=new URL(request.url,'http://local').pathname;
+  if(['/api/buyer-forgot-password','/api/buyer-reset-password'].includes(path)){
+   try{if(request.method!=='POST')throw Object.assign(Error('Use POST.'),{status:405});if(request.headers.origin!==publicOrigin||!request.headers['content-type']?.startsWith('application/json')||request.headers['sec-fetch-site']==='cross-site')throw Object.assign(Error('Same-origin JSON required.'),{status:403});const input=await body(request,4096),address=requestClientAddress(request,{publicOrigin});const result=path.endsWith('forgot-password')?await buyerAccountMail.requestReset(input,address):await buyers.resetPassword(input,address);json(response,200,{...result,...(result.changed?{message:'Password updated. Sign in with your new password.'}:{})});}catch(error){json(response,error.status||503,{error:error.status?error.message:'Account recovery is temporarily unavailable.'});}return true;
+  }
+  if(path==='/api/public/legal'){if(request.method!=='GET'){json(response,405,{error:'Use GET.'});return true;}try{const saved=await store.get('admin_config','platform','privacy');json(response,200,publicPrivacy(saved?.data?.value||{},saved?.revision||0));}catch{json(response,503,{configured:false,error:'Policy information is temporarily unavailable.'});}return true;}
   if(path==='/api/public/social-links'){
    if(request.method!=='GET'){json(response,405,{error:'Use GET.'});return true;}
    try{json(response,200,await configuration.publicSocial());}catch{json(response,503,{links:[]});}return true;
@@ -127,5 +136,5 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   if(path.startsWith('/api/')&&!supportedApis.has(path)&&!(google.sharedState===true&&path.startsWith('/api/auth/google/'))){json(response,503,{error:'This endpoint has not completed shared-runtime integration. No legacy storage fallback was used.',code:'shared_route_unavailable'});return true;}
   return false;
  };
- return {extensionDevices,supplierMedia,adminMail,supplierResearch,stripeWebhook,billing,billingHttp,adminOperations,merchant,merchantHttp,connectors,websiteResearch,nativePush,buyerAssistant,aiTelemetry,recommendations,interests,commissionRates,support,supportHttp,adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,supplierHttp,workspace,supplierNotifier,handlerOptions:{recommendationService:recommendations,supplierWebhookService:supplierWebhook,roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
+ return {extensionDevices,supplierMedia,adminMail,supplierResearch,stripeWebhook,billing,billingHttp,adminOperations,merchant,merchantHttp,connectors,websiteResearch,nativePush,buyerAssistant,aiTelemetry,recommendations,interests,commissionRates,support,supportHttp,adminWorkspace,configuration,google,administrators,adminHttp,push,store,accounts,drafts,buyers,suppliers,credentials,registry,commerce,enquiries,quotations,mobile,accountMail,buyerAccountMail,accountDeletion,supplierHttp,workspace,supplierNotifier,handlerOptions:{recommendationService:recommendations,supplierWebhookService:supplierWebhook,roleClientAddress:request=>requestClientAddress(request,{publicOrigin}),...(adminWorkspaceEnabled?{adminAuthService:administrators}:{}),buyerService:buyers,accountService:accounts,commerceService:commerce,enquiryService:enquiries,quotationService:quotations,mobileAccessService:mobile,supplierHttpService:supplierHttp,googleService:google,sharedRuntimeBoundary:boundary,startEmailWorker:false}};
 }

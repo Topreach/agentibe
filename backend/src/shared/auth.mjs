@@ -91,7 +91,7 @@ export class SharedAuth {
     return (
       (
         await client.query(
-          `SELECT * FROM agentibe_users WHERE id=$1 AND role=$2${lock ? " FOR UPDATE" : ""}`,
+          `SELECT * FROM agentibe_users WHERE id=$1 AND role=$2 AND NOT EXISTS(SELECT 1 FROM agentibe_shared_documents d WHERE d.domain='account_lifecycle' AND d.tenant_id=agentibe_users.id AND d.data->>'status'='deleted')${lock ? " FOR UPDATE" : ""}`,
           [id, this.role],
         )
       ).rows[0] || null
@@ -102,7 +102,7 @@ export class SharedAuth {
     return (
       (
         await this.store.pool.query(
-          "SELECT u.* FROM agentibe_sessions s JOIN agentibe_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND u.role=$2 AND s.expires_at>clock_timestamp() AND NOT EXISTS(SELECT 1 FROM agentibe_shared_documents d WHERE d.domain='supplier_lifecycle' AND d.tenant_id=u.id AND d.data->>'status' IN('closed','blocked'))",
+          "SELECT u.* FROM agentibe_sessions s JOIN agentibe_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND u.role=$2 AND s.expires_at>clock_timestamp() AND NOT EXISTS(SELECT 1 FROM agentibe_shared_documents d WHERE d.tenant_id=u.id AND ((d.domain='supplier_lifecycle' AND d.data->>'status' IN('closed','blocked')) OR (d.domain='account_lifecycle' AND d.data->>'status'='deleted')))",
           [digest(token), this.role],
         )
       ).rows[0] || null
@@ -123,6 +123,7 @@ export class SharedAuth {
     try{const user=await this.user(id),value=await derive(password,user?.salt||'missing-account',64,options),stored=Buffer.from(user?.password_hash||'','hex');if(!user||stored.length!==value.length||!timingSafeEqual(value,stored))throw denied();return user;}finally{this.passwordTasks--;}
   }
   async issueLocked(user, client) {
+    if((await client.query("SELECT 1 FROM agentibe_shared_documents WHERE domain='account_lifecycle' AND tenant_id=$1 AND data->>'status'='deleted'",[user.id])).rowCount)throw denied();
     if(this.role==='supplier'&&(await client.query("SELECT 1 FROM agentibe_shared_documents WHERE domain='supplier_lifecycle' AND tenant_id=$1 AND data->>'status' IN('closed','blocked')",[user.id])).rowCount)throw denied();
     const token = randomBytes(32).toString("hex");
     await client.query(

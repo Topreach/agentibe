@@ -35,14 +35,14 @@ export class SharedSupplierLifecycle{
   if(count>=limit){const reason='Blocked after '+count+' confirmed supplier warnings (threshold '+limit+').';await this.accounts.unit(id,{writeAccount:true,client},domain=>domain.setStatus(id,'removed',reason,{id:actor.id,role:'admin'}));await this.recordBlock(client,id,reason,actor);}
   return {confirmedWarnings:count,warningLimit:limit,blocked:count>=limit};
  }
- async close(user,{password,confirm,confirmation},token){
+ async close(user,{password,confirm,confirmation},token,{emailProof=null,client:outerClient=null}={}){
   if(confirm!==true||confirmation!=='DELETE')throw fail('Type DELETE and confirm account deletion.',400);
-  const proof=await this.auth.confirmPassword(user.id,password);
-  return this.store.transaction(async client=>{
+  const proof=emailProof||await this.auth.confirmPassword(user.id,password);
+  const operation=async client=>{
    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['supplier-moderation:'+user.id]);
    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['account:'+user.id]);
    const current=await this.auth.user(user.id,{client,lock:true});
-   if(!current||current.password_hash!==proof.password_hash||!(await client.query('SELECT 1 FROM agentibe_sessions WHERE user_id=$1 AND token_hash=$2 AND expires_at>clock_timestamp()',[user.id,hash(token||'')])).rowCount)throw fail('Sign in again before deleting your account.',401);
+   if(!current||current.password_hash!==proof.password_hash||(!emailProof&&!(await client.query('SELECT 1 FROM agentibe_sessions WHERE user_id=$1 AND token_hash=$2 AND expires_at>clock_timestamp()',[user.id,hash(token||'')])).rowCount))throw fail('Sign in again before deleting your account.',401);
    if((await client.query("SELECT 1 FROM agentibe_shared_documents WHERE domain='supplier_lifecycle' AND tenant_id=$1 AND id='current'",[user.id])).rowCount)throw fail('This account already has a participation restriction.');
    const priorStatus=await this.accounts.unit(user.id,{writeAccount:true,client},async domain=>{const status=domain.account(user.id).status;await domain.setStatus(user.id,'removed','Supplier requested account deletion.',{id:user.id,role:'admin'});return status;});
    const warnings=(await client.query("SELECT 1 FROM agentibe_shared_documents WHERE domain='supplier_admin_case' AND tenant_id=$1 AND (data->>'decision'='warning' OR data->>'status' NOT IN('closed','resolved','cancelled')) LIMIT 1",[user.id])).rowCount,participationRestricted=['suspended','removed'].includes(priorStatus)||!!warnings;
@@ -59,6 +59,6 @@ export class SharedSupplierLifecycle{
    if(!outstanding&&!participationRestricted)await client.query('DELETE FROM agentibe_supplier_websites WHERE supplier_id=$1',[user.id]);
    await this.save(client,'supplier_closure_audit',user.id,'current',{at:new Date().toISOString(),actorId:user.id,financialRecordsRetained:true});
    return {closed:true,signedOut:true,financialRecordsRetained:true};
-  });
+  };return outerClient?operation(outerClient):this.store.transaction(operation);
  }
 }

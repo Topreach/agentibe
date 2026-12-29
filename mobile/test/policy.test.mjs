@@ -1,3 +1,9 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {apiTarget,publicOrigin,supplierLink,notificationPath} from '../src/policy.mjs';
 const context={role:'buyer',origin:'https://agentibe.com',localOrigin:'https://localhost'};
+test('account lifecycle bridge allows recovery and only the current role deletion endpoint',()=>{
+ for(const path of ['/api/buyer-forgot-password','/api/buyer-reset-password','/api/public/legal','/api/account-deletion?role=buyer'])assert.equal(apiTarget(path,context),'https://agentibe.com'+path);
+ assert.throws(()=>apiTarget('/api/account-deletion?role=supplier',context));
+ assert.throws(()=>apiTarget('/api/buyer-reset-password',{...context,role:'supplier'}));
+ assert.throws(()=>apiTarget('/api/account-deletion',context));
+});
 test('mobile bridge isolates roles, admin, arbitrary servers and unsafe links',()=>{assert.equal(apiTarget('/api/buyer-chat',{...context,localOrigin:'capacitor://localhost'}),'https://agentibe.com/api/buyer-chat');assert.equal(apiTarget('/api/buyer-chat',context),'https://agentibe.com/api/buyer-chat');for(const path of ['/api/admin','/api/supplier-dashboard','https://evil.test/api/buyer-chat','https://user@agentibe.com/api/buyer-chat','/api/buyer-chat#secret'])assert.throws(()=>apiTarget(path,context));assert.throws(()=>apiTarget('/api/native-push?role=supplier',context));assert.equal(apiTarget('/api/supplier-dashboard',{...context,role:'supplier'}),'https://agentibe.com/api/supplier-dashboard');for(const value of ['http://agentibe.com','https://agentibe.com/path','https://user:password@agentibe.com'])assert.throws(()=>publicOrigin(value));assert.throws(()=>supplierLink('javascript:alert(1)'));assert.equal(supplierLink('https://supplier.test/product?agentibe_ref=abc'),'https://supplier.test/product?agentibe_ref=abc');assert.equal(notificationPath('supplier'),'/supplier/mobile?tab=notifications');});
