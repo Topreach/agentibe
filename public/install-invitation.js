@@ -36,8 +36,12 @@
  if(homepage)window.addEventListener('scroll',()=>{
   if(window.scrollY<Math.max(240,window.innerHeight/2))return;
   const hero=document.querySelector('.hero');if(hero&&hero.getBoundingClientRect().bottom>0)return;
+  const overview=document.querySelector('#agentibe-overview'),video=document.querySelector('#overview-video');
+  if(video&&!video.paused)return;
+  if(overview){const bounds=overview.getBoundingClientRect();if(bounds.top<window.innerHeight&&bounds.bottom>0)return;}
   show();
  },{passive:true});
+ document.addEventListener('play',event=>{if(event.target?.id==='overview-video')remove();},true);
  if(buyerPage)document.addEventListener('pointerup',event=>{
   if(event.target.closest('input,textarea,select,[contenteditable],dialog,.agentibe-install-invitation'))return;
   show();

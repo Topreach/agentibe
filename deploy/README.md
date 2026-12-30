@@ -1,5 +1,7 @@
 # Agentibe deployment references
 
+`update-from-github.sh` updates the existing PostgreSQL web/worker installation when explicitly run as root with a full commit ID. It checks that the commit belongs to GitHub main, builds a separate release, snapshots the previous release overrides, restarts both units and checks readiness and video byte-range delivery. Failed activation checks restore the previous overrides. It preserves the protected environment and key ring and does not run schema migrations. Its snapshot contains service configuration, not a database backup. Keep using the shared backup operations guide for PostgreSQL protection. Bash syntax is checked locally; systemd and readiness checks execute on the Ubuntu host.
+
 These files are reviewed templates, not automatically installed server settings. Preserve existing Nginx sites, private databases, encryption keys and the production environment file.
 
 For the active PostgreSQL web/worker deployment, use the [shared backup operations guide](../docs/shared-backup-operations.md) and `agentibe-shared-backup.service` / `.timer`. The legacy backup templates below do not back up PostgreSQL. New templates must be installed and verified on Ubuntu before they take effect.

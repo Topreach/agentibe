@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
 const axe=await readFile(new URL('../node_modules/axe-core/axe.min.js',import.meta.url),'utf8');
 
 test.beforeEach(async({page,baseURL})=>{
@@ -11,10 +12,13 @@ async function accessible(page){
   const issues=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,detail:n.failureSummary}))}));});
   expect(issues).toEqual([]);
 }
-test('restored homepage keeps its original hero, connected diagram and keyboard role controls',async({page})=>{
+test('homepage places a visitor-controlled overview after the original hero and preserves role controls',async({page})=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));await page.goto('/');
  await expect(page.locator('h1')).toContainText('market hub');
- await expect(page.locator('.commerce-diagram')).toBeVisible();
+ await expect(page.locator('.hero + #agentibe-overview')).toBeVisible();
+ await expect(page.locator('#overview-video')).toHaveAttribute('preload','none');
+ await expect(page.locator('#overview-video')).not.toHaveAttribute('autoplay',/.*/);
+ await expect(page.locator('.commerce-diagram, .flow-demo, #try-brief')).toHaveCount(0);
  await expect(page.locator('.buyer-product-preview')).toHaveCount(0);
  await page.locator('.process-role-details>summary').click();
  const buyers=page.getByRole('tab',{name:'For buyers',exact:true});await buyers.focus();await page.keyboard.press('ArrowRight');
@@ -24,19 +28,30 @@ test('restored homepage keeps its original hero, connected diagram and keyboard 
  expect(errors).toEqual([]);
 });
 
-test('restored sample passes an editable brief to Buyer Bot without sending requests',async({page})=>{
- const submitted=[];page.on('request',r=>{if(['/api/search','/api/buyer-chat'].includes(new URL(r.url()).pathname))submitted.push(r.url());});
- await page.goto('/');await page.locator('.process-role-details>summary').click();
- await page.locator('#try-request').fill('Find 12 office chairs with adjustable backs');
- await page.locator('#try-update').click();await page.locator('[data-demo-continue]').click();
- await expect(page).toHaveURL(/\/buy$/);
- await expect(page.getByLabel('Message Agentibe',{exact:true})).toHaveValue(/Find 12 office chairs with adjustable backs/);
- expect(submitted).toEqual([]);
+test('overview loads on request, plays, seeks and exposes captions and real destinations',async({page},testInfo)=>{
+ const submitted=[],media=[];page.on('request',r=>{const path=new URL(r.url()).pathname;if(['/api/search','/api/buyer-chat'].includes(path))submitted.push(path);if(path.endsWith('.mp4'))media.push(path);});
+ await page.goto('/');await expect(page.locator('[data-play-overview]')).toBeVisible();expect(media).toEqual([]);
+ const section=page.locator('#agentibe-overview');await section.scrollIntoViewIfNeeded();await expect(page.getByRole('complementary',{name:'Install Agentibe'})).toHaveCount(0);
+ await page.getByRole('button',{name:/Watch how Agentibe works/}).click();await expect.poll(()=>page.locator('#overview-video').evaluate(v=>!v.paused&&v.readyState>=2)).toBe(true);
+ await expect(page.locator('[data-play-overview]')).toBeHidden();
+ const info=await page.locator('#overview-video').evaluate(async v=>{v.pause();v.currentTime=55;await new Promise(r=>v.addEventListener('seeked',r,{once:true}));return {duration:v.duration,width:v.videoWidth,tracks:v.textTracks.length};});
+ expect(info.duration).toBeGreaterThan(74);expect(info.duration).toBeLessThan(76);expect(info.width).toBeGreaterThan(1000);expect(info.tracks).toBe(1);
+ await expect(section.getByRole('link',{name:'Start a Buying Request'})).toHaveAttribute('href','/buy');await expect(section.getByRole('link',{name:'Connect Your Business'})).toHaveAttribute('href','/supply');await expect(section.getByRole('link',{name:'Supplier setup guides'})).toHaveAttribute('href','/supplier/api-guide');
+ await section.locator('summary').click();await expect(section.getByRole('heading',{name:'For suppliers',exact:true})).toBeVisible();
+ await accessible(page);await section.screenshot({path:fileURLToPath(new URL('../../work/homepage-video-'+testInfo.project.name+'.png',import.meta.url))});expect(submitted).toEqual([]);
+});
+
+test('an unavailable overview leaves the transcript and buyer/supplier links usable',async({page})=>{
+ await page.route('**/media/agentibe-overview-v2.mp4',route=>route.fulfill({status:503,body:'Unavailable'}));
+ await page.goto('/');await page.getByRole('button',{name:/Watch how Agentibe works/}).click();
+ await expect(page.locator('[data-overview-status]')).toBeVisible();
+ await page.locator('.overview-transcript>summary').click();await expect(page.locator('.overview-transcript')).toContainText('verify your email');
+ await expect(page.locator('.overview-actions a[href="/buy"]')).toBeVisible();await expect(page.locator('.overview-actions a[href="/supply"]')).toBeVisible();
 });
 
 test('install invitation respects engagement and dismissal, with a permanent manual entry',async({page})=>{
   await page.goto('/');await expect(page.locator('.agentibe-install-invitation')).toHaveCount(0);
-  await page.evaluate(()=>scrollTo(0,document.querySelector('.hero').offsetTop+document.querySelector('.hero').offsetHeight+100));
+  await page.evaluate(()=>scrollTo(0,document.querySelector('#confidence').offsetTop));
   const card=page.getByRole('complementary',{name:'Install Agentibe'});await expect(card).toBeVisible();
   await accessible(page);await card.getByRole('button',{name:'Not now',exact:true}).click();await expect(card).toHaveCount(0);
   const until=await page.evaluate(()=>Number(localStorage.getItem('agentibe.install-invitation.dismissed-until')));expect(until).toBeGreaterThan(Date.now()+6*86400000);
