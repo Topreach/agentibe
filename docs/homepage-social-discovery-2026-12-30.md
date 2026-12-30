@@ -1,0 +1,11 @@
+# Public social profile discovery
+
+The homepage now includes a Follow Agentibe section at the bottom, immediately before the footer, and a Follow us navigation link. All eight supported platforms are visible: Facebook, Instagram, LinkedIn, YouTube, X, TikTok, Threads and WhatsApp. A platform without a saved URL displays Coming soon and is not clickable. Once its profile URL is saved in Admin, the icon opens that URL. Configured profiles also remain available in the compact footer, Buyer Bot and Supplier Dashboard.
+
+Profile destinations come exclusively from the public projection of saved Admin social settings. No guessed profile handles or platform-homepage substitutes are supplied. Empty settings provide Coming soon icons and a contact fallback; temporary endpoint failures use Link unavailable and provide a retry while preserving any previously loaded links. Loading does not contact social networks or embed their tracking widgets. External links open with noopener and noreferrer, and both server and client enforce the matching official HTTPS hosts.
+
+The Admin social form now shows the number of saved profile links and provides a direct link to the public Follow section. Its existing save action continues to persist through the Admin configuration service. No private credentials, account permissions or automatic social posting are involved.
+
+The live public endpoint returned HTTP 200 with an empty links list, consistent with the supplied Admin screenshot showing blank profile fields. Profile URLs will be added as the accounts are created. Coming soon icons are therefore the expected initial display; saving a valid URL activates its corresponding link. No production settings were edited.
+
+Verification: nine Admin configuration checks passed, including persistence and publication of all eight platforms. Six browser checks passed across desktop, phone and small-phone layouts, covering all eight cards and footer links, focus refresh after configuration changes, empty/error/retry states, unsafe URLs and duplicate filtering, accessibility, layout overflow and absence of third-party network requests. These browser checks use synthetic profile URLs; they do not assert that the user's live accounts have been configured.
