@@ -1,3 +1,4 @@
+import {requestLanguage} from '../account-language.mjs';
 import {createHash} from 'node:crypto';
 import {SharedAdmission} from './admission.mjs';
 import {cookieValue,buyerContext} from '../role-access.mjs';
@@ -36,7 +37,7 @@ export class SharedBuyerAssistant {
    if(!sourcing&&(typeof input.question!=='string'||!input.question.trim()||input.question.length>1000))throw fail('Ask a question of 1–1,000 characters.');
    phase='runtime';const address=requestClientAddress(request,{publicOrigin:this.publicOrigin}),actor=access.user?.id||owner||('guest-address:'+address);await this.limit(actor,address);
    lease=await this.admission.acquire('buyer-ai',this.policy.concurrency,{leaseMs:60000});if(!lease)throw fail('Buyer AI is busy. Please retry shortly.',429);
-   const timeout=AbortSignal.timeout(55000),options={keyProvider:this.keyProvider,fetchImpl:(url,init)=>this.fetchImpl(url,{...init,signal:AbortSignal.any([init?.signal||timeout,timeout])})};let result;
+   const timeout=AbortSignal.timeout(55000),options={responseLanguage:requestLanguage(request),keyProvider:this.keyProvider,fetchImpl:(url,init)=>this.fetchImpl(url,{...init,signal:AbortSignal.any([init?.signal||timeout,timeout])})};let result;
    if(path==='/api/buyer-chat')result=await this.converse(input,options);
    else if(path==='/api/buyer-brief')result={brief:await this.extract(input.text,options)};
    else if(path==='/api/offer-answer'){const saved=await this.commerce.offer(input.offerToken,owner);result=await this.answer(await this.commerce.questionContext(saved,{owner}),input.question,options);}

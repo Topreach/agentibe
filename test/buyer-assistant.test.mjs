@@ -1,3 +1,4 @@
+import {englishUi} from './helpers/english-ui.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -8,7 +9,7 @@ function fixture({role='buyer',path='/buy',stored={},hour=9}={}){
  const node=()=>({children:[],append(...items){this.children.push(...items);},prepend(item){this.children.unshift(item);},setAttribute(){},replaceChildren(){this.children=[];},showModal(){this.open=true;},close(){this.open=false;},remove(){this.removed=true;},contains(){return false;}});
  const body=node();body.dataset={role};body.append=(item)=>nodes.push(item);
  class Clock extends Date{constructor(){super(2026,11,3,hour,0);}}
- const context={document:{body,hidden:false,createElement:node,addEventListener:(event,fn)=>handlers[event]=fn,querySelector:()=>null,getElementById:()=>null},location:{pathname:path},localStorage:{getItem:()=>JSON.stringify(saved),setItem:(_,value)=>{saved=JSON.parse(value);}},window:{addEventListener:(event,fn)=>handlers[event]=fn},navigator:{userAgent:'test'},matchMedia:()=>({matches:false}),setInterval:fn=>timers.push(fn),setTimeout:()=>1,clearTimeout(){},Date:Clock};
+ const context={AgentibeLocale:englishUi,document:{body,hidden:false,createElement:node,addEventListener:(event,fn)=>handlers[event]=fn,querySelector:()=>null,getElementById:()=>null},location:{pathname:path},localStorage:{getItem:()=>JSON.stringify(saved),setItem:(_,value)=>{saved=JSON.parse(value);}},window:{addEventListener:(event,fn)=>handlers[event]=fn},navigator:{userAgent:'test'},matchMedia:()=>({matches:false}),setInterval:fn=>timers.push(fn),setTimeout:()=>1,clearTimeout(){},Date:Clock};
  vm.runInNewContext(source,context);return {nodes,handlers,timers,state:()=>saved};
 }
 test('assistant is buyer-only and excluded from admin, auth and supplier surfaces',()=>{for(const options of [{role:'supplier'},{path:'/admin'},{path:'/buyer/login'}])assert.equal(fixture(options).nodes.length,0);});

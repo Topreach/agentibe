@@ -24,7 +24,7 @@ export function createSharedSmtpSender({env=process.env,transportFactory=nodemai
    if(signal?.aborted)throw Error('mail_cancelled');
    if(!/^[-a-f0-9]{36}$/.test(idempotencyKey||'')||typeof message.to!=='string'||message.to.length>254||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(message.to)||typeof message.subject!=='string'||!message.subject||message.subject.length>160||/[\r\n]/.test(message.subject)||typeof message.text!=='string'||Buffer.byteLength(message.text)>16384)throw Error('Invalid account email envelope.');
    // SMTP Message-ID is deterministic but is not a provider deduplication promise.
-   await transport.sendMail({from,to:message.to,subject:message.subject,text:message.text,...await brandedEmail({subject:message.subject,text:message.text,origin:origin.origin}),messageId:'<'+idempotencyKey+'@'+origin.hostname+'>',disableFileAccess:true,disableUrlAccess:true});
+   await transport.sendMail({from,to:message.to,subject:message.subject,text:message.text,...await brandedEmail({subject:message.subject,text:message.text,language:message.language,origin:origin.origin}),messageId:'<'+idempotencyKey+'@'+origin.hostname+'>',disableFileAccess:true,disableUrlAccess:true});
    if(signal?.aborted)throw Error('mail_cancelled');return {submitted:true};
   },
   close(){transport.close();},

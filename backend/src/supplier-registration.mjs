@@ -10,6 +10,18 @@ export const registrationTerms={version:'2026-11-15',title:'Supplier registratio
  'Agentibe may restrict or suspend accounts for misuse, inaccurate information or failure to meet agreed obligations. Contact support for account or registration problems.'
 ]};
 export const termsDigest=createHash('sha256').update(JSON.stringify(registrationTerms)).digest('hex');
+/** A convenience translation of the same accepted version; canonical text and digest stay unchanged. */
+export function localizedRegistrationTerms(language){
+ if(language!=='ar')return registrationTerms;
+ return {version:registrationTerms.version,language:'ar',title:'شروط تسجيل المورد',translationNotice:'ترجمة عربية للشروط المسجلة بالإصدار نفسه. يتوفر النص الإنجليزي الأصلي للمراجعة.',original:registrationTerms,sections:[
+  'قدم معلومات دقيقة عن الشركة، وسجّل فقط إذا كنت مخولًا بتمثيلها وربط مواقعها.',
+  'استخدم بريد شركتك واحمِ كلمة المرور وبيانات اعتماد API. لا يثبت التسجيل ملكية الشركة ولا يفعّل اتصالًا مباشرًا.',
+  'صرّح فقط بالمعلومات التي يحق لك مشاركتها. الوصول إلى الكتالوج واختبار الاتصال واعتماده خطوات منفصلة.',
+  'تظل مسؤولًا عن عروضك وأسعارك وتوفرها وشروط البيع ومدفوعات المشترين في موقعك وتنفيذ الطلبات.',
+  'يجب عرض نسب العمولة التي يدفعها المورد وشروط الفوترة وقبولها بصورة منفصلة قبل تفعيل الاتصال. لا تحدد شروط التسجيل هذه نسبة عمولة.',
+  'قد يقيد Agentibe الحسابات أو يوقفها بسبب سوء الاستخدام أو المعلومات غير الدقيقة أو عدم الوفاء بالالتزامات المتفق عليها. تواصل مع الدعم بخصوص مشكلات الحساب أو التسجيل.'
+ ]};
+}
 export function validateSupplierRegistration(input){
  const allowed=['email','password','confirmPassword','companyName','companyWebsite','representativeName','position','businessType','offerings','country','termsAccepted','termsVersion'];
  if(!input||Array.isArray(input)||Object.keys(input).some(k=>!allowed.includes(k)))throw Error('Invalid supplier registration fields.');

@@ -1,5 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {apiTarget,publicOrigin,supplierLink,notificationPath} from '../src/policy.mjs';
 const context={role:'buyer',origin:'https://agentibe.com',localOrigin:'https://localhost'};
+test('language preferences stay within the native account role',()=>{assert.equal(apiTarget('/api/account-language?role=buyer',context),'https://agentibe.com/api/account-language?role=buyer');assert.throws(()=>apiTarget('/api/account-language?role=supplier',context));assert.throws(()=>apiTarget('/api/account-language',context));assert.equal(apiTarget('/api/account-language?role=supplier',{...context,role:'supplier'}),'https://agentibe.com/api/account-language?role=supplier');});
 test('account lifecycle bridge allows recovery and only the current role deletion endpoint',()=>{
  for(const path of ['/api/buyer-forgot-password','/api/buyer-reset-password','/api/public/legal','/api/account-deletion?role=buyer'])assert.equal(apiTarget(path,context),'https://agentibe.com'+path);
  assert.throws(()=>apiTarget('/api/account-deletion?role=supplier',context));

@@ -1,3 +1,4 @@
+import {accountLanguage,arabicAccountTemplates,securityCodeMail} from '../account-language.mjs';
 import {emailTemplateDefaults} from '../admin-configuration.mjs';
 import {createHash,randomBytes,randomUUID,createCipheriv,createDecipheriv} from 'node:crypto';
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -29,18 +30,20 @@ export class SharedAccountMail {
   }catch{throw Object.assign(fail('Encrypted account email is unavailable.',503),{code:'mail_key_unavailable'});}
  }
  async schedule(client,user,kind,token,extra={}){
-  const requestId=randomUUID(),envelope=this.seal(user.id,requestId,{kind,email:user.email,token,...(kind==='supplier_mfa_code'?{code:extra.code}:{})});
+  const savedLanguage=extra.language?null:(await client.query("SELECT data FROM agentibe_shared_documents WHERE domain='account_language' AND tenant_id=$1 AND id='preference'",[user.id]))?.rows?.[0]?.data?.language;
+  const language=accountLanguage(extra.language||savedLanguage);
+  const requestId=randomUUID(),envelope=this.seal(user.id,requestId,{kind,email:user.email,token,language,...(kind==='supplier_mfa_code'?{code:extra.code}:{})});
   return this.store.enqueue(user.id,this.auth.role+'_account_mail',requestId,{envelope},{client});
  }
- async requestReset(input,address='local'){
+ async requestReset(input,address='local',language='en'){
   await this.configured();const email=typeof input?.email==='string'?input.email.trim().toLowerCase():'';
   if(email.length>254||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw fail('Enter your registered email.');
   await this.auth.limit('recovery:'+address,'recovery:'+email);
   const user=(await this.store.pool.query("SELECT * FROM agentibe_users WHERE role=$2 AND email=$1 AND (role<>'buyer' OR google_sub IS NULL)",[email,this.auth.role])).rows[0];if(!user)return {message:this.auth.role==='buyer'?'If this email has an account, a password reset link will be sent. Check your inbox.':generic.message};
-  await this.store.transaction(async client=>{const reset=await this.auth.createPasswordReset(user.id,{client});await this.schedule(client,{id:user.id,email:reset.email},'password_reset',reset.token);});
+  await this.store.transaction(async client=>{const reset=await this.auth.createPasswordReset(user.id,{client});await this.schedule(client,{id:user.id,email:reset.email},'password_reset',reset.token,{language});});
   return {message:this.auth.role==='buyer'?'If this email has an account, a password reset link will be sent. Check your inbox.':generic.message};
  }
- async requestVerification(userId,address='local'){
+ async requestVerification(userId,address='local',language='en'){
   if(this.auth.role!=='supplier')throw fail('Company verification is for suppliers.',403);
   await this.configured();const initial=await this.auth.user(userId);if(!initial)throw fail('Supplier account not found.',404);
   await this.auth.limit('verify-email:'+address,'verify-email:'+initial.email);
@@ -48,7 +51,7 @@ export class SharedAccountMail {
    const user=await this.auth.user(userId,{client,lock:true});if(user.email_verified)return {verified:true,message:'Your company inbox is already verified.'};
    await client.query('UPDATE agentibe_supplier_email_tokens SET used_at=clock_timestamp() WHERE user_id=$1 AND used_at IS NULL',[user.id]);
    const token=randomBytes(32).toString('hex');await client.query("INSERT INTO agentibe_supplier_email_tokens(token_hash,user_id,email,expires_at) VALUES($1,$2,$3,clock_timestamp()+interval '30 minutes')",[hash(token),user.id,user.email]);
-   await this.schedule(client,user,'verify_email',token);return {verified:false,queued:true,message:'A verification link has been queued for your company inbox.'};
+   await this.schedule(client,user,'verify_email',token,{language});return {verified:false,queued:true,message:'A verification link has been queued for your company inbox.'};
   });
  }
  async verificationStatus(userId){const user=await this.auth.user(userId);if(!user)throw fail('Supplier account not found.',404);return {email:user.email,verified:user.email_verified===true};}
@@ -78,11 +81,11 @@ export class SharedAccountMail {
   await this.configured();const input=this.open(context.tenantId,context.requestId,payload.envelope);let status='suppressed';
   if(await this.validMail(context.tenantId,input)){
    if(context.signal.aborted)throw Error('mail_cancelled');
-   if(input.kind==='supplier_mfa_code'){await this.sender.send({to:input.email,subject:'Your Agentibe security code',text:'Your Agentibe supplier security code is: '+input.code+'\n\nUse this code to finish the sign-in or email-security setup you requested. It expires 5 minutes after the request. Never share it with anyone, including support. If you did not request this code, do not use it.'},{idempotencyKey:context.id,signal:context.signal});return context.commit(async(client,job)=>{await this.store.put('account_mail_delivery',context.tenantId,job.id,{status:'sent',kind:input.kind,at:new Date().toISOString()},{client});return {status:'sent'};});}
-   const path=input.kind==='account_deletion'?'/'+this.auth.role+'/delete-account':input.kind==='password_reset'?'/'+this.auth.role+'/reset-password':'/supplier/verify-email',url=this.origin+path+'#token='+input.token;
-   const id=input.kind==='account_deletion'?'account_deletion':input.kind==='password_reset'?'password_reset':'email_verification',saved=this.configuration?await this.configuration.read('template:'+id):null,general=this.configuration?(await this.configuration.read('general')).data:null,template=saved?.data||emailTemplateDefaults[id]||{subject:'Confirm deletion of your Agentibe account',body:'You requested account deletion. Open {{action_url}} and type DELETE to confirm. This link expires in {{expires_minutes}} minutes. Your account remains active unless you confirm. Necessary transaction and audit records are retained under the published policy. If you did not request this, do not open the link.'},values={brand_name:general?.brandName||'Agentibe',action_url:url,expires_minutes:'30',support_email:general?.supportEmail||'support@agentibe.com'},render=value=>value.replace(/{{\s*([a-z_]+)\s*}}/g,(_,key)=>values[key]||'');
+   if(input.kind==='supplier_mfa_code'){await this.sender.send({to:input.email,language:accountLanguage(input.language),...securityCodeMail(input.code,input.language)},{idempotencyKey:context.id,signal:context.signal});return context.commit(async(client,job)=>{await this.store.put('account_mail_delivery',context.tenantId,job.id,{status:'sent',kind:input.kind,at:new Date().toISOString()},{client});return {status:'sent'};});}
+   const path=input.kind==='account_deletion'?'/'+this.auth.role+'/delete-account':input.kind==='password_reset'?'/'+this.auth.role+'/reset-password':'/supplier/verify-email',url=this.origin+path+(accountLanguage(input.language)==='ar'?'?lang=ar':'')+'#token='+input.token;
+   const id=input.kind==='account_deletion'?'account_deletion':input.kind==='password_reset'?'password_reset':'email_verification',saved=this.configuration?await this.configuration.read('template:'+id):null,general=this.configuration?(await this.configuration.read('general')).data:null,template=(accountLanguage(input.language)==='ar'?arabicAccountTemplates[id]:saved?.data)||emailTemplateDefaults[id]||{subject:'Confirm deletion of your Agentibe account',body:'You requested account deletion. Open {{action_url}} and type DELETE to confirm. This link expires in {{expires_minutes}} minutes. Your account remains active unless you confirm. Necessary transaction and audit records are retained under the published policy. If you did not request this, do not open the link.'},values={brand_name:general?.brandName||'Agentibe',action_url:url,expires_minutes:'30',support_email:general?.supportEmail||'support@agentibe.com'},render=value=>value.replace(/{{\s*([a-z_]+)\s*}}/g,(_,key)=>values[key]||'');
    let body=render(template.body);if(!body.includes(url))body+='\n\nSecure link (expires in 30 minutes): '+url;
-   await this.sender.send({to:input.email,subject:render(template.subject).replace(/[\r\n]/g,' ').slice(0,200),text:body},{idempotencyKey:context.id,signal:context.signal});status='sent';
+   await this.sender.send({to:input.email,language:accountLanguage(input.language),subject:render(template.subject).replace(/[\r\n]/g,' ').slice(0,200),text:body},{idempotencyKey:context.id,signal:context.signal});status='sent';
   }
   return context.commit(async(client,job)=>{await this.store.put('account_mail_delivery',context.tenantId,job.id,{status,kind:input.kind,at:new Date().toISOString()},{client});return {status};});
  };}

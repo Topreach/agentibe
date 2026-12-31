@@ -36,14 +36,14 @@
   dialog.className = 'agc-dialog'; dialog.hidden = true; dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-label', 'Website assistant');
   const head = document.createElement('div'); head.className = 'agc-head';
   const title = document.createElement('strong'); title.textContent = 'Ask about us';
-  const close = document.createElement('button'); close.type = 'button'; close.textContent = '×'; close.setAttribute('aria-label', 'Close');
+  const close = document.createElement('button'); close.type = 'button'; close.textContent = '×'; AgentibeLocale.setAttribute(close,"aria-label",'Close');
   head.append(title, close);
   const log = document.createElement('div'); log.className = 'agc-log'; log.setAttribute('aria-live', 'polite');
   const note = document.createElement('p'); note.className = 'agc-note';
   note.textContent = 'Answers come from this business’s published catalog and information — marked supplier-provided. Confirm price and availability before purchase.';
   const form = document.createElement('form'); form.className = 'agc-form';
   const input = document.createElement('input'); input.maxLength = 500; input.required = true; input.placeholder = 'Ask a question…'; input.setAttribute('aria-label', 'Your question');
-  const send = document.createElement('button'); send.type = 'submit'; send.textContent = 'Send';
+  const send = document.createElement('button'); send.type = 'submit'; AgentibeLocale.setText(send,'Send');
   form.append(input, send);
   dialog.append(head, log, note, form);
   document.body.append(launch, dialog);

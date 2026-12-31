@@ -6,7 +6,7 @@
  const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  const key='agentibe.install-invitation.dismissed-until';
  let deferred=null,card=null,dismissedForPage=false,installed=standalone();
- const markInstalled=()=>{for(const button of document.querySelectorAll('[data-install-agentibe]')){button.disabled=true;button.textContent='Already installed';}};
+ const markInstalled=()=>{for(const button of document.querySelectorAll('[data-install-agentibe]')){button.disabled=true;AgentibeLocale.setText(button,'Already installed');}};
  if(installed)markInstalled();
  const remove=()=>{card?.remove();card=null;};
  const dismissed=()=>{try{return Number(localStorage.getItem(key))>Date.now();}catch{return false;}};
@@ -15,20 +15,20 @@
  window.addEventListener('appinstalled',()=>{installed=true;deferred=null;remove();markInstalled();});
  function show(manual=false){
   if(card||installed||standalone()||document.visibilityState==='hidden'||!manual&&(dismissedForPage||dismissed()))return;
-  card=document.createElement('aside');card.className='agentibe-install-invitation';card.setAttribute('aria-label','Install Agentibe');
+  card=document.createElement('aside');card.className='agentibe-install-invitation';AgentibeLocale.setAttribute(card,"aria-label",'Install Agentibe');
   const title=document.createElement('strong'),text=document.createElement('p'),actions=document.createElement('div'),add=document.createElement('button'),later=document.createElement('button');
-  title.textContent='Keep Agentibe within reach';
-  text.textContent='Add Buyer Bot to your home screen for quick access. You can keep using the website without installing.';
-  actions.className='install-invitation-actions';add.type=later.type='button';add.textContent='Add to your device';later.textContent='Not now';later.onclick=dismiss;
+  AgentibeLocale.setText(title,'Keep Agentibe within reach');
+  AgentibeLocale.setText(text,'Add Buyer Bot to your home screen for quick access. You can keep using the website without installing.');
+  actions.className='install-invitation-actions';add.type=later.type='button';AgentibeLocale.setText(add,'Add to your device');AgentibeLocale.setText(later,'Not now');later.onclick=dismiss;
   add.onclick=async()=>{
    if(deferred){
     const pending=deferred;deferred=null;add.disabled=true;
     try{await pending.prompt();const result=await pending.userChoice;if(result.outcome==='accepted')remove();else dismiss();}
-    catch{add.disabled=false;text.textContent='Installation could not open. You can try again from Apps & extensions.';}
+    catch{add.disabled=false;AgentibeLocale.setText(text,'Installation could not open. You can try again from Apps & extensions.');}
     return;
    }
-   text.textContent=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'In Safari, tap Share, then Add to Home Screen. Choose Open as Web App if offered.':'Use your browser menu to choose Install Agentibe or Add to Home screen, when available.';
-   add.textContent='Open Buyer Bot';add.onclick=()=>{location.href='/buyer/mobile';};
+   AgentibeLocale.setText(text,/iPhone|iPad|iPod/i.test(navigator.userAgent)?'In Safari, tap Share, then Add to Home Screen. Choose Open as Web App if offered.':'Use your browser menu to choose Install Agentibe or Add to Home screen, when available.');
+   AgentibeLocale.setText(add,'Open Buyer Bot');add.onclick=()=>{location.href='/buyer/mobile';};
   };
   actions.append(add,later);card.append(title,text,actions);document.body.append(card);
  }

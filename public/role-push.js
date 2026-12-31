@@ -22,11 +22,10 @@
       copy = document.createElement("p"),
       button = document.createElement("button"),
       status = document.createElement("p");
-    title.textContent = "Device notifications";
-    copy.textContent =
-      "Receive a private activity alert on this device. Notifications contain no buyer messages or order details. Sign in again after your session expires to resume alerts. On iPhone, add Agentibe to your Home Screen first.";
+    AgentibeLocale.setText(title,"Device notifications");
+    AgentibeLocale.setText(copy,"Receive a private activity alert on this device. Notifications contain no buyer messages or order details. Sign in again after your session expires to resume alerts. On iPhone, add Agentibe to your Home Screen first.");
     button.type = "button";
-    button.textContent = "Enable notifications";
+    AgentibeLocale.setText(button,"Enable notifications");
     status.setAttribute("role", "status");
     section.append(title, copy, button, status);
     target.append(section);
@@ -36,8 +35,7 @@
       if (!section.isConnected) return;
       if (!config.enabled) {
         button.disabled = true;
-        status.textContent =
-          "Device notifications are awaiting administrator configuration.";
+        AgentibeLocale.setText(status,"Device notifications are awaiting administrator configuration.");
         return;
       }
       if (
@@ -74,7 +72,7 @@
             });
             await subscription.unsubscribe();
             linked = false;
-            button.textContent = "Enable notifications";
+            AgentibeLocale.setText(button,"Enable notifications");
             status.textContent = "Notifications disabled on this device.";
           } else {
             const permission = await Notification.requestPermission();
@@ -125,7 +123,7 @@
     const details = document.createElement("details");
     details.dataset.pushOptions = "true";
     const summary = document.createElement("summary");
-    summary.textContent = "Device notifications";
+    AgentibeLocale.setText(summary,"Device notifications");
     details.append(summary);
     details.addEventListener("toggle", () => {
       if (details.open) mountRolePushControls(details);

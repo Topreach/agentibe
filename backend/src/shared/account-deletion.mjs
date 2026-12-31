@@ -1,3 +1,4 @@
+import {requestLanguage} from '../account-language.mjs';
 import {publicPrivacy} from '../privacy-policy.mjs';
 import {createHash,randomBytes} from 'node:crypto';
 import {cookieValue} from '../role-access.mjs';
@@ -17,7 +18,7 @@ export class SharedAccountDeletion{
  constructor({store,buyers,suppliers,buyerMail,supplierMail,lifecycle,publicOrigin}){Object.assign(this,{store,buyers,suppliers,buyerMail,supplierMail,lifecycle,publicOrigin});}
  auth(role){if(!roles.has(role))throw fail('Choose Buyer or Supplier.');return role==='buyer'?this.buyers:this.suppliers;}
  async policy(client=this.store.pool){const row=(await client.query("SELECT revision,data FROM agentibe_shared_documents WHERE domain='admin_config' AND tenant_id='platform' AND id='privacy'")).rows[0];return deletionPolicy(row);}
- async request(role,user,address){
+ async request(role,user,address,language){
   const auth=this.auth(role),mail=role==='buyer'?this.buyerMail:this.supplierMail;await mail.configured();
   await auth.limit('deletion:'+address,'deletion:'+user.email);
   return this.store.transaction(async client=>{
@@ -26,7 +27,7 @@ export class SharedAccountDeletion{
    await client.query("DELETE FROM agentibe_shared_documents WHERE domain='account_deletion_token' AND tenant_id=$1",[user.id]);
    const token=randomBytes(32).toString('hex'),expiresAt=(await client.query("SELECT clock_timestamp()+interval '30 minutes' AS at")).rows[0].at.toISOString();
    await this.store.put('account_deletion_token',user.id,hash(token),{role,emailHash:hash(current.email),saltHash:hash(current.salt),policyRevision:policy.revision,expiresAt},{client});
-   await mail.schedule(client,current,'account_deletion',token);
+   await mail.schedule(client,current,'account_deletion',token,language?{language}:{});
    return {queued:true,message:'A one-time deletion confirmation link has been emailed. Your account remains active until you open it and confirm deletion.',policy};
   });
  }
@@ -50,7 +51,7 @@ export class SharedAccountDeletion{
    await client.query('DELETE FROM agentibe_buyer_history WHERE user_id=$1',[id]);
    for(const table of ['buyer_favourites','buyer_recommendation_preferences','buyer_recommendation_digests','buyer_recommendation_seen','buyer_recommendation_security'])await client.query('DELETE FROM '+table+' WHERE buyer_id=$1',[id]);
    if(sessionHashes.length){await client.query('DELETE FROM agentibe_buyer_focus WHERE owner=ANY($1::text[])',[sessionHashes]);await client.query('DELETE FROM agentibe_search_offers WHERE owner=ANY($1::text[])',[sessionHashes]);}
-   const ephemeral=['push_buyer','push_supplier','native_push_buyer','native_push_supplier','supplier_growth_preferences','supplier_growth_report','supplier_competition_report','supplier_competition_job','extension_pair','extension_pair_current','extension_device','account_deletion_token'];
+   const ephemeral=['account_language','push_buyer','push_supplier','native_push_buyer','native_push_supplier','supplier_growth_preferences','supplier_growth_report','supplier_competition_report','supplier_competition_job','extension_pair','extension_pair_current','extension_device','account_deletion_token'];
    await client.query('DELETE FROM agentibe_shared_documents WHERE tenant_id=$1 AND domain=ANY($2::text[])',[id,ephemeral]);
    await client.query("DELETE FROM agentibe_shared_documents WHERE domain IN('push_claim','native_claim','extension_device_lookup') AND (data->>'userId'=$1 OR data->>'user'=$1 OR data->>'supplierId'=$1)",[id]);
    await client.query("DELETE FROM agentibe_shared_jobs WHERE tenant_id=$1 AND queue IN('supplier_account_mail','buyer_account_mail','supplier_research','supplier_notification','buyer_notification','native_push_delivery','web_push_delivery')",[id]);
@@ -77,7 +78,7 @@ export class SharedAccountDeletion{
    if(request.method!=='POST'||!request.headers['content-type']?.startsWith('application/json'))throw fail('Use a JSON POST.',405);
    const input=await body(request,4096);let result;
    if(input.action==='confirm')result=await this.confirm(role,input);
-   else if(input.action==='request'){const user=await auth.session(cookieValue(request,'agentibe_'+role+'_session'));if(!user)throw fail('Sign in before requesting deletion.',401);if(input.confirm!==true)throw fail('Confirm your deletion request.');result=await this.request(role,user,request.socket?.remoteAddress||'local');}
+   else if(input.action==='request'){const user=await auth.session(cookieValue(request,'agentibe_'+role+'_session'));if(!user)throw fail('Sign in before requesting deletion.',401);if(input.confirm!==true)throw fail('Confirm your deletion request.');result=await this.request(role,user,request.socket?.remoteAddress||'local',requestLanguage(request));}
    else throw fail('Choose a deletion action.');if(result.deleted)response.setHeader('Set-Cookie','agentibe_'+role+'_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');json(response,200,result);
   }catch(error){json(response,error.status||503,{error:error.status?error.message:'Account deletion is temporarily unavailable.'});}return true;
  }

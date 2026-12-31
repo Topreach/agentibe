@@ -18,11 +18,11 @@
       close = document.createElement("button"),
       refresh = document.createElement("button"),
       status = document.createElement("p");
-    heading.textContent = "Purchases & reviews";
+    AgentibeLocale.setText(heading,"Purchases & reviews");
     copy.textContent =
       "Payments are made on the supplier’s website. Confirmed order updates appear here. Reviews become available after fulfilment is confirmed.";
     close.type = "button";
-    close.textContent = "Close";
+    AgentibeLocale.setText(close,"Close");
     close.onclick = () => dialog.close();
     refresh.type = "button";
     refresh.textContent = "Refresh purchases";
@@ -155,7 +155,7 @@
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.buyerOrders = "true";
-    button.textContent = "Purchases & reviews";
+    AgentibeLocale.setText(button,"Purchases & reviews");
     button.onclick = open;
     rail.querySelector(".rail-history-heading")?.before(button);
   };

@@ -1,3 +1,4 @@
+import {requestLanguage} from '../account-language.mjs';
 import {randomBytes} from 'node:crypto';
 import {validateSupplierRegistration} from '../supplier-registration.mjs';
 import {websiteIdentity} from '../website-identity.mjs';
@@ -56,7 +57,7 @@ export class SharedSupplierHttp {
    }
    if(path==='/api/supplier-forgot-password'){
     if(!this.accountMail)throw fail('Account email delivery is not configured.',503);
-    json(response,200,await this.accountMail.requestReset(await body(request,4096),this.clientAddress(request)));return true;
+    json(response,200,await this.accountMail.requestReset(await body(request,4096),this.clientAddress(request),requestLanguage(request)));return true;
    }
    if(path==='/api/supplier-reset-password'){
     const result=await this.auth.resetPassword(await body(request,4096),this.clientAddress(request));
@@ -67,7 +68,7 @@ export class SharedSupplierHttp {
     if(request.method==='GET'){if(!user)throw fail('Supplier sign-in required.',401);json(response,200,await this.accountMail.verificationStatus(user.id));return true;}
     const input=await body(request,4096);if(input.action==='verify'){await this.limit('verify-address:'+String(this.clientAddress(request)),'POST');json(response,200,await this.accountMail.verify(input));return true;}
     if(input.action!=='request')throw fail('Choose a company-email verification action.');if(!user)throw fail('Supplier sign-in required.',401);
-    json(response,200,await this.accountMail.requestVerification(user.id,this.clientAddress(request)));return true;
+    json(response,200,await this.accountMail.requestVerification(user.id,this.clientAddress(request),requestLanguage(request)));return true;
    }
    if(path==='/api/supplier-draft'){
     let draftToken=user?.draft_token||cookieValue(request,'agentibe_supplier_draft');
@@ -98,7 +99,7 @@ export class SharedSupplierHttp {
     }
     await this.drafts.save(draftToken,{business:{...(previous?.business||{}),name:profile.companyName,supplierCountry:profile.country},websites,expectedRevision:previous?.revision||0},{unclaimedOnly:true});
     const account=await this.auth.enter('signup',{email:input.email,password:input.password},draftToken,this.clientAddress(request),[profile.companyWebsite],input);
-    let verification={queued:false,status:'not_configured'};if(this.accountMail?.enabled){try{verification=await this.accountMail.requestVerification(account.user.id,this.clientAddress(request));}catch{verification={queued:false,status:'unavailable',message:'Account created. Request email verification from your dashboard after email setup.'};}}
+    let verification={queued:false,status:'not_configured'};if(this.accountMail?.enabled){try{verification=await this.accountMail.requestVerification(account.user.id,this.clientAddress(request),requestLanguage(request));}catch{verification={queued:false,status:'unavailable',message:'Account created. Request email verification from your dashboard after email setup.'};}}
     json(response,200,{user:account.user,verification},{'Set-Cookie':[roleCookie('agentibe_supplier_session',account.token,request),roleCookie('agentibe_supplier_draft','',request,0)]});return true;
    }
    if(path==='/api/supplier-session'){json(response,200,{user:this.auth.publicUser(user),enquiriesEndpoint:'/api/supplier-enquiries',notificationsEndpoint:'/api/supplier-notifications'});return true;}

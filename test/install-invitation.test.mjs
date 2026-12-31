@@ -1,3 +1,4 @@
+import {englishUi} from './helpers/english-ui.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -7,7 +8,7 @@ function run({path='/',installed=false,dismissed=0,blockedStorage=false}={}){
  const nodes=[],windowEvents={},documentEvents={},saved=[];
  const node=()=>({children:[],append(...args){this.children.push(...args);},setAttribute(){},remove(){this.removed=true;}});
  const window={scrollY:0,innerHeight:800,addEventListener:(name,fn)=>windowEvents[name]=fn};let heroBottom=600;
- vm.runInNewContext(source,{location:{pathname:path},navigator:{userAgent:'test'},matchMedia:()=>({matches:installed}),window,localStorage:{getItem:()=>dismissed,setItem:(_,value)=>{if(blockedStorage)throw Error('Unavailable');saved.push(value);}},Date,document:{visibilityState:'visible',createElement:node,querySelectorAll:()=>[],querySelector:selector=>selector==='.hero'?{getBoundingClientRect:()=>({bottom:heroBottom})}:null,addEventListener:(name,fn)=>documentEvents[name]=fn,body:{append:n=>nodes.push(n)}}});
+ vm.runInNewContext(source,{AgentibeLocale:englishUi,location:{pathname:path},navigator:{userAgent:'test'},matchMedia:()=>({matches:installed}),window,localStorage:{getItem:()=>dismissed,setItem:(_,value)=>{if(blockedStorage)throw Error('Unavailable');saved.push(value);}},Date,document:{visibilityState:'visible',createElement:node,querySelectorAll:()=>[],querySelector:selector=>selector==='.hero'?{getBoundingClientRect:()=>({bottom:heroBottom})}:null,addEventListener:(name,fn)=>documentEvents[name]=fn,body:{append:n=>nodes.push(n)}}});
  return {nodes,windowEvents,documentEvents,saved,engage(){window.scrollY=700;heroBottom=-1;if(path==='/'||path==='/index.html')windowEvents.scroll?.();else documentEvents.pointerup?.({target:{closest:()=>null}});},manual(){documentEvents.click?.({target:{closest:()=>true},preventDefault(){}});},heroScroll(){window.scrollY=500;windowEvents.scroll?.();},editable(){documentEvents.pointerup?.({target:{closest:()=>true}});}};
 }
 test('automatic invitation waits for engagement and never covers the initial homepage hero',()=>{
