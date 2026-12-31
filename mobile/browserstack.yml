@@ -1,0 +1,18 @@
+# Credentials come from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY.
+# Never put account credentials or supplier credentials in this tracked file.
+framework: playwright
+platforms:
+  - os: Windows
+    osVersion: '11'
+    browserName: chrome
+    browserVersion: latest
+parallelsPerPlatform: 1
+projectName: Agentibe
+buildName: Agentibe live public smoke
+browserstackLocal: false
+selfHeal: false
+debug: false
+video: false
+networkLogs: false
+consoleLogs: disable
+testObservability: false

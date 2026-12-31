@@ -23,3 +23,8 @@ Thumbs.db
 
 # Generated browser-specific unpacked builds
 /extensions/dist/
+
+# Generated BrowserStack session logs/artifacts; credentials use ignored .env files.
+.browserstack/
+/mobile/logs/
+/mobile/browserstack-artifacts/

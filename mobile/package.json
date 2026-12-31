@@ -20,7 +20,10 @@
     "ios:release": "node scripts/ios-release.mjs",
     "test:browsers": "npm run build && node scripts/browser-regression.mjs",
     "test:extensions": "playwright test --config playwright.extensions.config.mjs",
-    "test:pwa": "playwright test --config playwright.pwa.config.mjs"
+    "test:pwa": "playwright test --config playwright.pwa.config.mjs",
+    "test:browserstack": "node scripts/browserstack-run.mjs",
+    "test:browserstack:check": "node scripts/browserstack-run.mjs --check",
+    "test:browserstack:local": "node scripts/browserstack-run.mjs --local"
   },
   "dependencies": {
     "@capacitor/android": "9.0.0",

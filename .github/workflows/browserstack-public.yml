@@ -1,0 +1,37 @@
+name: BrowserStack anonymous live smoke
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: browserstack-public-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run anonymous BrowserStack smoke
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          AGENTIBE_BROWSERSTACK_ORIGIN: https://agentibe.com
+        run: npm run test:browserstack
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browserstack-public-smoke
+          path: mobile/browserstack-artifacts/public-smoke.json
+          if-no-files-found: ignore
+          retention-days: 7
