@@ -19,7 +19,7 @@ const surface=location.protocol==='chrome-extension:'?'extension':['mobile','com
 document.body.dataset.surface=surface;
 if(surface!=='web'){
  const badge=document.createElement('div');badge.className='surface-label';badge.textContent={mobile:'AGENTIBE · MOBILE',companion:'AGENTIBE · DESKTOP COMPANION',extension:'AGENTIBE · BROWSER EXTENSION'}[surface];document.querySelector('.topbar').before(badge);
- AgentibeLocale.setAttribute(document,"title",'Agentibe '+(document.body.dataset.role==='supplier'?'Seller':'Buyer')+(surface==='mobile'?'':' · '+{companion:'Desktop',extension:'Extension'}[surface]));
+ AgentibeLocale.setText(document.querySelector('title'),'Agentibe '+(document.body.dataset.role==='supplier'?'Seller':'Buyer')+(surface==='mobile'?'':' · '+{companion:'Desktop',extension:'Extension'}[surface]));
 }
 function toast(text){$('#toast').textContent=text;$('#toast').style.display='block';setTimeout(()=>$('#toast').style.display='none',4500);}
 function persist(){try{sessionStorage.setItem('agentify-plan',JSON.stringify(plan));}catch{}$('#plan-count').textContent=plan.length;}

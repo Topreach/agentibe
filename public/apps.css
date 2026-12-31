@@ -4,3 +4,5 @@
 
 /* Secondary text must retain contrast across white and tinted role panels. */
 .apps-eyebrow,.apps-hero>p:last-child,.role-app-card>p:not(.apps-eyebrow),.role-app-card small,.apps-steps b,.apps-steps p,.phone-install-grid p,.phone-install-grid span,.apps-availability p,.apps-footer{color:#435b38}
+:where(.apps-header){flex-wrap:wrap}
+.apps-header .apps-brand{flex-shrink:0}

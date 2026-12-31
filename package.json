@@ -46,7 +46,10 @@
     "release:ubuntu": "node scripts/build-ubuntu-release.mjs",
     "brand:build": "node scripts/build-brand-assets.mjs",
     "test:browsers": "npm --prefix mobile run test:browsers",
-    "connectors:build:node": "node scripts/build-node-installer-package.mjs"
+    "connectors:build:node": "node scripts/build-node-installer-package.mjs",
+    "test:generated": "node --test test/generated-connection-inputs.test.mjs",
+    "test:quality": "node scripts/quality-review.mjs",
+    "security:review": "node scripts/quality-review.mjs --security-only"
   },
   "dependencies": {
     "firebase-admin": "14.5.1",
@@ -58,7 +61,10 @@
     "web-push": "4.0.0"
   },
   "devDependencies": {
+    "@cyclonedx/cyclonedx-npm": "7.0.1",
     "ajv": "8.20.0",
-    "ajv-formats": "3.0.1"
+    "ajv-formats": "3.0.1",
+    "fast-check": "5.0.1",
+    "retire": "6.1.3"
   }
 }

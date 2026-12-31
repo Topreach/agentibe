@@ -73,9 +73,15 @@ document.querySelector('[data-quick-sample]')?.addEventListener('click',()=>{
 // Fetch and play the overview only after a visitor chooses to watch.
 const overviewVideo=document.getElementById('overview-video'),overviewPlay=document.querySelector('[data-play-overview]'),overviewStatus=document.querySelector('[data-overview-status]');
 overviewPlay?.removeAttribute('hidden');
-overviewPlay?.addEventListener('click',async()=>{overviewStatus.hidden=true;overviewPlay.disabled=true;try{await overviewVideo.play();overviewPlay.hidden=true;overviewVideo.focus({preventScroll:true});}catch{overviewStatus.hidden=false;overviewStatus.textContent='The video could not start. Use the video controls or read the transcript below.';}finally{overviewPlay.disabled=false;}});
-overviewVideo?.addEventListener('play',()=>{overviewPlay.hidden=true;overviewStatus.hidden=true;});
-function overviewUnavailable(){overviewPlay.hidden=true;overviewPlay.disabled=false;overviewStatus.hidden=false;overviewStatus.textContent='The video is unavailable. Read the transcript below or use the buyer and supplier links.';}
+let overviewFailed=false,overviewAttempt=0;
+overviewPlay?.addEventListener('click',async()=>{const attempt=++overviewAttempt;overviewFailed=false;overviewStatus.hidden=true;overviewPlay.disabled=true;try{
+ // Keep play in the user gesture; check delivery independently because media error events differ by engine.
+ const playback=overviewVideo.play(),source=overviewVideo.querySelector('source')?.src;
+ if(source)void fetch(source,{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(10000)}).then(response=>{if(attempt===overviewAttempt&&!response.ok&&![405,501].includes(response.status))overviewUnavailable();}).catch(()=>{});
+ await playback;if(!overviewFailed){overviewPlay.hidden=true;overviewVideo.focus({preventScroll:true});}
+ }catch{if(!overviewFailed){overviewStatus.hidden=false;overviewStatus.textContent='The video could not start. Use the video controls or read the transcript below.';}}finally{overviewPlay.disabled=false;}});
+overviewVideo?.addEventListener('play',()=>{if(overviewFailed){overviewVideo.pause();return;}overviewPlay.hidden=true;overviewStatus.hidden=true;});
+function overviewUnavailable(){overviewFailed=true;overviewVideo.pause();overviewPlay.hidden=true;overviewPlay.disabled=false;overviewStatus.hidden=false;overviewStatus.textContent='The video is unavailable. Read the transcript below or use the buyer and supplier links.';}
 overviewVideo?.addEventListener('error',overviewUnavailable);
 overviewVideo?.querySelector('source')?.addEventListener('error',overviewUnavailable);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)overviewVideo?.pause();});

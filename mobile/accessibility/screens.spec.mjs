@@ -1,5 +1,9 @@
 import {writeFile} from 'node:fs/promises';
 import {test,expect} from '@playwright/test';
+// Empty shells can pass axe despite a broken startup script. Treat runtime errors as failures too.
+const runtimeErrors=new WeakMap();
+test.beforeEach(async({page})=>{const errors=[];runtimeErrors.set(page,errors);page.on('pageerror',error=>errors.push(error.message));});
+test.afterEach(async({page})=>{expect(runtimeErrors.get(page)||[],'Packaged app must start without JavaScript errors').toEqual([]);});
 test.beforeEach(async({page,baseURL})=>{await page.route('**/*',route=>{const u=new URL(route.request().url());return u.origin===baseURL?route.continue():route.abort();});});
 async function inspect(page,assertClean=true){await page.addScriptTag({url:'/test-axe.js'});const issues=await page.evaluate(async()=>{const results=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}});return results.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));});if(assertClean)expect(issues).toEqual([]);return issues;}
 test('guest entry and email sign-in meet automated accessibility rules',async({page},info)=>{const role=info.project.name;for(const path of role==='buyer'?['/buyer/mobile','/buyer/login']:['/supply','/supplier/login','/supplier/forgot-password','/supplier/two-factor']){await page.goto(path);await page.locator('.native-bar').waitFor();await inspect(page);expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);}});

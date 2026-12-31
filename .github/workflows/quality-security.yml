@@ -1,0 +1,35 @@
+name: Dependency and browser-library security
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+  schedule:
+    - cron: '23 4 * * 1'
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix mobile ci --ignore-scripts --no-audit --no-fund
+      - run: npm run security:review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-security-evidence
+          path: |
+            work/quality-review/summary.json
+            work/quality-review/*.log
+            work/quality-review/*sbom.json
+            work/quality-review/retire-public.json
+          retention-days: 14
