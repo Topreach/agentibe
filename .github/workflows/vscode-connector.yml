@@ -1,0 +1,25 @@
+name: VS Code supplier connector package
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['tools/vscode-connector/**', 'supplier-connectors/node/**', 'scripts/build-vscode-connector.mjs', '.github/workflows/vscode-connector.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/build-vscode-connector.mjs
+      - run: node --test tools/vscode-connector/test/*.test.cjs
+      - run: npx --yes @vscode/vsce@3.7.1 package --no-dependencies --out agentibe-website-connector.vsix
+        working-directory: tools/vscode-connector
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agentibe-website-connector
+          path: tools/vscode-connector/agentibe-website-connector.vsix
+          if-no-files-found: error

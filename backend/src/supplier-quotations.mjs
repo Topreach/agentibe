@@ -231,6 +231,8 @@ export function acceptQuotation(
     request: enquiry.requestSnapshot,
     agreement: quote.agreement,
     fingerprint: quote.agreementFingerprint,
+    enquiryId: enquiry.id,
+    introductionReference: enquiry.reference||null,
     quotationId: quote.id,
     quotationVersion: quote.version,
     expectedEligibleMinor: quote.amountMinor,

@@ -1,0 +1,6 @@
+Copyright Agentibe. All rights reserved.
+
+Permission is granted to install and use this extension and its bundled Agentibe
+connector solely to connect websites you are authorized to manage to Agentibe.
+No license to other Agentibe server source code is granted by this package.
+The software is provided as is, without warranty, to the extent permitted by law.

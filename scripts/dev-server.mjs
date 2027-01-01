@@ -1,3 +1,4 @@
+import {handlePaystackWebhook} from '../backend/src/paystack-settings.mjs';
 import {requestLanguage} from '../backend/src/account-language.mjs';
 import {BuyerRecommendations} from '../backend/src/buyer-recommendations.mjs';
 import {RecommendationNotifier} from '../backend/src/recommendation-notifier.mjs';
@@ -83,7 +84,7 @@ let interestInstance;function interestStore(){return interestInstance||(interest
 let aiTelemetryInstance;function aiTelemetry(){return aiTelemetryInstance||(aiTelemetryInstance=new AiTelemetry({file:process.env.AGENTIBE_AI_TELEMETRY_DB||new URL('../work/ai-telemetry.sqlite',import.meta.url)}));}
 // Metadata-only outcome counters; a telemetry failure must never affect a request.
 function aiRecord(surface,category){try{aiTelemetry().record(surface,category);}catch{}}
-const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
+const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' https:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
 let imageRunning=0,answerRunning=0;const offerLimits=new Map();
 function offerLimit(owner,kind,max){const now=Date.now();for(const [key,v]of offerLimits)if(v.until<now)offerLimits.delete(key);const key=owner+':'+kind,v=offerLimits.get(key)||{until:now+60000,count:0};if(v.count>=max||(!offerLimits.has(key)&&offerLimits.size>=2000))return false;v.count++;offerLimits.set(key,v);return true;}
 let adminAuthInstance,adminOperationsInstance;
@@ -132,6 +133,7 @@ export async function handlePreview(request,response,{assessWebsite=assessSuppli
  if(await handleInterest(request,response,{service:async()=>interestService||interestStore(),json}))return;
  if(path==='/api/mobile-access'){const service=mobileAccessService||mobileAccessInstance||(mobileAccessInstance=new MobileAccess({file:new URL('../work/mobile-access.sqlite',import.meta.url),buyers:buyerService||buyerStore(),suppliers:auth()}));await handleMobileAccess(request,response,{service,json,body});return;}
  if(path==='/health/live'&&request.method==='GET'){json(response,200,{status:'ok',service:'agentibe',uptimeSeconds:Math.floor(process.uptime())});return;}
+ if(path==='/api/billing/paystack/webhook'){const ops=await administration({accountService,dashboardService,commerceService,buyerService});await handlePaystackWebhook(request,response,{configuration:ops.configuration,json});return;}
  if(path==='/api/billing/stripe/webhook'){
  if(request.method!=='POST'){json(response,405,{error:'Use POST'});return;}try{let bytes=0;const parts=[];for await(const chunk of request){bytes+=chunk.length;if(bytes>65536)throw Object.assign(Error('Billing event exceeds size limit'),{status:413});parts.push(Buffer.from(chunk));}const ops=await administration({accountService,dashboardService,commerceService,buyerService});json(response,200,await stripeBillingWebhook(ops,Buffer.concat(parts),request.headers['stripe-signature']));}catch(cause){const error=publicStorageError(cause);json(response,[400,413,503].includes(error.status)?error.status:503,{error:[400,413].includes(error.status)?error.message:'Billing event could not be processed. Retry delivery.'});}return;
  }

@@ -101,6 +101,16 @@ test("shared enquiry retries reuse one conversation and atomically enqueue a sup
   );
 });
 
+test('structured quotation scope and introduction reference persist across shared workers and retries',async()=>{
+ const buyer='rfq-buyer-'+randomUUID(),input={...createInput(),rfq:{quantity:1,specifications:'Confirm service scope and warranty',deliveryLocation:'Manama, Bahrain',requiredBy:null}};
+ const created=await first.buyerAction(buyer,input,{owner:'owner'});
+ assert.match(created.reference,/^AGB-[A-F0-9]{32}$/);assert.deepEqual(created.rfq,input.rfq);
+ assert.equal((await second.buyerAction(buyer,input,{owner:'expired-owner'})).reference,created.reference);
+ assert.deepEqual((await second.page('buyer',buyer)).enquiries[0].rfq,input.rfq);
+ await assert.rejects(second.buyerAction(buyer,{...input,rfq:{...input.rfq,specifications:'Changed requirements'}},{owner:'owner'}),e=>e.status===409);
+ await assert.rejects(second.buyerAction('invalid-rfq-'+randomUUID(),{...createInput(),rfq:{...input.rfq,quantity:99}},{owner:'owner'}),/reviewed search/);
+});
+
 test("concurrent buyer and supplier replies never overwrite messages and enforce ownership and caps", async () => {
   const buyer = "buyer-" + randomUUID(),
     created = await first.buyerAction(buyer, createInput(), { owner: "owner" }),

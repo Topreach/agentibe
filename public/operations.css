@@ -51,3 +51,5 @@
 /* Secondary administrative text stays readable on white and tinted panels. */
 .workspace .muted,.workspace .kicker,.workspace .toolbar>span,.workspace .field-help,.workspace .settings-nav button>span,.workspace .settings-navigation-note>strong,.workspace .admin-top-context>small{color:#435b46}
 .workspace [data-table-empty] td>span,.workspace .settings-panel-heading>p,.workspace .settings-form-footer>span,.workspace .settings-toggle small,.workspace .smtp-section-help,.workspace .template-meta>span{color:#435b46}
+
+.paystack-settings{min-width:0;max-width:100%;overflow-wrap:anywhere}.paystack-settings code{white-space:normal;word-break:break-word}.admin-paystack-form{display:grid;gap:16px;min-width:0}.admin-paystack-form label{display:grid;gap:7px;min-width:0}.admin-paystack-form input:not([type=checkbox]),.admin-paystack-form select{width:100%;max-width:100%;box-sizing:border-box}.admin-paystack-form input[type=checkbox]{width:18px;min-height:18px}.admin-paystack-form .actions{display:flex;flex-wrap:wrap;gap:12px}.paystack-settings .admin-config-facts{padding:12px 16px}

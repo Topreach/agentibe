@@ -28,3 +28,8 @@ Thumbs.db
 .browserstack/
 /mobile/logs/
 /mobile/browserstack-artifacts/
+
+# Generated VS Code extension payload and packages
+/tools/vscode-connector/bundle/
+/tools/vscode-connector/icon.png
+/tools/vscode-connector/*.vsix

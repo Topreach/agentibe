@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { SharedNotifications } from "./notifications.mjs";
+import {normalizeRfq,enquiryReference,rfqFingerprint} from '../bulk-rfq.mjs';
 const fail = (message, status = 400) =>
   Object.assign(Error(message), { status });
 const id = (value) => {
@@ -30,6 +31,9 @@ const inputKey = (value) => {
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const projected = (row) => ({
   id: row.id,
+  reference: row.data.reference||enquiryReference(row.id),
+  rfq: row.data.rfq||null,
+  introducedAt: row.data.introducedAt||row.created_at.toISOString(),
   websiteId: row.website_id,
   canReply: true,
   quantity: row.data.requestSnapshot?.quantity ?? null,
@@ -80,6 +84,7 @@ export class SharedEnquiries {
           input.offerToken || null,
           message(input.message),
           input.confirm === true,
+          ...rfqFingerprint(input),
         ]),
       );
     if (input.confirm !== true) throw fail("Confirm sending this message.");
@@ -155,6 +160,8 @@ export class SharedEnquiries {
           offerSnapshot: evidence.offer,
           requestSnapshot: evidence.request || {},
           connectionId: evidence.connectionId || null,
+          rfq: normalizeRfq(input.rfq,evidence.request||{}),
+          agreementFingerprintAtIntroduction: evidence.agreementFingerprint||null,
         };
         const encoded = JSON.stringify(snapshot);
         if (Buffer.byteLength(encoded) > 65536)
@@ -169,7 +176,10 @@ export class SharedEnquiries {
             [supplierId, buyerId, websiteId, offerKey],
           )
         ).rows[0];
-        if (existing) return existing;
+        if (existing) {
+          if(snapshot.rfq&&JSON.stringify(existing.data.rfq)!==JSON.stringify(snapshot.rfq))throw fail('A conversation already exists for this offer. Send revised requirements in that conversation.',409);
+          return existing;
+        }
         const recent = (
           await client.query(
             "SELECT count(*)::integer AS count FROM agentibe_enquiries WHERE buyer_id=$1 AND created_at>clock_timestamp()-interval '1 hour'",
@@ -180,6 +190,7 @@ export class SharedEnquiries {
           throw fail("Please wait before creating more enquiries.", 429);
         const now = new Date().toISOString(),
           enquiryId = randomUUID();
+        snapshot.reference=enquiryReference(enquiryId);snapshot.introducedAt=now;
         const row = (
           await client.query(
             "INSERT INTO agentibe_enquiries(id,supplier_id,buyer_id,website_id,offer_key,status,data,messages) VALUES($1,$2,$3,$4,$5,'awaiting_supplier',$6::jsonb,$7::jsonb) RETURNING *",
@@ -189,7 +200,7 @@ export class SharedEnquiries {
               buyerId,
               websiteId,
               offerKey,
-              encoded,
+              JSON.stringify(snapshot),
               JSON.stringify([
                 { role: "buyer", message: snapshot.description, at: now },
               ]),

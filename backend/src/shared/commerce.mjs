@@ -113,7 +113,7 @@ if(options.signal?.aborted)throw fail('Supplier search cancelled.');
         for(const offer of bucket.offers){
           const row=selected.find(value=>value.id===offer.source.connectionId),plain=randomBytes(32).toString('hex'),snapshot=structuredClone(offer);delete snapshot.offerToken;
           records.push({token_hash:hash(plain),owner,connection_id:row.id,generation:row.generation,data:{offer:snapshot,rowId:row.id,generation:row.generation,request:{category:request.category,quantity:request.quantity,mode:request.mode,transaction:request.transaction,scope:request.scope,buyerCountry:request.buyerCountry,supplierCountry:request.supplierCountry,searchArea:request.searchArea,requirements:request.requirements||{},destination:request.destination||null},retrievedAt:startedAt.getTime()}});
-          offer.offerToken=plain;offer.attributionAvailable=row.config.trackingApproved===true;offer.pilotReadOnly=false;
+          offer.offerToken=plain;offer.procurement={requiresQuotation:request.mode==='Wholesale',quantity:request.quantity};offer.attributionAvailable=row.config.trackingApproved===true;offer.pilotReadOnly=false;
         }
       }
       result.comparisons=result.comparisons.filter(bucket=>bucket.offers.length);
@@ -173,7 +173,7 @@ if(options.signal?.aborted)throw fail('Supplier search cancelled.');
   }
   async handoff({offerToken,confirm,buyerAccountId},owner){
     if(confirm!==true)throw fail('Buyer confirmation required.');if(!buyerAccountId)throw fail('Buyer sign-in required before handoff.',401);identity(buyerAccountId);
-    const saved=await this.offer(offerToken,owner),row=await this.registry.row(saved.rowId);if(!row?.config.trackingApproved)throw fail('Supplier-site order attribution is not enabled.',409);
+    const saved=await this.offer(offerToken,owner);if(saved.request?.mode==='Wholesale')throw fail('Bulk orders require an accepted supplier quotation before checkout.',409);const row=await this.registry.row(saved.rowId);if(!row?.config.trackingApproved)throw fail('Supplier-site order attribution is not enabled.',409);
     const driver=await this.registry.driver(row);if(!driver)throw fail('Supplier connection is no longer available.',409);
     const signal=AbortSignal.timeout(this.registry.deadlineMs),refresh=driver.capabilities.detailLookup?{listings:[await driver.getOffer(saved.offer,{signal})]}:await driver.search({...saved.request,transaction:saved.offer.transaction,searchPhrase:saved.offer.title},{signal});
     const current=refresh.listings.find(offer=>offer.id===saved.offer.id);

@@ -1,0 +1,28 @@
+{
+  "name": "agentibe-website-connector",
+  "displayName": "Agentibe Website Connector",
+  "description": "Connect supported supplier websites to Agentibe using the guided Node installer or WordPress connector.",
+  "version": "0.1.0",
+  "publisher": "agentibe",
+  "engines": { "vscode": "^1.95.0" },
+  "categories": ["Other"],
+  "keywords": ["agentibe", "supplier", "wordpress", "nextjs"],
+  "repository": { "type": "git", "url": "https://github.com/Topreach/agentibe.git", "directory": "tools/vscode-connector" },
+  "homepage": "https://agentibe.com/supply",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "icon": "icon.png",
+  "main": "./extension.cjs",
+  "extensionKind": ["workspace"],
+  "capabilities": { "untrustedWorkspaces": { "supported": false }, "virtualWorkspaces": { "supported": false } },
+  "contributes": {
+    "commands": [
+      { "command": "agentibe.install", "title": "Agentibe: Connect This Website" },
+      { "command": "agentibe.doctor", "title": "Agentibe: Check Local Connector" },
+      { "command": "agentibe.update", "title": "Agentibe: Update Local Connector" },
+      { "command": "agentibe.uninstall", "title": "Agentibe: Disconnect Local Connector" },
+      { "command": "agentibe.wordpress", "title": "Agentibe: WordPress Installation Guide" },
+      { "command": "agentibe.dashboard", "title": "Agentibe: Open Supplier Dashboard" }
+    ]
+  },
+  "scripts": { "test": "node --test test/*.test.cjs" }
+}

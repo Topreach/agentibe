@@ -1,3 +1,4 @@
+import {handlePaystackWebhook} from '../paystack-settings.mjs';
 import {SharedAccountLanguage} from './account-language.mjs';
 import {requestLanguage} from '../account-language.mjs';
 import {SharedSupplierMfa} from './supplier-mfa.mjs';
@@ -108,6 +109,7 @@ export async function createSharedServices({store,keyRing,mailKeyRing=keyRing,pu
   if(await extensionDevices.handle(request,response,{json,body}))return true;
   if(await supplierMedia.handle(request,response,{json,body}))return true;
   if(await adminMail.handle(request,response,{json,body}))return true;
+  if(await handlePaystackWebhook(request,response,{configuration,json}))return true;
   if(await stripeWebhook.handle(request,response,{json,body}))return true;
   if(await billingHttp.handle(request,response,{json,body}))return true;
   if(await merchantHttp.handle(request,response,{json,body}))return true;

@@ -1,7 +1,7 @@
 import {smtpDiagnostic} from '../src/shared/configuration.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID,randomBytes} from 'node:crypto';
+import {randomUUID,randomBytes,createHmac} from 'node:crypto';
 import {once} from 'node:events';
 import {SharedPostgres} from '../src/shared/postgres.mjs';
 import {migrateSharedSchema,SHARED_SCHEMA_VERSION} from '../src/shared/schema.mjs';
@@ -9,6 +9,7 @@ import {createSharedServices} from '../src/shared/services.mjs';
 import {SharedWorker} from '../src/shared/worker.mjs';
 import {createPreviewServer} from '../../scripts/dev-server.mjs';
 import {registryFixture} from './registry-fixture.mjs';
+import {paystackReceipt} from '../src/paystack-settings.mjs';
 if(!process.env.AGENTIBE_TEST_PG_URL)throw Error('Isolated PostgreSQL required.');
 const store=new SharedPostgres({connectionString:process.env.AGENTIBE_TEST_PG_URL});await migrateSharedSchema(store);test.after(()=>store.close());
 const keyRing={current:'config-fixture',keys:{'config-fixture':randomBytes(32)}},password='configuration-admin-password-long-enough',smtpPassword='synthetic-smtp-password-'+randomUUID(),origin='https://agentibe.example';
@@ -27,6 +28,25 @@ test('configuration reuses validated fields, encrypts secrets and rejects stale 
  await assert.rejects(f.configuration.apply(f.token,{...smtp,expectedRevision:snapshot.smtp.revision-1}),e=>e.status===409);
  await assert.rejects(f.configuration.apply(f.token,{...smtp,expectedRevision:snapshot.smtp.revision,host:'127.0.0.1'}),/public SMTP/);
  await assert.rejects(f.configuration.apply(f.token,{...general,expectedRevision:snapshot.general.revision,timeZone:'Not/A_Timezone'}),/time zone/);
+});
+
+test('Paystack credentials remain encrypted and webhook receipts persist without enabling billing',async()=>{
+ const f=await fixture(),key='sk_'+'test_'+randomBytes(20).toString('hex'),secret='whsec_'+randomBytes(20).toString('hex');
+ let state=(await f.configuration.snapshot(f.token)).paystack;
+ await f.configuration.apply(f.token,{action:'save_paystack',expectedRevision:state.revision,mode:'test',secretKey:key,webhookSecret:secret});
+ state=(await f.configuration.snapshot(f.token)).paystack;assert.equal(state.secretStored,true);assert.ok(!JSON.stringify(state).includes(key));
+ const record=await store.get('admin_config','platform','paystack');assert.ok(!JSON.stringify(record).includes(key));assert.ok(!JSON.stringify(record).includes(secret));
+ f.configuration.paystackFetch=async()=>({ok:true,json:async()=>({status:true,data:[]})});
+ await f.configuration.apply(f.token,{action:'verify_paystack',expectedRevision:state.revision});assert.equal((await f.configuration.snapshot(f.token)).paystack.verification.status,'verified');
+ const raw=Buffer.from('{"event":"ping","data":{}}'),timestamp=String(Math.floor(Date.now()/1000)),header='t='+timestamp+',v1=whk_fixture:'+createHmac('sha512',secret).update(timestamp+'.').update(raw).digest('hex');
+ const saved=await f.configuration.read('paystack');await f.configuration.recordPaystackReceipt(paystackReceipt(raw,{'paystack-signature':header},saved),saved.row.revision);
+ state=(await f.configuration.snapshot(f.token)).paystack;assert.equal(state.webhook.status,'signature_verified');assert.equal(state.collectionEnabled,false);
+ const server=createPreviewServer(f.services.handlerOptions);server.listen(0,'127.0.0.1');await once(server,'listening');
+ try{
+  const url='http://127.0.0.1:'+server.address().port+'/api/billing/paystack/webhook';
+  const response=await fetch(url,{method:'POST',headers:{'content-type':'application/json','paystack-signature':header},body:raw});assert.equal(response.status,200);assert.equal((await response.json()).paymentsApplied,false);
+  assert.equal((await fetch(url,{method:'POST',headers:{'content-type':'application/json','paystack-signature':'invalid'},body:raw})).status,401);
+ }finally{await new Promise(r=>server.close(r));}
 });
 test('configuration reads are role scoped and mutations require owner role and recent MFA',async()=>{
  const owner=await fixture(),support=await fixture('support'),auditor=await fixture('auditor');await assert.rejects(support.configuration.snapshot(support.token),e=>e.status===403);assert.equal((await auditor.configuration.snapshot(auditor.token)).storage,'postgres');await assert.rejects(auditor.configuration.apply(auditor.token,general),e=>e.status===403);

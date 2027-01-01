@@ -52,7 +52,7 @@
           new Date(referral.issuedAt).toLocaleDateString() +
           ".";
         prompt.textContent =
-          "Did you complete this purchase? Confirming it protects your order and lets us hold the supplier accountable.";
+          "Did you complete this purchase? Your report helps reconcile the order with the supplier. It is not independent payment confirmation or a payment-protection guarantee.";
         const form = document.createElement("form");
         form.innerHTML =
           '<label>Amount paid (in ' +

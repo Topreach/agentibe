@@ -1,8 +1,9 @@
 import {createHash} from 'node:crypto';
+import {rfqFingerprint} from './bulk-rfq.mjs';
 export function enquiryCommand(dashboard,scope,input,execute,project=value=>value){
  const key=input.requestId??null;
  if(key!==null&&(typeof key!=='string'||!/^[-a-zA-Z0-9_]{16,100}$/.test(key)))throw Object.assign(Error('Invalid message request identifier.'),{status:400});
- const fingerprint=createHash('sha256').update(JSON.stringify([input.action||'enquiry_reply',input.id||input.enquiryId||null,input.offerToken||null,String(input.message||'').trim(),input.confirm===true])).digest('hex');
+ const fingerprint=createHash('sha256').update(JSON.stringify([input.action||'enquiry_reply',input.id||input.enquiryId||null,input.offerToken||null,String(input.message||'').trim(),input.confirm===true,...rfqFingerprint(input)])).digest('hex');
  dashboard.db.exec('BEGIN IMMEDIATE');
  try{
   const receipt=key&&dashboard.db.prepare('SELECT fingerprint,enquiry_id FROM enquiry_commands WHERE scope=? AND request_id=?').get(scope,key);
