@@ -1,5 +1,17 @@
 [
   {
+    "id": "chatbot_api",
+    "label": "Connect my existing chatbot / AI search",
+    "kind": "existing",
+    "platform": "universal",
+    "steps": [
+      "Ask your chatbot developer to expose a read-only Agentibe-compatible endpoint on your authorised website. A chat widget URL or raw free-text model response is not compatible.",
+      "Let the chatbot find matching catalogue IDs, then retrieve product/service facts from your authoritative catalogue. Keep unknown prices and availability unknown.",
+      "Enter the full HTTPS search endpoint and a dedicated Bearer token in Step 2. Run a known-item test, inspect the results and complete the existing approval requirements."
+    ],
+    "reference": null
+  },
+  {
     "id": "existing_api",
     "label": "I already have a product/service API",
     "kind": "existing",
@@ -17,7 +29,7 @@
     "kind": "native",
     "platform": "shopify",
     "steps": [
-      "Open Shopify Admin \u2192 Headless \u2192 your storefront \u2192 Storefront API.",
+      "Open Shopify Admin → Headless → your storefront → Storefront API.",
       "Use the dedicated private Storefront token and publish the intended catalogue to that channel.",
       "Choose Shopify in Step 1, then enter its token in Step 2 and run a known-product test."
     ],

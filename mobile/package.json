@@ -28,7 +28,8 @@
     "test:sandbox:connections": "playwright test --config playwright.connections.config.mjs",
     "test:buyer:video": "playwright test --config playwright.video.config.mjs",
     "test:buyer:bulk": "playwright test --config playwright.bulk.config.mjs",
-    "test:admin:paystack": "playwright test --config playwright.paystack.config.mjs"
+    "test:admin:paystack": "playwright test --config playwright.paystack.config.mjs",
+    "test:referrals": "playwright test --config playwright.referrals.config.mjs"
   },
   "dependencies": {
     "@capacitor/android": "9.0.0",

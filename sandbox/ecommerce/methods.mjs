@@ -1,9 +1,9 @@
-export const methods=['woocommerce','shopify','bigcommerce','adobe','custom-api','universal-api','node-connector','woocommerce-feed','shopify-feed','universal-feed'];
+export const methods=['chatbot-api','woocommerce','shopify','bigcommerce','adobe','custom-api','universal-api','node-connector','woocommerce-feed','shopify-feed','universal-feed'];
 export const sandboxSecret='fictional-local-only-credential-not-for-production';
-export const richMethods=new Set(['custom-api','universal-api','node-connector','universal-feed']);
+export const richMethods=new Set(['chatbot-api','custom-api','universal-api','node-connector','universal-feed']);
 export function methodConfig(method){
  if(!methods.includes(method))throw Error('Unsupported sandbox method');
- const type=method.endsWith('-feed')?'webhook-catalog':method==='custom-api'?'agentify-search':['universal-api','node-connector'].includes(method)?'agentibe-v2':method;
+ const type=method.endsWith('-feed')?'webhook-catalog':method==='custom-api'?'agentify-search':['universal-api','node-connector','chatbot-api'].includes(method)?'agentibe-v2':method;
  return {type,...(method==='shopify'?{apiVersion:'2026-10'}:{}),...(method==='custom-api'?{searchPath:'/search'}:{}),...(method.endsWith('-feed')?{feedAdapter:method.replace('-feed',''),feedCurrency:'BHD'}:{}),...(method==='woocommerce'?{}:{tokenEnv:'SANDBOX_CREDENTIAL'})};
 }
 export function universalOffers(products,connectionId){return products.map(p=>{

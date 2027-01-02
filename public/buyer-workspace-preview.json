@@ -20,7 +20,7 @@
     },
     {
       "path": "public/app.css",
-      "sha256": "5e7cab969661cce01a1eef43c5c2e10537ba1d892812f2730e652f2105ebf580"
+      "sha256": "e8918577a4f25d852a2c6ada3605c7475a19997fbddca8c0a82c5afc76c5cf7e"
     },
     {
       "path": "public/buyer-requirements.js",
@@ -48,7 +48,7 @@
     },
     {
       "path": "public/role-workspace.js",
-      "sha256": "def7f91aa365880bb2f0f03b685af6cac0d54e09c50d5e6aadd704e5a6654885"
+      "sha256": "45dda1679304fec6621963f168edc0ad532efa3b4e7c3bef9280acb9ad55b470"
     },
     {
       "path": "public/buyer-enquiries.js",

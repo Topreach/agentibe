@@ -22,6 +22,28 @@ test.after(async () => {
 const password = "fixture-only-password-long-enough";
 const email = () => randomUUID() + "@example.com";
 
+test('confirmed account introductions persist across shared processes without becoming sale commissions',async()=>{
+ const input={email:email(),password,referralCode:'agency-42',referralConfirmed:true};
+ await assert.rejects(()=>buyer.enter('signup',{...input,referralConfirmed:false},'referral-invalid'));
+ const signed=await buyer.enter('signup',input,'referral-signup');
+ const loaded=other.publicUser(await other.session(signed.token));
+ assert.equal(loaded.referrals.referredBy.code,'AGENCY-42');assert.equal(loaded.referrals.rewardsEnabled,false);
+ await assert.rejects(()=>other.enter('login',input,'referral-login'));
+ const login=await other.enter('login',{email:input.email,password},'referral-login');
+ assert.equal(login.user.referrals.code,signed.user.referrals.code);
+ const profile={email:'owner@referral-fixture.example',password,confirmPassword:password,companyName:'Referral Fixture',companyWebsite:'https://referral-fixture.example',representativeName:'Fixture Owner',position:'Owner',businessType:'ecommerce',offerings:'Chairs',country:'BH',termsAccepted:true,termsVersion:registrationTerms.version,referralCode:signed.user.referrals.code,referralConfirmed:true};
+ const supplierSigned=await supplier.enter('signup',{email:profile.email,password},randomBytes(32).toString('hex'),'referral-supplier',[profile.companyWebsite],profile);
+ const supplierOther=new SharedAuth({store:b,role:'supplier'});
+ assert.equal(supplierOther.publicUser(await supplierOther.session(supplierSigned.token)).referrals.referredBy.code,signed.user.referrals.code);
+});
+
+test('shared Google referral is new-account only and survives a second process',async()=>{
+ const profile={sub:'referral-'+randomUUID(),email:'referral-'+randomUUID()+'@gmail.com',email_verified:true};
+ const signed=await buyer.google(profile,{referralCode:'agency-one',referralConfirmed:true});
+ const repeated=await other.google(profile,{referralCode:'agency-two',referralConfirmed:true});
+ assert.equal(repeated.user.id,signed.user.id);assert.equal(repeated.user.referrals.referredBy.code,'AGENCY-ONE');
+});
+
 test("real buyer HTTP sessions and history work across independent application servers", async () => {
   const one = createPreviewServer({ buyerService: buyer }),
     two = createPreviewServer({ buyerService: other });
@@ -43,6 +65,7 @@ test("real buyer HTTP sessions and history work across independent application s
       "email",
       "emailVerified",
       "id",
+      "referrals",
       "role",
     ]);
     let session = await fetch(origin2 + "/api/buyer-session", {

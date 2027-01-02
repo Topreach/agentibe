@@ -1,3 +1,4 @@
+import {confirmedAccountReferral,accountReferralSummary} from '../account-referrals.mjs';
 import {assertSupplierRegistrationAllowed} from './supplier-lifecycle.mjs';
 import {recommendationSchema} from '../buyer-recommendations.mjs';
 import {favouriteSchema} from "../buyer-favourites.mjs";
@@ -84,6 +85,7 @@ export class SharedAuth {
           email: user.email,
           emailVerified: !!user.email_verified,
           role: this.role,
+          referrals:accountReferralSummary(this.role,user.id,user.registration?.accountReferral),
         }
       : null;
   }
@@ -200,7 +202,7 @@ export class SharedAuth {
       !["signup", "login"].includes(mode) ||
       !input ||
       Array.isArray(input) ||
-      Object.keys(input).some((k) => !["email", "password"].includes(k))
+      Object.keys(input).some((k) => !(mode === "signup" && this.role === "buyer" ? ["email", "password", "referralCode", "referralConfirmed"] : ["email", "password"]).includes(k))
     )
       throw fail("Invalid account request.");
     const email = emailOf(input.email),
@@ -214,7 +216,8 @@ export class SharedAuth {
       throw fail("Enter your email and password.");
     if (mode === "signup" && !passwordValid(password))
       throw fail("Use a password of 15–128 characters.");
-    let profile = null,
+    const buyerReferral=this.role==='buyer'&&mode==='signup'?confirmedAccountReferral(input):null;
+    let profile = buyerReferral ? {accountReferral:buyerReferral} : null,
       draftToken = null;
     if (this.role === "supplier") {
       companyEmail(
@@ -269,7 +272,7 @@ export class SharedAuth {
                 profile
                   ? JSON.stringify({
                       ...profile,
-                      termsAcceptedAt: new Date().toISOString(),
+                      ...(this.role==='supplier'?{termsAcceptedAt:new Date().toISOString()}:{}),
                     })
                   : null,
               ],
@@ -432,7 +435,8 @@ export class SharedAuth {
       });
     });
   }
-  async google(profile) {
+  async google(profile, referralInput={}) {
+    const accountReferral=confirmedAccountReferral(referralInput);
     if (this.role !== "buyer")
       throw fail("Google sign-in is for buyers only.", 403);
     const email = emailOf(profile?.email);
@@ -489,8 +493,8 @@ export class SharedAuth {
         } else
           user = (
             await client.query(
-              "INSERT INTO agentibe_users(id,role,email,salt,password_hash,google_sub,email_verified) VALUES($1,'buyer',$2,'','',$3,true) RETURNING *",
-              ["buyer-" + randomBytes(16).toString("hex"), email, profile.sub],
+              "INSERT INTO agentibe_users(id,role,email,salt,password_hash,google_sub,email_verified,registration) VALUES($1,'buyer',$2,'','',$3,true,$4::jsonb) RETURNING *",
+              ["buyer-" + randomBytes(16).toString("hex"), email, profile.sub,JSON.stringify({accountReferral})],
             )
           ).rows[0];
       }

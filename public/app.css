@@ -461,3 +461,14 @@ body[data-role=buyer].buyer-results-mode #results .buyer-offer-cost-status{font-
 .buyer-offer-dialog-bar>button{width:auto;flex:0 0 auto}.buyer-offer-dialog-bar>strong{white-space:nowrap}.buyer-offer-actions>button{width:auto;flex:0 1 auto}.buyer-offer-dialog .buyer-offer-price{font-size:22px!important}.buyer-offer-dialog .offer-evidence p{font-size:14px!important}.buyer-comparison-overview{margin-top:30px}.buyer-offer-dialog .buyer-offer-supplier{font-size:14px;line-height:1.5}.buyer-offer-dialog .buyer-offer-cost-status{line-height:1.5}
 
 .buyer-rfq-fields{display:grid;gap:14px;padding:18px;border:1px solid #cbdcc3;border-radius:14px;margin:16px 0}.buyer-rfq-fields label{display:grid;gap:7px}.buyer-rfq-fields textarea,.buyer-rfq-fields input{width:100%;box-sizing:border-box}.buyer-rfq-summary{padding:14px 16px;border:1px solid #dce7d5;border-radius:12px;background:#f4f8ef;margin:12px 0;overflow-wrap:anywhere}.buyer-rfq-progress{font-weight:650;font-size:13px;line-height:1.7}.buyer-rfq-action{min-height:44px}
+/* Account introductions: scoped, optional and distinct from purchase tracking. */
+.account-referral-share{margin:24px auto;padding:22px;max-width:1120px;width:calc(100% - 32px);border:1px solid #d4e5da;border-radius:18px;background:#fff;color:#193e30;box-sizing:border-box}
+.account-referral-share summary{cursor:pointer;font-weight:700}
+.account-referral-share p{line-height:1.55;overflow-wrap:anywhere}
+.account-referral-link{display:flex;align-items:end;gap:12px;margin:18px 0}
+.account-referral-link label{flex:1;min-width:0;display:grid;gap:8px}
+.account-referral-link input{width:100%;min-width:0;box-sizing:border-box;padding:12px;border:1px solid #b9cdbf;border-radius:9px;background:#f6faf7;font:inherit}
+.account-referral-link button{padding:12px;white-space:nowrap}
+.account-referral-fields{min-width:0;margin:16px 0;padding:16px;border:1px solid #d4e5da;border-radius:12px}
+.account-referral-fields input[name=referralCode]{text-transform:uppercase}
+@media(max-width:480px){.account-referral-link{align-items:stretch;flex-direction:column}.account-referral-share{padding:16px}}

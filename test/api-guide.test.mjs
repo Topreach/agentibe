@@ -1,4 +1,15 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';import {createPreviewServer} from '../scripts/dev-server.mjs';
+
+test('published chatbot instructions and downloadable package include developer mapping and acceptance handoff',async()=>{
+ const server=createPreviewServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port;
+ try{
+  const response=await fetch(base+'/supplier/api-guide');assert.equal(response.status,200);const html=await response.text();
+  for(const text of ['id="chatbot-developer"','findCandidates','catalogue.lookup','AGENTIBE_SITE_ID','X-Agentibe-Connection-Id','wrong connection identity','Hand back to the owner'])assert.ok(html.includes(text),text);
+  const kit=await fetch(base+'/downloads/agentibe-chatbot-bridge.zip');assert.equal(kit.status,200);assert.match(kit.headers.get('content-type'),/application\/zip/);
+  assert.ok(Buffer.from(await kit.arrayBuffer()).includes(Buffer.from('DEVELOPER.md')));
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
 const methods=JSON.parse(readFileSync(new URL('../public/api-guide-methods.json',import.meta.url))),script=readFileSync(new URL('../public/api-guide.js',import.meta.url),'utf8');
 function context(){const c=vm.createContext({window:{addEventListener(){}},methods});vm.runInContext(script,c);return c;}
 test('setup guide distinguishes existing platform authorisation from developer deployment',()=>{const c=context();const native=vm.runInContext("guidePlan(methods.find(m=>m.id==='shopify'))",c),custom=vm.runInContext("guidePlan(methods.find(m=>m.id==='nextjs'))",c);assert.match(native.steps[0].text,/Shopify Admin/);assert.match(custom.steps[1].text,/real|Map search/);assert.match(custom.note,/static export cannot execute/);assert.match(vm.runInContext("guidePlan(methods.find(m=>m.id==='laravel')).note",c),/prefix/);});

@@ -19,6 +19,14 @@ let owner,agent,auditor,finance,buyer,secondBuyer,supplier,secondSupplier;
 async function operator(role){const password='support-admin-test-password-long',email=randomUUID()+'@example.com',user=await auth.create(email,password,role),login=await auth.login({email,password},randomUUID()),setup=await auth.enrollment(login.challengeToken);return auth.complete(login.challengeToken,auth.totp(user,setup.secret).generate({timestamp:await auth.now()}),'enroll');}
 async function makeBuyer(){const signed=await services.buyers.enter('signup',{email:randomUUID()+'@example.com',password:'buyer-support-fixture-password-long'},randomUUID());return {...signed,user:await services.buyers.user(signed.user.id)};}
 const open=(extra={})=>({action:'open',type:'support',subject:'Connection question',message:'Synthetic private report',requestId:randomUUID(),...extra});
+
+test('authorised buyer directory reports confirmed introduction as pending, without granting finance access',async()=>{
+ const email=randomUUID()+'@example.com';
+ await services.buyers.enter('signup',{email,password:'referral-support-fixture-password',referralCode:'agency-42',referralConfirmed:true},randomUUID());
+ const result=await support.directory(owner.token,'buyer',{q:email});
+ assert.equal(result.items[0].accountReferral.code,'AGENCY-42');assert.equal(result.items[0].accountReferral.status,'pending_verification');
+ await assert.rejects(support.directory(finance.token,'buyer',{q:email}),e=>e.status===403);
+});
 test.before(async()=>{owner=await operator('owner');agent=await operator('support');auditor=await operator('auditor');finance=await operator('finance');buyer=await makeBuyer();secondBuyer=await makeBuyer();supplier=await registryFixture(store);secondSupplier=await registryFixture(store);});
 
 test('buyer reports persist across nodes, retries deduplicate and changed request bodies conflict',async()=>{

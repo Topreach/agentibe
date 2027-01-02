@@ -32,7 +32,7 @@ test("verified account conversion preserves passwords, registration and history,
     });
     const password = "migration-fixture-only-password-long-enough",
       email = randomUUID() + "@example.com";
-    const buyer = await buyers.enter("signup", { email, password });
+    const buyer = await buyers.enter("signup", { email, password,referralCode:'migration-agency',referralConfirmed:true });
     buyers.db
       .prepare("INSERT INTO buyer_history VALUES(?,?,?,?)")
       .run("legacy-history-1", buyer.user.id, JSON.stringify({ searchPhrase: "office chair" }), 1700000000000);
@@ -91,6 +91,7 @@ test("verified account conversion preserves passwords, registration and history,
       "migration-fixture-login",
     );
     assert.equal(login.user.id, buyer.user.id);
+    assert.equal(login.user.referrals.referredBy.code,'MIGRATION-AGENCY');
     assert.equal((await new BuyerRecommendations({auth:sharedBuyer}).preferences(buyer.user.id)).enabled,false);
     assert.equal((await new BuyerFavourites(sharedBuyer).list(buyer.user.id))[0].nickname,"Saved shop");
     assert.equal(

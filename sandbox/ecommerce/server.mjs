@@ -1,3 +1,4 @@
+import {createChatbotSource} from '../../supplier-connectors/node/node-connector/chatbot-source.mjs';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {graphProducts,universalOffers,sandboxSecret} from './methods.mjs';
@@ -16,11 +17,17 @@ export function products(){return [
 export function createEcommerceSandbox({method='woocommerce',connectionId='sandbox-ecommerce',fault={}}={}){
  const offers=()=>universalOffers(products(),connectionId);
  const source={search:async()=>({contract_version:'2.0-draft',offers:offers(),coverage:{has_more:false},unsupported_filters:['delivery_quote']})};
+ const chatbotSource=createChatbotSource({website:sellerOrigin,
+  findCandidates:async({query})=>{if(fault.chatbotMalformed)return {answer:'Invented stock and prices'};return {offerIds:products().filter(p=>query.toLowerCase().split(/\s+/).some(w=>p.name.toLowerCase().includes(w))).map(p=>String(p.id)),hasMore:false};},
+  catalogue:{lookup:async({offer_id})=>{const offer=offers().find(o=>o.offer_id===offer_id);if(!offer)throw Object.assign(Error('Missing'),{status:404});return offer;}}
+ });
+ const chatbot=createNodeMiddleware(createAgentibeHandler({siteId:connectionId,apiKey:sandboxSecret,source:chatbotSource}));
  const node=createNodeMiddleware(createAgentibeHandler({siteId:connectionId,apiKey:sandboxSecret,source}));
  return createServer(async(req,res)=>{
  const url=new URL(req.url,'http://local');
  const send=(status,type,data)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:data);};
  if(fault.unavailable)return send(503,'application/json','{"error":"sandbox_supplier_unavailable"}');
+ if(method==='chatbot-api'&&url.pathname.startsWith('/agentibe/v2/'))return chatbot(req,res);
  if(method==='node-connector'&&url.pathname.startsWith('/agentibe/v2/'))return node(req,res);
  if(req.method==='POST'&&['/graphql','/api/2026-10/graphql.json','/search','/agentibe/v2/search'].includes(url.pathname)){
   let size=0;for await(const chunk of req){size+=chunk.length;if(size>16384)return send(413,'application/json','{}');}

@@ -126,6 +126,10 @@ export async function importSharedAuth(
           throw Error("Invalid password record in account snapshot.");
         let registration = null,
           verified = role === "buyer" ? !!row.email_verified : false;
+        if(role==='buyer'&&tables.has('buyer_account_introductions')){
+          const introduction=db.prepare('SELECT claim_json FROM buyer_account_introductions WHERE user_id=?').get(row.id);
+          if(introduction)registration={accountReferral:JSON.parse(introduction.claim_json)};
+        }
         if (role === "supplier") {
           if (!/^[a-f0-9]{64}$/.test(row.draft_token || ""))
             throw Error("Invalid supplier draft identity in snapshot.");
